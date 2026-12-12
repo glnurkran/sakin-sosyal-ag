@@ -32,6 +32,8 @@ Hobi temalı, sakin kullanımlı basit bir sosyal ağ. 3 kişilik ders projesi. 
 
 - Renkler: arka plan `#FAF8F3`, kart çerçevesi `#CFC8B8`, vurgu `#5E7F6B`, metin `#2B2B2B`. Parlak kırmızı, neon, gölge yok; neredeyse hiç animasyon yok.
 - Yazı tipleri: arayüz Inter, gönderi metni Lora. Renk ve boşluklar `frontend/css/tokens.css`'teki CSS değişkenlerinden gelir.
+- Aydınlık/karanlık mod: renkler `tokens.css`'te iki blokta tanımlıdır (`:root` ve `:root[data-theme="dark"]`). Yeni bir renk değişkeni eklenirse ikisine de eklenir; CSS ve JS içine sabit renk yazılmaz. Her sayfanın `<head>` kısmında `js/ortak/theme-boot.js` CSS'ten önce yüklenir.
+- Üç renk katmanı: krem zemin, açık adaçayı "kişisel alan" (yazma alanı, profil kartı), beyaz gönderi kartları.
 - Tek sütun, yaklaşık 640 px genişlik; mobilde aynı yapı.
 - Bildirimler sayı değil, küçük bir nokta. Kırmızı sayaç yok.
 - Hata ve uyarı dili yumuşak ve yargılamayan (örnek: "Bugünkü hakların doldu, yarın görüşürüz.").

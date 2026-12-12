@@ -8,6 +8,7 @@
 import { getHobbies, getMe, login, register, USE_MOCK } from "../api.js";
 import { h, replaceChildren } from "../ortak/dom.js";
 import { createField, createHobbyPicker, showFieldErrors } from "../ortak/form.js";
+import { renderThemeToggle } from "../ortak/theme.js";
 
 const panel = document.getElementById("auth-panel");
 const tabs = {
@@ -25,6 +26,8 @@ async function init() {
   } catch {
     /* giriş yapılmamış: formu göster */
   }
+
+  document.body.prepend(renderThemeToggle({ className: "theme-toggle--corner" }));
 
   tabs.giris.addEventListener("click", () => showMode("giris", { focus: true }));
   tabs.kayit.addEventListener("click", () => showMode("kayit", { focus: true }));

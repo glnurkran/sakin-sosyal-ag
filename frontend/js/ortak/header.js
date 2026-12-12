@@ -9,6 +9,7 @@
 import { getMe, getNotificationDot } from "../api.js";
 import { renderAvatar } from "./avatar.js";
 import { h } from "./dom.js";
+import { renderThemeToggle } from "./theme.js";
 
 const LINKS = [
   { key: "akis", label: "Akış", href: "akis.html" },
@@ -49,11 +50,11 @@ export async function renderHeader(current) {
   mount.replaceWith(
     h("header", { class: "app-header", id: "app-header" },
       h("div", { class: "app-header__inner" },
-        h("a", { class: "app-logo", href: "akis.html" },
+        h("a", { class: "app-logo", href: "akis.html", "aria-label": "Sakin, akışa git" },
           h("img", { class: "app-logo__mark", src: "img/logo.svg", alt: "", width: "28", height: "28" }),
-          "Sakin",
+          h("span", { class: "app-logo__text" }, "Sakin"),
         ),
-        nav,
+        h("div", { class: "app-header__end" }, nav, renderThemeToggle()),
       ),
     ),
   );
