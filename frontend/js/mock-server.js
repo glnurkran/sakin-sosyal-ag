@@ -1,0 +1,677 @@
+/*
+  Sakin Sosyal Ağ — sahte sunucu
+  docs/api-sozlesmesi.md'deki her adresi tarayıcı içinde taklit eder:
+  aynı yanıt biçimleri, aynı hata kodları, aynı iş kuralları.
+  Veri localStorage'da tutulur; sayfa yenilense de paylaşımlar kaybolmaz.
+  Demo verisine dönmek için tarayıcı konsolunda: resetMockData()
+
+  Bu dosya yalnızca USE_MOCK = true iken (api.js) kullanılır.
+  Arka yüz hazır olduğunda silinmez; arka yüz yokken demo yapmak için kalır.
+*/
+
+import { createSeedData } from "./mock-data.js";
+
+const STORAGE_KEY = "sakin-mock-v1";
+const SESSION_KEY = "sakin-mock-session";
+
+// Giriş ekranı yapılana kadar demo kullanıcısıyla (Deniz, id 1) otomatik giriş yapılır.
+const AUTO_LOGIN_USER_ID = 1;
+
+// backend/src/config.js ile aynı değerler
+const CONFIG = {
+  DAILY_POST_LIMIT: 2,
+  PAGE_SIZE: 10,
+  MAX_POST_LENGTH: 500,
+  MAX_COMMENT_LENGTH: 300,
+  MAX_BIO_LENGTH: 160,
+  MIN_HOBBIES: 1,
+  MAX_HOBBIES: 3,
+  SUGGESTION_LIMIT: 5,
+  SEARCH_LIMIT: 20,
+  TIMEZONE_OFFSET_HOURS: 3,
+};
+
+// Örnek kötü kelime listesi; gerçeği Kişi 2'nin utils/badwords.js dosyasındadır.
+const BAD_WORDS = ["aptal", "salak", "gerizekalı"];
+
+const REACTION_TYPES = ["onerdim", "ilham_aldim", "denemek_istiyorum"];
+const NETWORK_DELAY_MS = 120;
+
+/* Durum ------------------------------------------------------------------ */
+
+let db = loadDb();
+
+function loadDb() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) return JSON.parse(saved);
+  } catch {
+    /* bozuk kayıt: demo verisiyle yeniden başla */
+  }
+  const fresh = createSeedData();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
+  return fresh;
+}
+
+function saveDb() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+}
+
+export function resetMockData() {
+  localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(SESSION_KEY);
+  db = loadDb();
+}
+
+function getSessionUserId() {
+  const raw = localStorage.getItem(SESSION_KEY);
+  if (raw === null) {
+    localStorage.setItem(SESSION_KEY, String(AUTO_LOGIN_USER_ID));
+    return AUTO_LOGIN_USER_ID;
+  }
+  return raw === "" ? null : Number(raw);
+}
+
+function setSessionUserId(id) {
+  localStorage.setItem(SESSION_KEY, id === null ? "" : String(id));
+}
+
+/* Yardımcılar -------------------------------------------------------------- */
+
+class MockError extends Error {
+  constructor(status, code, message, fields) {
+    super(message);
+    this.status = status;
+    this.code = code;
+    this.fields = fields;
+  }
+}
+
+const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+const nextId = (rows) => rows.reduce((max, r) => Math.max(max, r.id), 0) + 1;
+const lower = (s) => String(s ?? "").toLocaleLowerCase("tr-TR");
+
+/** Türkiye saatine göre gün: "2026-12-13" */
+function turkeyDay(iso) {
+  const shifted = new Date(new Date(iso).getTime() + CONFIG.TIMEZONE_OFFSET_HOURS * 3600 * 1000);
+  return shifted.toISOString().slice(0, 10);
+}
+
+const byNewest = (a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : b.id - a.id);
+
+function validation(fields) {
+  const first = Object.values(fields)[0];
+  return new MockError(400, "VALIDATION", first, fields);
+}
+
+const notFound = (what = "Aradığın şey bulunamadı.") => new MockError(404, "NOT_FOUND", what);
+const forbidden = () => new MockError(403, "FORBIDDEN", "Bu işlem için iznin yok.");
+
+function containsBadWord(text) {
+  const t = lower(text);
+  return BAD_WORDS.some((w) => t.includes(w));
+}
+
+function assertClean(text) {
+  if (containsBadWord(text)) {
+    throw new MockError(422, "INAPPROPRIATE_CONTENT", "Bu metinde uygun olmayan bir ifade var gibi görünüyor. Düzenleyip tekrar deneyebilirsin.");
+  }
+}
+
+function paginate(rows, query) {
+  const page = Math.max(1, parseInt(query.get("page") ?? "1", 10) || 1);
+  const start = (page - 1) * CONFIG.PAGE_SIZE;
+  return {
+    items: rows.slice(start, start + CONFIG.PAGE_SIZE),
+    page,
+    has_more: rows.length > start + CONFIG.PAGE_SIZE,
+  };
+}
+
+/* Bulma ve ilişki --------------------------------------------------------- */
+
+const findUser = (id) => db.users.find((u) => u.id === id);
+const findUserByUsername = (username) => db.users.find((u) => u.username === lower(username));
+const findHobby = (id) => db.hobbies.find((h) => h.id === id);
+const findPost = (id) => db.posts.find((p) => p.id === id);
+const hobbyIdsOf = (userId) => db.user_hobbies.filter((uh) => uh.user_id === userId).map((uh) => uh.hobby_id);
+
+function friendshipBetween(a, b) {
+  return db.friendships.find(
+    (f) => (f.sender_id === a && f.receiver_id === b) || (f.sender_id === b && f.receiver_id === a),
+  );
+}
+
+function areFriends(a, b) {
+  const f = friendshipBetween(a, b);
+  return Boolean(f && f.status === "kabul");
+}
+
+function friendIdsOf(userId) {
+  return db.friendships
+    .filter((f) => f.status === "kabul" && (f.sender_id === userId || f.receiver_id === userId))
+    .map((f) => (f.sender_id === userId ? f.receiver_id : f.sender_id));
+}
+
+function friendshipFor(meId, otherId) {
+  if (meId === otherId) return { status: "kendisi", request_id: null };
+  const f = friendshipBetween(meId, otherId);
+  if (!f) return { status: "yok", request_id: null };
+  if (f.status === "kabul") return { status: "arkadas", request_id: null };
+  if (f.status === "bekliyor") {
+    return f.sender_id === meId
+      ? { status: "istek_gonderildi", request_id: f.id }
+      : { status: "istek_geldi", request_id: f.id };
+  }
+  // Reddedilmiş: gönderen tekrar istek atamaz, karşı taraf için "yok" görünür
+  return f.sender_id === meId ? { status: "istek_gonderildi", request_id: null } : { status: "yok", request_id: null };
+}
+
+/* Biçimlendirme: api-sozlesmesi.md "Ortak nesneler" -------------------------- */
+
+const serializeHobby = (h) => ({ id: h.id, name: h.name, slug: h.slug });
+const hobbiesOf = (userId) => hobbyIdsOf(userId).sort((a, b) => a - b).map((id) => serializeHobby(findHobby(id)));
+
+const serializeUserSummary = (u) => ({ id: u.id, name: u.name, username: u.username, photo_url: u.photo_url });
+
+const serializeMe = (u) => ({
+  id: u.id,
+  name: u.name,
+  username: u.username,
+  email: u.email,
+  bio: u.bio,
+  photo_url: u.photo_url,
+  hobbies: hobbiesOf(u.id),
+});
+
+function commonHobbies(meId, otherId) {
+  const mine = hobbyIdsOf(meId);
+  return hobbiesOf(otherId).filter((h) => mine.includes(h.id));
+}
+
+const serializeProfile = (u, meId) => ({
+  id: u.id,
+  name: u.name,
+  username: u.username,
+  bio: u.bio,
+  photo_url: u.photo_url,
+  hobbies: hobbiesOf(u.id),
+  common_hobbies: u.id === meId ? [] : commonHobbies(meId, u.id),
+  friend_count: friendIdsOf(u.id).length,
+  friendship: friendshipFor(meId, u.id),
+});
+
+const serializeUserCard = (u, meId) => ({
+  user: serializeUserSummary(u),
+  common_hobbies: commonHobbies(meId, u.id),
+  friendship: friendshipFor(meId, u.id),
+});
+
+function canComment(post, meId) {
+  return post.user_id === meId || areFriends(post.user_id, meId);
+}
+
+function serializePost(p, meId) {
+  const isMine = p.user_id === meId;
+  const reactions = db.reactions.filter((r) => r.post_id === p.id);
+  let reactionCounts = null;
+  if (isMine) {
+    reactionCounts = { onerdim: 0, ilham_aldim: 0, denemek_istiyorum: 0 };
+    reactions.forEach((r) => { reactionCounts[r.type] += 1; });
+  }
+  return {
+    id: p.id,
+    author: serializeUserSummary(findUser(p.user_id)),
+    hobby: serializeHobby(findHobby(p.hobby_id)),
+    content: p.content,
+    image_url: p.image_url,
+    created_at: p.created_at,
+    is_edited: Boolean(p.is_edited),
+    is_mine: isMine,
+    my_reaction: reactions.find((r) => r.user_id === meId)?.type ?? null,
+    reaction_counts: reactionCounts,
+    can_comment: canComment(p, meId),
+  };
+}
+
+const serializeComment = (c, meId) => ({
+  id: c.id,
+  author: serializeUserSummary(findUser(c.user_id)),
+  content: c.content,
+  created_at: c.created_at,
+  is_mine: c.user_id === meId,
+});
+
+/* Doğrulama --------------------------------------------------------------- */
+
+function checkHobbyIds(hobbyIds) {
+  if (!Array.isArray(hobbyIds)) return "Hobilerini seçmelisin.";
+  const unique = [...new Set(hobbyIds.map(Number))];
+  if (unique.length !== hobbyIds.length) return "Aynı hobiyi iki kez seçemezsin.";
+  if (unique.length < CONFIG.MIN_HOBBIES || unique.length > CONFIG.MAX_HOBBIES) return "1 ile 3 arasında hobi seçebilirsin.";
+  if (!unique.every((id) => findHobby(id))) return "Geçersiz bir hobi seçildi.";
+  return null;
+}
+
+function checkUsername(username) {
+  return /^[a-z0-9_]{3,20}$/.test(username) ? null : "Kullanıcı adı 3–20 karakter olmalı; küçük harf, rakam ve _ kullanabilirsin.";
+}
+
+function checkName(name) {
+  const n = String(name ?? "").trim();
+  return n.length >= 1 && n.length <= 50 ? null : "Adın 1–50 karakter olmalı.";
+}
+
+function quotaFor(meId) {
+  const today = turkeyDay(nowIso());
+  const used = db.posts.filter((p) => p.user_id === meId && turkeyDay(p.created_at) === today).length;
+  return { limit: CONFIG.DAILY_POST_LIMIT, used, left: Math.max(0, CONFIG.DAILY_POST_LIMIT - used) };
+}
+
+/* Adresler: Kişi 1 --------------------------------------------------------- */
+
+const routes = [];
+const route = (method, pattern, handler, { auth = true } = {}) => {
+  const regex = new RegExp(`^${pattern.replace(/:(\w+)/g, "(?<$1>[^/]+)")}$`);
+  routes.push({ method, regex, handler, auth });
+};
+
+route("POST", "/api/auth/register", ({ body }) => {
+  const fields = {};
+  const username = lower(body.username).trim();
+  const email = lower(body.email).trim();
+  const nameError = checkName(body.name);
+  if (nameError) fields.name = nameError;
+  const usernameError = checkUsername(username);
+  if (usernameError) fields.username = usernameError;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fields.email = "Geçerli bir e-posta adresi yazmalısın.";
+  if (String(body.password ?? "").length < 8) fields.password = "Şifren en az 8 karakter olmalı.";
+  const hobbyError = checkHobbyIds(body.hobby_ids);
+  if (hobbyError) fields.hobby_ids = hobbyError;
+  if (Object.keys(fields).length) throw validation(fields);
+  if (db.users.some((u) => u.email === email)) throw new MockError(409, "EMAIL_TAKEN", "Bu e-posta ile zaten bir hesap var.");
+  if (db.users.some((u) => u.username === username)) throw new MockError(409, "USERNAME_TAKEN", "Bu kullanıcı adı alınmış, başka bir tane deneyebilirsin.");
+
+  const user = {
+    id: nextId(db.users),
+    name: body.name.trim(),
+    username,
+    email,
+    password: body.password,
+    bio: "",
+    photo_url: null,
+    created_at: nowIso(),
+    last_seen_at: null,
+  };
+  db.users.push(user);
+  body.hobby_ids.map(Number).forEach((hobby_id) => db.user_hobbies.push({ user_id: user.id, hobby_id }));
+  saveDb();
+  setSessionUserId(user.id);
+  return { status: 201, data: serializeMe(user) };
+}, { auth: false });
+
+route("POST", "/api/auth/login", ({ body }) => {
+  const email = lower(body.email).trim();
+  if (!email || !body.password) throw validation({ email: "E-posta ve şifreni yazmalısın." });
+  const user = db.users.find((u) => u.email === email && u.password === body.password);
+  if (!user) throw new MockError(401, "INVALID_CREDENTIALS", "E-posta ya da şifre hatalı.");
+  setSessionUserId(user.id);
+  return { status: 200, data: serializeMe(user) };
+}, { auth: false });
+
+route("POST", "/api/auth/logout", () => {
+  setSessionUserId(null);
+  return { status: 204 };
+}, { auth: false });
+
+route("GET", "/api/auth/me", ({ me }) => ({ status: 200, data: serializeMe(me) }));
+
+route("GET", "/api/hobbies", () => ({ status: 200, data: db.hobbies.map(serializeHobby) }), { auth: false });
+
+route("GET", "/api/users/search", ({ me, query }) => {
+  const q = lower(query.get("q") ?? "").trim();
+  if (q.length < 2) throw validation({ q: "Aramak için en az 2 harf yazmalısın." });
+  const results = db.users
+    .filter((u) => u.id !== me.id && (lower(u.name).includes(q) || u.username.includes(q)))
+    .slice(0, CONFIG.SEARCH_LIMIT)
+    .map((u) => serializeUserCard(u, me.id));
+  return { status: 200, data: results };
+});
+
+route("GET", "/api/users/suggestions", ({ me }) => {
+  const results = db.users
+    .filter((u) => u.id !== me.id && !friendshipBetween(me.id, u.id))
+    .map((u) => ({ u, common: commonHobbies(me.id, u.id).length }))
+    .filter(({ common }) => common > 0)
+    .sort((a, b) => b.common - a.common || byNewest(a.u, b.u))
+    .slice(0, CONFIG.SUGGESTION_LIMIT)
+    .map(({ u }) => serializeUserCard(u, me.id));
+  return { status: 200, data: results };
+});
+
+route("PATCH", "/api/users/me", ({ me, body }) => {
+  const fields = {};
+  if (body.name !== undefined) {
+    const e = checkName(body.name);
+    if (e) fields.name = e;
+  }
+  let username;
+  if (body.username !== undefined) {
+    username = lower(body.username).trim();
+    const e = checkUsername(username);
+    if (e) fields.username = e;
+  }
+  if (body.bio !== undefined && String(body.bio).length > CONFIG.MAX_BIO_LENGTH) fields.bio = "Hakkında yazısı en fazla 160 karakter olabilir.";
+  if (body.hobby_ids !== undefined) {
+    const e = checkHobbyIds(body.hobby_ids);
+    if (e) fields.hobby_ids = e;
+  }
+  if (Object.keys(fields).length) throw validation(fields);
+  if (username && username !== me.username && db.users.some((u) => u.username === username)) {
+    throw new MockError(409, "USERNAME_TAKEN", "Bu kullanıcı adı alınmış, başka bir tane deneyebilirsin.");
+  }
+  if (body.name !== undefined) me.name = body.name.trim();
+  if (username) me.username = username;
+  if (body.bio !== undefined) me.bio = String(body.bio).trim();
+  if (body.photo_url !== undefined) me.photo_url = body.photo_url || null;
+  if (body.hobby_ids !== undefined) {
+    db.user_hobbies = db.user_hobbies.filter((uh) => uh.user_id !== me.id);
+    body.hobby_ids.map(Number).forEach((hobby_id) => db.user_hobbies.push({ user_id: me.id, hobby_id }));
+  }
+  saveDb();
+  return { status: 200, data: serializeMe(me) };
+});
+
+route("GET", "/api/users/:username/posts", ({ me, params, query }) => {
+  const user = findUserByUsername(params.username);
+  if (!user) throw notFound("Bu kullanıcı bulunamadı.");
+  const rows = db.posts.filter((p) => p.user_id === user.id).sort(byNewest);
+  const page = paginate(rows, query);
+  return { status: 200, data: { ...page, items: page.items.map((p) => serializePost(p, me.id)) } };
+});
+
+route("GET", "/api/users/:username", ({ me, params }) => {
+  const user = findUserByUsername(params.username);
+  if (!user) throw notFound("Bu kullanıcı bulunamadı.");
+  return { status: 200, data: serializeProfile(user, me.id) };
+});
+
+route("GET", "/api/friends", ({ me }) => {
+  const friends = friendIdsOf(me.id)
+    .map(findUser)
+    .sort((a, b) => a.name.localeCompare(b.name, "tr"))
+    .map(serializeUserSummary);
+  return { status: 200, data: friends };
+});
+
+route("GET", "/api/friends/requests", ({ me }) => {
+  const requests = db.friendships
+    .filter((f) => f.receiver_id === me.id && f.status === "bekliyor")
+    .sort(byNewest)
+    .map((f) => ({ id: f.id, user: serializeUserSummary(findUser(f.sender_id)), created_at: f.created_at }));
+  return { status: 200, data: requests };
+});
+
+route("POST", "/api/friends/requests", ({ me, body }) => {
+  const receiverId = Number(body.receiver_id);
+  if (receiverId === me.id) throw new MockError(422, "SELF_REQUEST", "Kendine arkadaşlık isteği gönderemezsin.");
+  const receiver = findUser(receiverId);
+  if (!receiver) throw notFound("Bu kullanıcı bulunamadı.");
+  const existing = friendshipBetween(me.id, receiverId);
+  if (existing) {
+    // Karşı taraf zaten istek göndermişse: o istek kabul edilmiş sayılır
+    if (existing.sender_id === receiverId && existing.status === "bekliyor") {
+      existing.status = "kabul";
+      existing.updated_at = nowIso();
+      saveDb();
+      return { status: 201, data: { id: existing.id } };
+    }
+    // Daha önce benim reddettiğim kişiye ben istek gönderiyorsam eski kayıt kalkar
+    if (existing.sender_id === receiverId && existing.status === "red") {
+      db.friendships = db.friendships.filter((f) => f !== existing);
+    } else {
+      throw new MockError(409, "ALREADY_EXISTS", existing.status === "kabul" ? "Zaten arkadaşsınız." : "Bu kişiye daha önce istek gönderdin.");
+    }
+  }
+  const request = { id: nextId(db.friendships), sender_id: me.id, receiver_id: receiverId, status: "bekliyor", created_at: nowIso(), updated_at: null };
+  db.friendships.push(request);
+  saveDb();
+  return { status: 201, data: { id: request.id } };
+});
+
+function respondToRequest(me, id, status) {
+  const f = db.friendships.find((x) => x.id === Number(id));
+  if (!f || f.status !== "bekliyor") throw notFound("Bu istek bulunamadı.");
+  if (f.receiver_id !== me.id) throw forbidden();
+  f.status = status;
+  f.updated_at = nowIso();
+  saveDb();
+  return { status: 204 };
+}
+
+route("POST", "/api/friends/requests/:id/accept", ({ me, params }) => respondToRequest(me, params.id, "kabul"));
+route("POST", "/api/friends/requests/:id/reject", ({ me, params }) => respondToRequest(me, params.id, "red"));
+
+route("DELETE", "/api/friends/requests/:id", ({ me, params }) => {
+  const f = db.friendships.find((x) => x.id === Number(params.id));
+  if (!f || f.status !== "bekliyor") throw notFound("Bu istek bulunamadı.");
+  if (f.sender_id !== me.id) throw forbidden();
+  db.friendships = db.friendships.filter((x) => x !== f);
+  saveDb();
+  return { status: 204 };
+});
+
+route("DELETE", "/api/friends/:userId", ({ me, params }) => {
+  const f = friendshipBetween(me.id, Number(params.userId));
+  if (!f || f.status !== "kabul") throw notFound("Bu kişiyle arkadaş değilsiniz.");
+  db.friendships = db.friendships.filter((x) => x !== f);
+  saveDb();
+  return { status: 204 };
+});
+
+route("GET", "/api/notifications/dot", ({ me }) => {
+  const requests = db.friendships.some((f) => f.receiver_id === me.id && f.status === "bekliyor");
+  const myPostIds = new Set(db.posts.filter((p) => p.user_id === me.id).map((p) => p.id));
+  const comments = db.comments.some(
+    (c) => myPostIds.has(c.post_id) && c.user_id !== me.id && (!me.last_seen_at || c.created_at > me.last_seen_at),
+  );
+  return { status: 200, data: { requests, comments } };
+});
+
+route("POST", "/api/notifications/seen", ({ me }) => {
+  me.last_seen_at = nowIso();
+  saveDb();
+  return { status: 204 };
+});
+
+/* Adresler: Kişi 2 --------------------------------------------------------- */
+
+route("GET", "/api/posts/quota", ({ me }) => ({ status: 200, data: quotaFor(me.id) }));
+
+function checkPostFields(me, body, { partial }) {
+  const fields = {};
+  let content;
+  if (!partial || body.content !== undefined) {
+    content = String(body.content ?? "").trim();
+    if (content.length < 1) fields.content = "Paylaşmak için bir şeyler yazmalısın.";
+    else if (content.length > CONFIG.MAX_POST_LENGTH) fields.content = "Gönderi en fazla 500 karakter olabilir.";
+  }
+  let hobbyId;
+  if (!partial || body.hobby_id !== undefined) {
+    hobbyId = Number(body.hobby_id);
+    if (!hobbyIdsOf(me.id).includes(hobbyId)) fields.hobby_id = "Gönderi için kendi hobilerinden birini seçmelisin.";
+  }
+  if (Object.keys(fields).length) throw validation(fields);
+  if (content !== undefined) assertClean(content);
+  return { content, hobbyId };
+}
+
+route("POST", "/api/posts", ({ me, body }) => {
+  const { content, hobbyId } = checkPostFields(me, body, { partial: false });
+  if (quotaFor(me.id).left === 0) throw new MockError(429, "DAILY_LIMIT", "Bugünkü hakların doldu, yarın görüşürüz.");
+  const post = {
+    id: nextId(db.posts),
+    user_id: me.id,
+    hobby_id: hobbyId,
+    content,
+    image_url: null,
+    is_edited: false,
+    created_at: nowIso(),
+    updated_at: null,
+  };
+  db.posts.push(post);
+  saveDb();
+  return { status: 201, data: serializePost(post, me.id) };
+});
+
+route("GET", "/api/posts/:id", ({ me, params }) => {
+  const post = findPost(Number(params.id));
+  if (!post) throw notFound("Bu gönderi bulunamadı.");
+  return { status: 200, data: serializePost(post, me.id) };
+});
+
+route("PATCH", "/api/posts/:id", ({ me, params, body }) => {
+  const post = findPost(Number(params.id));
+  if (!post) throw notFound("Bu gönderi bulunamadı.");
+  if (post.user_id !== me.id) throw forbidden();
+  const { content, hobbyId } = checkPostFields(me, body, { partial: true });
+  if (content !== undefined) post.content = content;
+  if (hobbyId !== undefined) post.hobby_id = hobbyId;
+  post.is_edited = true;
+  post.updated_at = nowIso();
+  saveDb();
+  return { status: 200, data: serializePost(post, me.id) };
+});
+
+route("DELETE", "/api/posts/:id", ({ me, params }) => {
+  const post = findPost(Number(params.id));
+  if (!post) throw notFound("Bu gönderi bulunamadı.");
+  if (post.user_id !== me.id) throw forbidden();
+  db.posts = db.posts.filter((p) => p !== post);
+  db.reactions = db.reactions.filter((r) => r.post_id !== post.id);
+  const commentIds = new Set(db.comments.filter((c) => c.post_id === post.id).map((c) => c.id));
+  db.comments = db.comments.filter((c) => c.post_id !== post.id);
+  db.reports = db.reports.filter((r) => r.post_id !== post.id && !commentIds.has(r.comment_id));
+  saveDb();
+  return { status: 204 };
+});
+
+route("GET", "/api/feed/friends", ({ me, query }) => {
+  const friendIds = new Set(friendIdsOf(me.id));
+  const rows = db.posts.filter((p) => friendIds.has(p.user_id)).sort(byNewest);
+  const page = paginate(rows, query);
+  return { status: 200, data: { ...page, items: page.items.map((p) => serializePost(p, me.id)) } };
+});
+
+route("GET", "/api/feed/hobby/:slug", ({ me, params, query }) => {
+  const hobby = db.hobbies.find((h) => h.slug === params.slug);
+  if (!hobby) throw notFound("Bu hobi bulunamadı.");
+  const rows = db.posts.filter((p) => p.hobby_id === hobby.id).sort(byNewest);
+  const page = paginate(rows, query);
+  return { status: 200, data: { ...page, items: page.items.map((p) => serializePost(p, me.id)) } };
+});
+
+route("PUT", "/api/posts/:id/reaction", ({ me, params, body }) => {
+  const post = findPost(Number(params.id));
+  if (!post) throw notFound("Bu gönderi bulunamadı.");
+  if (!REACTION_TYPES.includes(body.type)) throw validation({ type: "Geçersiz bir tepki seçildi." });
+  const existing = db.reactions.find((r) => r.post_id === post.id && r.user_id === me.id);
+  if (existing) existing.type = body.type;
+  else db.reactions.push({ id: nextId(db.reactions), post_id: post.id, user_id: me.id, type: body.type, created_at: nowIso() });
+  saveDb();
+  return { status: 200, data: { my_reaction: body.type } };
+});
+
+route("DELETE", "/api/posts/:id/reaction", ({ me, params }) => {
+  const post = findPost(Number(params.id));
+  if (!post) throw notFound("Bu gönderi bulunamadı.");
+  db.reactions = db.reactions.filter((r) => !(r.post_id === post.id && r.user_id === me.id));
+  saveDb();
+  return { status: 204 };
+});
+
+route("GET", "/api/posts/:id/comments", ({ me, params }) => {
+  const post = findPost(Number(params.id));
+  if (!post) throw notFound("Bu gönderi bulunamadı.");
+  if (!canComment(post, me.id)) return { status: 200, data: [] };
+  const comments = db.comments
+    .filter((c) => c.post_id === post.id)
+    .sort((a, b) => -byNewest(a, b))
+    .map((c) => serializeComment(c, me.id));
+  return { status: 200, data: comments };
+});
+
+route("POST", "/api/posts/:id/comments", ({ me, params, body }) => {
+  const post = findPost(Number(params.id));
+  if (!post) throw notFound("Bu gönderi bulunamadı.");
+  if (!canComment(post, me.id)) throw new MockError(403, "NOT_FRIEND", "Yorumlar yalnızca arkadaşlara açık.");
+  const content = String(body.content ?? "").trim();
+  if (content.length < 1) throw validation({ content: "Yorum yazmak için bir şeyler yazmalısın." });
+  if (content.length > CONFIG.MAX_COMMENT_LENGTH) throw validation({ content: "Yorum en fazla 300 karakter olabilir." });
+  assertClean(content);
+  const comment = { id: nextId(db.comments), post_id: post.id, user_id: me.id, content, created_at: nowIso() };
+  db.comments.push(comment);
+  saveDb();
+  return { status: 201, data: serializeComment(comment, me.id) };
+});
+
+route("DELETE", "/api/comments/:id", ({ me, params }) => {
+  const comment = db.comments.find((c) => c.id === Number(params.id));
+  if (!comment) throw notFound("Bu yorum bulunamadı.");
+  if (comment.user_id !== me.id) throw forbidden();
+  db.comments = db.comments.filter((c) => c !== comment);
+  saveDb();
+  return { status: 204 };
+});
+
+route("POST", "/api/reports", ({ me, body }) => {
+  const postId = body.post_id != null ? Number(body.post_id) : null;
+  const commentId = body.comment_id != null ? Number(body.comment_id) : null;
+  if ((postId === null) === (commentId === null)) throw validation({ post_id: "Bir gönderi ya da bir yorum seçmelisin." });
+  if (postId !== null && !findPost(postId)) throw notFound("Bu gönderi bulunamadı.");
+  if (commentId !== null && !db.comments.some((c) => c.id === commentId)) throw notFound("Bu yorum bulunamadı.");
+  const report = { id: nextId(db.reports), reporter_id: me.id, post_id: postId, comment_id: commentId, reason: String(body.reason ?? ""), created_at: nowIso() };
+  db.reports.push(report);
+  saveDb();
+  return { status: 201, data: { id: report.id } };
+});
+
+/* Giriş noktası ------------------------------------------------------------- */
+
+/**
+ * Bir isteği sahte sunucuda çalıştırır.
+ * Gerçek sunucu gibi { status, body } döner; body başarıda { data }, hatada { error } içerir.
+ */
+export async function handleMockRequest(method, path, body) {
+  await new Promise((resolve) => setTimeout(resolve, NETWORK_DELAY_MS));
+  const url = new URL(path, "http://mock.local");
+  const match = routes
+    .map((r) => ({ r, m: r.method === method ? url.pathname.match(r.regex) : null }))
+    .find(({ m }) => m);
+
+  try {
+    if (!match) throw notFound("Bu adres bulunamadı.");
+    let me = null;
+    if (match.r.auth) {
+      const userId = getSessionUserId();
+      me = userId !== null ? findUser(userId) : null;
+      if (!me) throw new MockError(401, "UNAUTHORIZED", "Devam etmek için giriş yapmalısın.");
+    }
+    const result = match.r.handler({ me, params: match.m.groups ?? {}, query: url.searchParams, body: body ?? {} });
+    return { status: result.status, body: result.status === 204 ? null : { data: result.data } };
+  } catch (err) {
+    if (err instanceof MockError) {
+      const error = { code: err.code, message: err.message };
+      if (err.fields) error.fields = err.fields;
+      return { status: err.status, body: { error } };
+    }
+    console.error(err);
+    return { status: 500, body: { error: { code: "SERVER_ERROR", message: "Bir şeyler ters gitti. Biraz sonra tekrar deneyebilirsin." } } };
+  }
+}
+
+// Demo sırasında konsoldan kullanmak için
+window.resetMockData = () => {
+  resetMockData();
+  location.reload();
+};

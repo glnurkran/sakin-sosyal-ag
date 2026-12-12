@@ -123,7 +123,7 @@ sakin-sosyal-ag/
    ├─ akis.html  gonderi-yaz.html  gonderi.html
    ├─ profil.html  profil-duzenle.html  arama.html  arkadaslar.html
    ├─ css/  tokens.css  base.css  components.css
-   └─ js/   api.js  mock-data.js  ortak/  sayfalar/
+   └─ js/   api.js  mock-data.js  mock-server.js  ortak/  sayfalar/
 ```
 
 Ortak noktalar ve nasıl çakışmadan yönetilecekleri:
@@ -378,8 +378,10 @@ Metinler ekipte ortak dil olsun diye burada sabittir; ön yüz bunları aynen ku
 - [x] Kök dosyaları ekle: `.gitattributes`, `.editorconfig`, `.nvmrc`, `.github/pull_request_template.md`, `CLAUDE.md`; README'yi düzelt, `.gitignore`'a `backend/data/` ekle, mevcut dosyaları LF'ye çevir.
 - [x] Bu rehberi `docs/ekip-rehberi.md`, API sözleşmesini `docs/api-sozlesmesi.md` olarak depoya koy.
 - [ ] Bu kök PR'ı Kişi 1'in iskeletinden **önce** `main`'e birleştir.
-- [ ] Tasarım belirteçlerini `frontend/css/tokens.css`'e yaz (arka plan #FAF8F3, çerçeve #CFC8B8, vurgu #5E7F6B, metin #2B2B2B, Inter ve Lora).
-- [ ] `api.js` ve `mock-data.js`'i API sözleşmesiyle birebir aynı biçimde yaz; ardından haftalık plana göre ekranlar.
+- [x] `api.js`, `mock-data.js` ve `mock-server.js`'i API sözleşmesiyle birebir aynı biçimde yaz.
+- [x] Tasarım belirteçleri ve ortak bileşenler (`css/`, `stil-rehberi.html`).
+- [x] Akış ekranı (`akis.html`).
+- [ ] Haftalık plana göre diğer ekranlar.
 
 ### Herkes
 
