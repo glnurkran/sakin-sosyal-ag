@@ -3,9 +3,11 @@
   Sayfada <div id="app-header"></div> olmalı; renderHeader("akis") ile doldurulur.
   Yeni istek veya yorum varsa ilgili bağlantıda küçük bir nokta çıkar (sayı yok).
   Nokta yalnızca sayfa açılırken hesaplanır; canlı güncellenmez (bilinçli karar).
+  "Profil" bağlantısının yanında kullanıcının küçük fotoğrafı (yoksa baş harfleri) durur.
 */
 
-import { getNotificationDot } from "../api.js";
+import { getMe, getNotificationDot } from "../api.js";
+import { renderAvatar } from "./avatar.js";
 import { h } from "./dom.js";
 
 const LINKS = [
@@ -19,23 +21,27 @@ export async function renderHeader(current) {
   const mount = document.getElementById("app-header");
   if (!mount) return;
 
-  let dots = { requests: false, comments: false };
-  try {
-    dots = await getNotificationDot();
-  } catch {
-    /* nokta gösterilemezse menü yine çalışır */
-  }
+  // Nokta ve kullanıcı bilgisi birlikte istenir; biri gelmezse menü yine çizilir
+  const [dotResult, meResult] = await Promise.allSettled([getNotificationDot(), getMe()]);
+  const dots = dotResult.status === "fulfilled" ? dotResult.value : { requests: false, comments: false };
+  const me = meResult.status === "fulfilled" ? meResult.value : null;
 
   const nav = h("nav", { "aria-label": "Ana menü" },
     h("ul", { class: "app-nav" },
-      LINKS.map((link) =>
-        h("li", {},
-          h("a", { class: "app-nav__link", href: link.href, "aria-current": link.key === current ? "page" : null },
-            link.label,
+      LINKS.map((link) => {
+        const isProfile = link.key === "profil";
+        return h("li", {},
+          h("a", {
+            class: isProfile ? "app-nav__link app-nav__link--profile" : "app-nav__link",
+            href: link.href,
+            "aria-current": link.key === current ? "page" : null,
+          },
+            isProfile && me ? renderAvatar(me, { size: "nav" }) : null,
+            h("span", { class: isProfile ? "app-nav__label" : null }, link.label),
             link.dot && dots[link.dot] ? [h("span", { class: "dot", "aria-hidden": "true" }), h("span", { class: "visually-hidden" }, ` (${link.dotText})`)] : null,
           ),
-        ),
-      ),
+        );
+      }),
     ),
   );
 
