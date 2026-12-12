@@ -12,6 +12,7 @@ import { h, replaceChildren, svg } from "../ortak/dom.js";
 import { renderHeader } from "../ortak/header.js";
 import { initials } from "../ortak/format.js";
 import { renderPostCard } from "../ortak/post-card.js";
+import { DAILY_LIMIT_MESSAGE, renderQuota } from "../ortak/quota.js";
 
 const FRIENDS_TAB = { key: "arkadaslar", label: "Arkadaşlarım" };
 
@@ -67,28 +68,28 @@ async function renderComposer() {
     replaceChildren(composerEl,
       h("div", { class: "composer-trigger", "aria-disabled": "true" },
         avatar,
-        h("span", { class: "composer-trigger__placeholder" }, "Bugünkü hakların doldu, yarın görüşürüz."),
-        quotaIndicator(quota, `${quota.left}/${quota.limit}`),
+        h("span", { class: "composer-trigger__placeholder" }, DAILY_LIMIT_MESSAGE),
+        renderQuota(quota, `${quota.left}/${quota.limit}`),
       ),
     );
     return;
   }
 
   replaceChildren(composerEl,
-    h("a", { class: "composer-trigger", href: "gonderi-yaz.html" },
+    h("a", {
+      class: "composer-trigger",
+      href: "gonderi-yaz.html",
+      // Bir hobi sekmesindeyken açılırsa o hobi seçili gelir
+      onClick: (event) => {
+        const tab = state.tabs.find((t) => t.key === state.activeKey);
+        event.currentTarget.href = tab?.hobby ? `gonderi-yaz.html?hobi=${tab.hobby.slug}` : "gonderi-yaz.html";
+      },
+    },
       avatar,
       h("span", { class: "composer-trigger__placeholder" }, "Bugün ne okudun, dinledin, izledin?"),
-      quota ? quotaIndicator(quota, `Bugün ${quota.left}/${quota.limit} hakkın kaldı`) : null,
+      quota ? renderQuota(quota) : null,
     ),
   );
-}
-
-function quotaIndicator(quota, text) {
-  const pips = [];
-  for (let i = 0; i < quota.limit; i += 1) {
-    pips.push(h("span", { class: i < quota.left ? "quota__pip" : "quota__pip quota__pip--used" }));
-  }
-  return h("span", { class: "quota" }, h("span", { class: "quota__pips", "aria-hidden": "true" }, pips), text);
 }
 
 /* Sekmeler ----------------------------------------------------------------- */

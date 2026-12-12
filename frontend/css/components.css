@@ -415,6 +415,39 @@
   gap: var(--space-3);
 }
 
+.form-actions__buttons {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+/* fieldset'in tarayıcı çerçevesini kaldırır, .field gibi davranır */
+.fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.fieldset > legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+}
+
+/* Sayfa başındaki "← Akışa dön" bağlantısı */
+.back-link {
+  display: inline-block;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+.back-link:hover {
+  color: var(--color-text);
+  text-decoration: underline;
+}
+
 /* 8. Hak göstergesi ve kapalı gönderi kutusu --------------------------------- */
 
 /* "Bugün 1/2 hakkın kaldı": iki küçük daire + metin.
@@ -574,6 +607,19 @@
   margin-top: var(--space-3);
 }
 
+/* Gönderi detayında kartın altındaki Sil / Şikayet et satırı */
+.post-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+.post-actions > [role="status"]:empty {
+  display: none;
+}
+
 .reactions {
   display: flex;
   flex-wrap: wrap;
@@ -660,6 +706,38 @@
   font-size: var(--text-sm);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.comment__action {
+  align-self: flex-start;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.comment__action:hover {
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+}
+
+.comment-list__empty {
+  font-size: var(--text-sm);
+}
+
+.comment-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: var(--border-width) solid var(--color-border-soft);
+}
+
+.comment-form__input {
+  min-height: 64px;
+  resize: vertical;
 }
 
 /* 11. Kullanıcı satırı (arama, istekler, arkadaşlar) ------------------------- */

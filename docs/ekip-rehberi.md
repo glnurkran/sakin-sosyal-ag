@@ -381,6 +381,7 @@ Metinler ekipte ortak dil olsun diye burada sabittir; ön yüz bunları aynen ku
 - [x] `api.js`, `mock-data.js` ve `mock-server.js`'i API sözleşmesiyle birebir aynı biçimde yaz.
 - [x] Tasarım belirteçleri ve ortak bileşenler (`css/`, `stil-rehberi.html`).
 - [x] Akış ekranı (`akis.html`).
+- [x] Gönderi oluşturma / düzenleme (`gonderi-yaz.html`) ve Gönderi detayı (`gonderi.html`).
 - [ ] Haftalık plana göre diğer ekranlar.
 
 ### Herkes
