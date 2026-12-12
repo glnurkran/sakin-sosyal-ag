@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stil rehberi · Sakin Sosyal Ağ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;1,400&display=swap">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <style>
+    /* Yalnızca bu vitrin sayfasına ait yardımcı stiller */
+    .sg-section { margin-top: var(--space-7); }
+    .sg-section > h2 { margin-bottom: var(--space-4); }
+    .sg-label { margin-bottom: var(--space-2); color: var(--color-text-muted); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.06em; }
+    .sg-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--space-3); }
+    .sg-swatch { border: var(--border-width) solid var(--color-border-soft); border-radius: var(--radius-md); overflow: hidden; background: var(--color-surface); font-size: var(--text-xs); }
+    .sg-swatch__color { height: 56px; }
+    .sg-swatch__name { padding: var(--space-2) var(--space-3); }
+    .sg-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+  </style>
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="app-header__inner">
+      <a class="app-logo" href="stil-rehberi.html">Sakin</a>
+      <nav aria-label="Ana menü">
+        <ul class="app-nav">
+          <li><a class="app-nav__link" href="#" aria-current="page">Akış</a></li>
+          <li><a class="app-nav__link" href="#">Arama</a></li>
+          <li><a class="app-nav__link" href="#">Arkadaşlar<span class="dot" aria-hidden="true"></span><span class="visually-hidden"> (yeni istek var)</span></a></li>
+          <li><a class="app-nav__link" href="#">Profil</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page">
+    <h1>Stil rehberi</h1>
+    <p class="muted" style="margin-top: var(--space-2)">8 ekranın kullandığı tüm parçalar. Renkler ve ölçüler <code>css/tokens.css</code> dosyasından gelir.</p>
+
+    <!-- Renkler -->
+    <section class="sg-section">
+      <h2>Renkler</h2>
+      <div class="sg-swatches">
+        <div class="sg-swatch"><div class="sg-swatch__color" style="background: var(--color-bg)"></div><div class="sg-swatch__name">Zemin<br>#FAF8F3</div></div>
+        <div class="sg-swatch"><div class="sg-swatch__color" style="background: var(--color-surface)"></div><div class="sg-swatch__name">Kart<br>#FFFDF8</div></div>
+        <div class="sg-swatch"><div class="sg-swatch__color" style="background: var(--color-border)"></div><div class="sg-swatch__name">Çerçeve<br>#CFC8B8</div></div>
+        <div class="sg-swatch"><div class="sg-swatch__color" style="background: var(--color-accent)"></div><div class="sg-swatch__name">Vurgu<br>#5E7F6B</div></div>
+        <div class="sg-swatch"><div class="sg-swatch__color" style="background: var(--color-accent-soft)"></div><div class="sg-swatch__name">Vurgu açık<br>#E6EDE8</div></div>
+        <div class="sg-swatch"><div class="sg-swatch__color" style="background: var(--color-text)"></div><div class="sg-swatch__name">Metin<br>#2B2B2B</div></div>
+        <div class="sg-swatch"><div class="sg-swatch__color" style="background: var(--color-notice-bg)"></div><div class="sg-swatch__name">Uyarı<br>#F6EFDF</div></div>
+        <div class="sg-swatch"><div class="sg-swatch__color" style="background: var(--color-error-bg)"></div><div class="sg-swatch__name">Hata<br>#F6E9E4</div></div>
+      </div>
+    </section>
+
+    <!-- Yazı -->
+    <section class="sg-section">
+      <h2>Yazı</h2>
+      <div class="card stack">
+        <p class="sg-label">Arayüz · Inter</p>
+        <p>Arkadaşlık istekleri, sekmeler, butonlar ve tüm arayüz metinleri Inter ile yazılır.</p>
+        <p class="sg-label">Gönderi metni · Lora</p>
+        <p style="font-family: var(--font-reading); font-size: var(--text-reading); line-height: var(--leading-reading)">Bu hafta Sait Faik'in öykülerini yeniden okudum. Kısa ama insanın içinde uzun süre kalan cümleler. Çay eşliğinde, acele etmeden.</p>
+      </div>
+    </section>
+
+    <!-- Butonlar -->
+    <section class="sg-section">
+      <h2>Butonlar</h2>
+      <div class="sg-row">
+        <button class="btn btn--primary" type="button">Paylaş</button>
+        <button class="btn" type="button">İstek gönder</button>
+        <button class="btn btn--ghost" type="button">Vazgeç</button>
+        <button class="btn btn--small" type="button">Kabul et</button>
+        <button class="btn btn--primary" type="button" disabled>Paylaş</button>
+      </div>
+    </section>
+
+    <!-- Sekmeler -->
+    <section class="sg-section">
+      <h2>Sekmeler</h2>
+      <div role="tablist" class="tabs" aria-label="Akış sekmeleri">
+        <button class="tab" role="tab" aria-selected="true" type="button">Arkadaşlarım</button>
+        <button class="tab" role="tab" aria-selected="false" type="button">Kitap</button>
+        <button class="tab" role="tab" aria-selected="false" type="button">Müzik</button>
+        <button class="tab" role="tab" aria-selected="false" type="button">Film/Dizi</button>
+      </div>
+    </section>
+
+    <!-- Hak göstergesi ve kapalı gönderi kutusu -->
+    <section class="sg-section">
+      <h2>Gönderi kutusu ve günlük hak</h2>
+      <div class="stack">
+        <a class="composer-trigger" href="#">
+          <span class="avatar" aria-hidden="true">DA</span>
+          <span class="composer-trigger__placeholder">Bugün ne okudun, dinledin, izledin?</span>
+          <span class="quota">
+            <span class="quota__pips" aria-hidden="true"><span class="quota__pip"></span><span class="quota__pip quota__pip--used"></span></span>
+            Bugün 1/2 hakkın kaldı
+          </span>
+        </a>
+        <div class="composer-trigger" aria-disabled="true">
+          <span class="avatar" aria-hidden="true">DA</span>
+          <span class="composer-trigger__placeholder">Bugünkü hakların doldu, yarın görüşürüz.</span>
+          <span class="quota">
+            <span class="quota__pips" aria-hidden="true"><span class="quota__pip quota__pip--used"></span><span class="quota__pip quota__pip--used"></span></span>
+            0/2
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Gönderi kartları -->
+    <section class="sg-section">
+      <h2>Gönderi kartı</h2>
+      <ul class="post-list">
+        <li>
+          <p class="sg-label">Başkasının gönderisi · tepki verilmiş</p>
+          <article class="post-card">
+            <header class="post-card__header">
+              <span class="avatar" aria-hidden="true">AY</span>
+              <div class="post-card__meta">
+                <a class="post-card__author" href="#">Ayşe Yılmaz</a>
+                <span class="post-card__sub">@ayse · <time datetime="2026-12-13T09:30:00Z">2 saat önce</time></span>
+              </div>
+              <span class="hobby-chip">Kitap</span>
+            </header>
+            <p class="post-card__content">Bu hafta Sait Faik'in öykülerini yeniden okudum. Kısa ama insanın içinde uzun süre kalan cümleler. Çay eşliğinde, acele etmeden.</p>
+            <footer class="post-card__footer">
+              <div class="reactions" role="group" aria-label="Tepki ver">
+                <button class="reaction" type="button" aria-pressed="false">Önerdim</button>
+                <button class="reaction" type="button" aria-pressed="true">İlham aldım</button>
+                <button class="reaction" type="button" aria-pressed="false">Denemek istiyorum</button>
+              </div>
+              <a class="post-card__link" href="#">Yorumlar</a>
+            </footer>
+          </article>
+        </li>
+        <li>
+          <p class="sg-label">Kendi gönderim · düzenlenmiş · sayılar yalnızca bana görünür</p>
+          <article class="post-card">
+            <header class="post-card__header">
+              <span class="avatar" aria-hidden="true">DA</span>
+              <div class="post-card__meta">
+                <a class="post-card__author" href="#">Deniz Arslan</a>
+                <span class="post-card__sub">@deniz · <time datetime="2026-12-12T18:00:00Z">dün</time> · <span class="post-card__edited">düzenlendi</span></span>
+              </div>
+              <span class="hobby-chip">Müzik</span>
+            </header>
+            <p class="post-card__content">Akşam yürüyüşünde Erkin Koray dinledim. Uzun zamandır bu kadar dikkatle bir albümü baştan sona dinlememiştim.</p>
+            <p class="reaction-summary">Önerdim <strong>3</strong> · İlham aldım <strong>1</strong> · Denemek istiyorum <strong>0</strong> — bu sayıları yalnızca sen görüyorsun.</p>
+            <footer class="post-card__footer">
+              <div class="reactions" role="group" aria-label="Tepki ver">
+                <button class="reaction" type="button" aria-pressed="false">Önerdim</button>
+                <button class="reaction" type="button" aria-pressed="false">İlham aldım</button>
+                <button class="reaction" type="button" aria-pressed="false">Denemek istiyorum</button>
+              </div>
+              <div class="sg-row">
+                <a class="post-card__link" href="#">Düzenle</a>
+                <a class="post-card__link" href="#">Yorumlar</a>
+              </div>
+            </footer>
+          </article>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Gönderi yazma formu -->
+    <section class="sg-section">
+      <h2>Gönderi yazma</h2>
+      <form class="card stack" onsubmit="return false">
+        <div class="field">
+          <label class="field__label" for="sg-content">Ne paylaşmak istersin?</label>
+          <textarea class="textarea" id="sg-content" maxlength="500" placeholder="Bugün ne okudun, dinledin, izledin?"></textarea>
+          <span class="char-counter">0/500</span>
+        </div>
+        <fieldset class="field" style="border: 0; padding: 0; margin: 0">
+          <legend class="field__label" style="margin-bottom: var(--space-2)">Hangi hobi?</legend>
+          <ul class="chip-list">
+            <li class="hobby-option"><input type="radio" name="sg-hobby" id="sg-h1" checked><label for="sg-h1">Kitap</label></li>
+            <li class="hobby-option"><input type="radio" name="sg-hobby" id="sg-h2"><label for="sg-h2">Müzik</label></li>
+            <li class="hobby-option"><input type="radio" name="sg-hobby" id="sg-h4"><label for="sg-h4">Film/Dizi</label></li>
+          </ul>
+        </fieldset>
+        <div class="form-actions">
+          <span class="quota">
+            <span class="quota__pips" aria-hidden="true"><span class="quota__pip"></span><span class="quota__pip quota__pip--used"></span></span>
+            Bugün 1/2 hakkın kaldı
+          </span>
+          <button class="btn btn--primary" type="submit">Paylaş</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Form alanları -->
+    <section class="sg-section">
+      <h2>Form alanları</h2>
+      <div class="card stack">
+        <div class="field">
+          <label class="field__label" for="sg-email">E-posta</label>
+          <input class="input" id="sg-email" type="email" placeholder="ornek@posta.com">
+        </div>
+        <div class="field">
+          <label class="field__label" for="sg-username">Kullanıcı adı</label>
+          <input class="input" id="sg-username" type="text" value="ayse" aria-invalid="true" aria-describedby="sg-username-error">
+          <span class="field__error" id="sg-username-error">Bu kullanıcı adı alınmış, başka bir tane deneyebilirsin.</span>
+        </div>
+        <div class="field">
+          <span class="field__label">Hobilerin</span>
+          <span class="field__hint">1 ile 3 arasında seçebilirsin.</span>
+          <ul class="chip-list">
+            <li class="hobby-option"><input type="checkbox" id="sg-c1" checked><label for="sg-c1">Kitap</label></li>
+            <li class="hobby-option"><input type="checkbox" id="sg-c2" checked><label for="sg-c2">Müzik</label></li>
+            <li class="hobby-option"><input type="checkbox" id="sg-c3"><label for="sg-c3">Spor</label></li>
+            <li class="hobby-option"><input type="checkbox" id="sg-c4"><label for="sg-c4">Film/Dizi</label></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Yorumlar -->
+    <section class="sg-section">
+      <h2>Yorumlar</h2>
+      <div class="card stack">
+        <ul class="comment-list">
+          <li class="comment">
+            <span class="avatar" aria-hidden="true">MD</span>
+            <div class="comment__body">
+              <p class="comment__meta"><a class="comment__author" href="#">Mert Demir</a> · 1 saat önce</p>
+              <p class="comment__text">Ben de bayılırım, özellikle "Haritada Bir Nokta".</p>
+            </div>
+          </li>
+        </ul>
+        <p class="notice notice--info">Yorumlar yalnızca arkadaşlara açık.</p>
+      </div>
+    </section>
+
+    <!-- Kullanıcı satırları -->
+    <section class="sg-section">
+      <h2>Kullanıcı satırları</h2>
+      <div class="card card--compact">
+        <ul class="user-list">
+          <li class="user-row">
+            <span class="avatar" aria-hidden="true">ZA</span>
+            <div class="user-row__info">
+              <a class="user-row__name" href="#">Zeynep Aksoy</a>
+              <span class="user-row__detail">Ortak hobi: Kitap, Film/Dizi</span>
+            </div>
+            <div class="user-row__actions"><button class="btn btn--small" type="button">İstek gönder</button></div>
+          </li>
+          <li class="user-row">
+            <span class="avatar" aria-hidden="true">CT</span>
+            <div class="user-row__info">
+              <a class="user-row__name" href="#">Can Tekin</a>
+              <span class="user-row__detail">Sana arkadaşlık isteği gönderdi</span>
+            </div>
+            <div class="user-row__actions">
+              <button class="btn btn--small btn--primary" type="button">Kabul et</button>
+              <button class="btn btn--small btn--ghost" type="button">Reddet</button>
+            </div>
+          </li>
+          <li class="user-row">
+            <span class="avatar" aria-hidden="true">EK</span>
+            <div class="user-row__info">
+              <a class="user-row__name" href="#">Elif Kaya</a>
+              <span class="user-row__detail">Ortak hobi: Spor</span>
+            </div>
+            <div class="user-row__actions"><button class="btn btn--small" type="button" disabled>İstek gönderildi</button></div>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Uyarılar -->
+    <section class="sg-section">
+      <h2>Uyarılar</h2>
+      <div class="stack">
+        <p class="notice">Bugünkü hakların doldu, yarın görüşürüz.</p>
+        <p class="notice notice--error">Bu metinde uygun olmayan bir ifade var gibi görünüyor. Düzenleyip tekrar deneyebilirsin.</p>
+      </div>
+    </section>
+
+    <!-- Boş durumlar -->
+    <section class="sg-section">
+      <h2>Boş durumlar</h2>
+      <div class="stack">
+        <div class="empty-state">
+          <p class="empty-state__title">Henüz arkadaşın yok.</p>
+          <p class="empty-state__text">Hobi sekmelerine göz atıp biriyle tanışabilirsin.</p>
+          <a class="btn" href="#">Hobi sekmelerine git</a>
+        </div>
+        <div class="empty-state">
+          <p class="empty-state__title">Bekleyen istek yok.</p>
+        </div>
+        <div class="empty-state">
+          <p class="empty-state__title">Sonuç bulunamadı.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Akış sonu -->
+    <section class="sg-section">
+      <h2>Akış sonu</h2>
+      <div class="stack">
+        <div class="feed-more"><button class="btn" type="button">Daha fazla yükle</button></div>
+        <div class="feed-end" role="status">
+          <svg class="feed-end__icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M24 12c-4-3-10-4-17-3v27c7-1 13 0 17 3 4-3 10-4 17-3V9c-7-1-13 0-17 3z"/>
+            <path d="M24 12v27"/>
+          </svg>
+          <p class="feed-end__title">Bugünlük bu kadar.</p>
+          <p class="feed-end__text">Kitabına dönebilirsin.</p>
+        </div>
+        <p class="feed-note">Algoritma yok: gönderiler yeniden eskiye sıralanır.</p>
+      </div>
+    </section>
+  </main>
+
+</body>
+</html>
