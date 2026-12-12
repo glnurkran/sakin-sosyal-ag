@@ -157,3 +157,7 @@ vite.config.ts.timestamp-*
 .nx/migrate-runs
 *.sqlite
 *.db
+
+# Sakin Sosyal Ag
+backend/data/
+.vscode/settings.json

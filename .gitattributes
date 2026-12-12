@@ -1,0 +1,16 @@
+# Tum metin dosyalari depoda ve calisma klasorunde LF satir sonuyla tutulur.
+# Boylece Windows ve diger sistemler arasinda "tum satirlar degismis" farklari olusmaz.
+* text=auto eol=lf
+
+# Ikili dosyalar
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.webp binary
+*.ico  binary
+*.pdf  binary
+*.woff binary
+*.woff2 binary
+*.db   binary
+*.sqlite binary
