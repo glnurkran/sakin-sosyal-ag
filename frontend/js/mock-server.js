@@ -14,9 +14,6 @@ import { createSeedData } from "./mock-data.js";
 const STORAGE_KEY = "sakin-mock-v1";
 const SESSION_KEY = "sakin-mock-session";
 
-// Giriş ekranı yapılana kadar demo kullanıcısıyla (Deniz, id 1) otomatik giriş yapılır.
-const AUTO_LOGIN_USER_ID = 1;
-
 // backend/src/config.js ile aynı değerler
 const CONFIG = {
   DAILY_POST_LIMIT: 2,
@@ -63,17 +60,15 @@ export function resetMockData() {
   db = loadDb();
 }
 
+// Oturum: gerçek arka yüzdeki çerezin yerine, giriş yapan kullanıcının id'si saklanır
 function getSessionUserId() {
   const raw = localStorage.getItem(SESSION_KEY);
-  if (raw === null) {
-    localStorage.setItem(SESSION_KEY, String(AUTO_LOGIN_USER_ID));
-    return AUTO_LOGIN_USER_ID;
-  }
-  return raw === "" ? null : Number(raw);
+  return raw ? Number(raw) : null;
 }
 
 function setSessionUserId(id) {
-  localStorage.setItem(SESSION_KEY, id === null ? "" : String(id));
+  if (id === null) localStorage.removeItem(SESSION_KEY);
+  else localStorage.setItem(SESSION_KEY, String(id));
 }
 
 /* Yardımcılar -------------------------------------------------------------- */

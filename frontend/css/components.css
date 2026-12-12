@@ -877,6 +877,58 @@
   text-align: center;
 }
 
+/* 15. Giriş / kayıt ---------------------------------------------------------- */
+
+.auth-page {
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: var(--space-7) var(--space-4) var(--space-8);
+}
+
+.auth-brand {
+  margin-bottom: var(--space-6);
+  text-align: center;
+}
+
+.auth-brand__name {
+  font-family: var(--font-reading);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-medium);
+}
+
+.auth-brand__slogan {
+  margin-top: var(--space-1);
+  color: var(--color-accent);
+  font-family: var(--font-reading);
+  font-size: var(--text-lg);
+  font-style: italic;
+}
+
+.auth-brand__text {
+  max-width: 38ch;
+  margin: var(--space-4) auto 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.auth-card {
+  padding-top: var(--space-2);
+}
+
+.auth-card > .tabs {
+  margin-bottom: var(--space-5);
+}
+
+/* Sekmeler kartın genişliğini eşit paylaşır */
+.tabs--full .tab {
+  flex: 1;
+}
+
+.auth-demo {
+  font-size: var(--text-xs);
+}
+
 /* Dar ekranlar (telefon) ---------------------------------------------------- */
 
 @media (max-width: 480px) {

@@ -382,6 +382,7 @@ Metinler ekipte ortak dil olsun diye burada sabittir; ön yüz bunları aynen ku
 - [x] Tasarım belirteçleri ve ortak bileşenler (`css/`, `stil-rehberi.html`).
 - [x] Akış ekranı (`akis.html`).
 - [x] Gönderi oluşturma / düzenleme (`gonderi-yaz.html`) ve Gönderi detayı (`gonderi.html`).
+- [x] Giriş / Kayıt (`index.html`).
 - [ ] Haftalık plana göre diğer ekranlar.
 
 ### Herkes

@@ -102,6 +102,12 @@ button:disabled {
   margin-top: var(--space-5);
 }
 
+/* Henüz mesaj yazılmamış hata/durum alanları yer kaplamaz */
+[role="alert"]:empty,
+[role="status"]:empty {
+  display: none;
+}
+
 .muted {
   color: var(--color-text-muted);
 }

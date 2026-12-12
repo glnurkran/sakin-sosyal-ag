@@ -6,8 +6,8 @@
   Zamanlar sabit tarih yerine "şu andan kaç saat önce" olarak verilir;
   böylece demo her gün açıldığında gönderiler güncel görünür.
 
-  Kim kimdir (giriş yapan kullanıcı: 1, Deniz)
-  1 Deniz  Kitap, Müzik, Film/Dizi   giriş yapan demo kullanıcı
+  Kim kimdir (önerilen demo hesabı: deniz@ornek.com, şifre: sakin1234)
+  1 Deniz  Kitap, Müzik, Film/Dizi   ana demo kullanıcısı
   2 Ayşe   Kitap, Film/Dizi          Deniz'in arkadaşı
   3 Mert   Müzik, Spor               Deniz'in arkadaşı
   4 Can    Spor, Film/Dizi           Deniz'e istek göndermiş (bekliyor)
