@@ -1,38 +1,51 @@
-\# Sakin Sosyal Ağ
+# Sakin Sosyal Ağ
 
+Hobi temalı, bilinçli ve sakin kullanım sunan basit bir sosyal ağ platformu. Kullanıcılar 1–3 hobi seçer (Kitap, Müzik, Spor, Film/Dizi), arkadaş ekler, günde en fazla 2 gönderi paylaşır ve gönderilere tepki verir. Sonsuz kaydırma, beğeni sayısı ve algoritma yoktur.
 
+Çalışmaya başlamadan önce **[docs/ekip-rehberi.md](docs/ekip-rehberi.md)** dosyasını oku. API'nin tek doğru tanımı **[docs/api-sozlesmesi.md](docs/api-sozlesmesi.md)** dosyasındadır.
 
-Hobi temalı, bilinçli ve sakin kullanım sunan basit bir sosyal ağ platformu.
+## Ekip
 
+| Kişi | Alan |
+| --- | --- |
+| Kişi 1 | Kullanıcı ve arkadaşlık (arka yüz) |
+| Kişi 2 | Gönderi ve etkileşim (arka yüz) |
+| Kişi 3 | Ön yüz, tasarım, doküman, depo yönetimi |
 
+## Teknolojiler
 
-\## Ekip
+- Node.js 24 LTS, npm
+- Express 4, express-session, better-sqlite3, bcryptjs, dotenv
+- SQLite (dosya: `backend/data/sakin.db`)
+- Ön yüz: düz HTML, CSS, JavaScript (ES modülleri), derleme adımı yok
 
-\- Kişi 1: Kullanıcı ve arkadaşlık (arka yüz)
+## Nasıl çalıştırılır
 
-\- Kişi 2: Gönderi ve etkileşim (arka yüz)
+Arka yüz iskeleti birleştikten sonra geçerlidir.
 
-\- Kişi 3: Ön yüz, tasarım, doküman
+```
+cd backend
+npm ci
+copy .env.example .env
+npm run db:reset
+npm run dev
+```
 
+Tarayıcıda `http://localhost:3000` adresini aç.
 
+## Klasörler
 
-\## Teknolojiler
+| Klasör | İçerik |
+| --- | --- |
+| `backend/` | Express sunucusu, veritabanı şeması, demo verisi, testler |
+| `frontend/` | 8 ekranın HTML, CSS ve JavaScript dosyaları |
+| `docs/` | Ekip rehberi, API sözleşmesi, wireframe, test senaryoları, rapor |
 
-(Ekip kararından sonra doldurulacak)
+## Dal (branch) kuralı
 
+- `main` her zaman çalışan sürümdür; doğrudan yükleme yapılmaz.
+- Herkes kendi dalında çalışır: `kisi1-kullanici`, `kisi2-gonderi`, `kisi3-arayuz`.
+- İş bitince Pull Request açılır; Kişi 3 inceler ve "Squash and merge" ile birleştirir.
+- Birleştirmeden sonra dal güncel `main`'den yeniden açılır.
 
-
-\## Nasıl çalıştırılır
-
-(Sonra doldurulacak)
-
-
-
-\## Dal (branch) kuralı
-
-\- `main`: her zaman çalışan sürüm, doğrudan yükleme yok
-
-\- Herkes kendi dalında çalışır: `kisi1-kullanici`, `kisi2-gonderi`, `kisi3-arayuz`
-
-\- İş bitince Pull Request açılır, birleştirmeden önce bir kişi bakar
-
+Ayrıntılar: [docs/ekip-rehberi.md](docs/ekip-rehberi.md), 4. bölüm.
