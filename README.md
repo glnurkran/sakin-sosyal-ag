@@ -33,6 +33,16 @@ npm run dev
 
 Tarayıcıda `http://localhost:3000` adresini aç.
 
+### Ön yüzü arka yüz olmadan açmak
+
+Ön yüz, arka yüz hazır olmadan da sahte veriyle tam çalışır (`frontend/js/api.js` içinde `USE_MOCK = true`). Depo klasöründe:
+
+```
+python -m http.server 5500 --directory frontend
+```
+
+Tarayıcıda `http://localhost:5500` adresini aç. Demo hesabı: `deniz@ornek.com`, şifre `sakin1234` (diğerleri: ayse, mert, can, zeynep, elif @ornek.com, aynı şifre). Demo verisine dönmek için tarayıcı konsolunda `resetMockData()` yaz.
+
 ## Klasörler
 
 | Klasör | İçerik |

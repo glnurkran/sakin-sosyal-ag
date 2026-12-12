@@ -1,0 +1,242 @@
+/*
+  Akış ekranı (ana sayfa)
+  - Sekmeler: "Arkadaşlarım" + kullanıcının seçtiği hobiler
+  - Üstte gönderi kutusu ve günlük hak göstergesi
+  - Sayfa başına 10 gönderi; "Daha fazla yükle" ile bilinçli devam, sonsuz kaydırma yok
+  - Akış bitince "Bugünlük bu kadar" kartı
+  Seçili sekme adres çubuğunda tutulur: akis.html?sekme=kitap
+*/
+
+import { getFriendsFeed, getHobbyFeed, getMe, getQuota } from "../api.js";
+import { h, replaceChildren, svg } from "../ortak/dom.js";
+import { renderHeader } from "../ortak/header.js";
+import { renderAvatar } from "../ortak/avatar.js";
+import { renderPostCard } from "../ortak/post-card.js";
+import { DAILY_LIMIT_MESSAGE, renderQuota } from "../ortak/quota.js";
+
+const FRIENDS_TAB = { key: "arkadaslar", label: "Arkadaşlarım" };
+
+const state = {
+  me: null,
+  tabs: [],
+  activeKey: FRIENDS_TAB.key,
+  page: 1,
+  loadToken: 0, // sekme hızlı değişirse eski isteğin sonucu yok sayılır
+};
+
+const composerEl = document.getElementById("composer");
+const tabsEl = document.getElementById("feed-tabs");
+const panelEl = document.getElementById("feed-panel");
+
+init();
+
+async function init() {
+  renderHeader("akis");
+  try {
+    state.me = await getMe();
+  } catch (err) {
+    if (err.status === 401) {
+      location.href = "index.html";
+      return;
+    }
+    replaceChildren(panelEl, errorNotice(err));
+    return;
+  }
+
+  state.tabs = [FRIENDS_TAB, ...state.me.hobbies.map((hobby) => ({ key: hobby.slug, label: hobby.name, hobby }))];
+  const requested = new URLSearchParams(location.search).get("sekme");
+  state.activeKey = state.tabs.some((t) => t.key === requested) ? requested : FRIENDS_TAB.key;
+
+  renderTabs();
+  renderComposer();
+  loadFeed({ reset: true });
+}
+
+/* Gönderi kutusu ve günlük hak ------------------------------------------- */
+
+async function renderComposer() {
+  let quota;
+  try {
+    quota = await getQuota();
+  } catch {
+    quota = null;
+  }
+
+  const avatar = renderAvatar(state.me);
+
+  if (quota && quota.left === 0) {
+    replaceChildren(composerEl,
+      h("div", { class: "composer-trigger", "aria-disabled": "true" },
+        avatar,
+        h("span", { class: "composer-trigger__placeholder" }, DAILY_LIMIT_MESSAGE),
+        renderQuota(quota, `${quota.left}/${quota.limit}`),
+      ),
+    );
+    return;
+  }
+
+  replaceChildren(composerEl,
+    h("a", {
+      class: "composer-trigger",
+      href: "gonderi-yaz.html",
+      // Bir hobi sekmesindeyken açılırsa o hobi seçili gelir
+      onClick: (event) => {
+        const tab = state.tabs.find((t) => t.key === state.activeKey);
+        event.currentTarget.href = tab?.hobby ? `gonderi-yaz.html?hobi=${tab.hobby.slug}` : "gonderi-yaz.html";
+      },
+    },
+      avatar,
+      h("span", { class: "composer-trigger__placeholder" }, "Bugün ne okudun, dinledin, izledin?"),
+      quota ? renderQuota(quota) : null,
+    ),
+  );
+}
+
+/* Sekmeler ----------------------------------------------------------------- */
+
+function renderTabs() {
+  replaceChildren(tabsEl,
+    state.tabs.map((tab) =>
+      h("button", {
+        class: "tab",
+        type: "button",
+        role: "tab",
+        id: `tab-${tab.key}`,
+        "aria-selected": tab.key === state.activeKey ? "true" : "false",
+        "aria-controls": "feed-panel",
+        tabindex: tab.key === state.activeKey ? "0" : "-1",
+        onClick: () => selectTab(tab.key),
+        onKeydown: onTabKeydown,
+      }, tab.label),
+    ),
+  );
+  panelEl.setAttribute("aria-labelledby", `tab-${state.activeKey}`);
+}
+
+function selectTab(key, { focus = false } = {}) {
+  if (key === state.activeKey) return;
+  state.activeKey = key;
+  const url = new URL(location.href);
+  if (key === FRIENDS_TAB.key) url.searchParams.delete("sekme");
+  else url.searchParams.set("sekme", key);
+  history.replaceState(null, "", url);
+  renderTabs();
+  if (focus) document.getElementById(`tab-${key}`)?.focus();
+  loadFeed({ reset: true });
+}
+
+// Sol/sağ ok tuşlarıyla sekmeler arasında gezinme
+function onTabKeydown(event) {
+  const index = state.tabs.findIndex((t) => t.key === state.activeKey);
+  let next = null;
+  if (event.key === "ArrowRight") next = (index + 1) % state.tabs.length;
+  if (event.key === "ArrowLeft") next = (index - 1 + state.tabs.length) % state.tabs.length;
+  if (event.key === "Home") next = 0;
+  if (event.key === "End") next = state.tabs.length - 1;
+  if (next === null) return;
+  event.preventDefault();
+  selectTab(state.tabs[next].key, { focus: true });
+}
+
+/* Akış --------------------------------------------------------------------- */
+
+async function loadFeed({ reset }) {
+  const token = ++state.loadToken;
+  const tab = state.tabs.find((t) => t.key === state.activeKey);
+
+  if (reset) {
+    state.page = 1;
+    replaceChildren(panelEl, h("p", { class: "muted", "aria-busy": "true" }, "Yükleniyor…"));
+  }
+
+  let result;
+  try {
+    result = tab.hobby ? await getHobbyFeed(tab.hobby.slug, state.page) : await getFriendsFeed(state.page);
+  } catch (err) {
+    if (token !== state.loadToken) return;
+    if (reset) {
+      replaceChildren(panelEl, errorNotice(err));
+    } else {
+      // Sayfa yüklenemedi: aynı sayfayı yeniden deneyebilsin
+      state.page -= 1;
+      panelEl.querySelector(".feed-more")?.replaceWith(errorNotice(err), loadMoreButton());
+    }
+    return;
+  }
+  if (token !== state.loadToken) return;
+
+  if (reset) {
+    if (result.items.length === 0) {
+      replaceChildren(panelEl, emptyState(tab));
+      return;
+    }
+    replaceChildren(panelEl, h("ul", { class: "post-list", role: "list" }));
+  }
+
+  const list = panelEl.querySelector(".post-list");
+  const firstNew = result.items.length ? renderPostItems(list, result.items) : null;
+
+  panelEl.querySelector(".feed-more")?.remove();
+  panelEl.querySelector(".feed-end")?.remove();
+  panelEl.append(result.has_more ? loadMoreButton() : feedEnd());
+
+  // "Daha fazla yükle" sonrası klavye odağı yeni gelen ilk gönderiye geçer
+  if (!reset && firstNew) firstNew.querySelector("a")?.focus();
+}
+
+function renderPostItems(list, posts) {
+  let first = null;
+  posts.forEach((post) => {
+    const item = h("li", {}, renderPostCard(post));
+    if (!first) first = item;
+    list.append(item);
+  });
+  return first;
+}
+
+function loadMoreButton() {
+  const button = h("button", { class: "btn", type: "button" }, "Daha fazla yükle");
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    button.textContent = "Yükleniyor…";
+    state.page += 1;
+    await loadFeed({ reset: false });
+  });
+  return h("div", { class: "feed-more" }, button);
+}
+
+function feedEnd() {
+  return h("div", { class: "feed-end", role: "status" },
+    bookIcon(),
+    h("p", { class: "feed-end__title" }, "Bugünlük bu kadar."),
+    h("p", { class: "feed-end__text" }, "Kitabına dönebilirsin."),
+  );
+}
+
+function emptyState(tab) {
+  if (!tab.hobby) {
+    const firstHobbyTab = state.tabs.find((t) => t.hobby);
+    return h("div", { class: "empty-state" },
+      h("p", { class: "empty-state__title" }, "Henüz arkadaşın yok."),
+      h("p", { class: "empty-state__text" }, "Hobi sekmelerine göz atıp biriyle tanışabilirsin."),
+      firstHobbyTab
+        ? h("button", { class: "btn", type: "button", onClick: () => selectTab(firstHobbyTab.key, { focus: true }) }, `${firstHobbyTab.label} sekmesine git`)
+        : null,
+    );
+  }
+  return h("div", { class: "empty-state" },
+    h("p", { class: "empty-state__title" }, "Bu sekmede henüz gönderi yok."),
+    h("p", { class: "empty-state__text" }, "İlk paylaşan sen olabilirsin."),
+  );
+}
+
+function errorNotice(err) {
+  return h("p", { class: "notice notice--error", role: "alert" }, err.message);
+}
+
+function bookIcon() {
+  return svg("svg", { class: "feed-end__icon", viewBox: "0 0 48 48", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" },
+    svg("path", { d: "M24 12c-4-3-10-4-17-3v27c7-1 13 0 17 3 4-3 10-4 17-3V9c-7-1-13 0-17 3z" }),
+    svg("path", { d: "M24 12v27" }),
+  );
+}

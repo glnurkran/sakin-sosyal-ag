@@ -116,4 +116,4 @@ Quota        { "limit": 2, "used": 1, "left": 1 }
 
 ## Ön yüz tarafı (Kişi 3)
 
-Tüm istekler `frontend/js/api.js` üzerinden geçer; her adres için tek bir fonksiyon vardır (örnek: `api.createPost({ hobby_id, content })`). Dosyanın başındaki `USE_MOCK = true` sabiti sahte veriyi (`mock-data.js`) kullanır. Arka yüz hazır olunca yalnızca bu sabit `false` yapılır; sayfa kodu değişmez. Sahte veri bu dosyadaki biçimlerle birebir aynıdır; bu yüzden örnek yanıtlar için `mock-data.js` de referans olarak okunabilir.
+Tüm istekler `frontend/js/api.js` üzerinden geçer; her adres için tek bir fonksiyon vardır (örnek: `api.createPost({ hobby_id, content })`). Dosyanın başındaki `USE_MOCK = true` sabiti istekleri tarayıcı içindeki sahte sunucuya (`mock-server.js`) yönlendirir; sahte sunucu bu dosyadaki kuralları ve hata kodlarını aynen uygular, demo verisini `mock-data.js`'ten alır. Arka yüz hazır olunca yalnızca bu sabit `false` yapılır; sayfa kodu değişmez. Sahte veri bu dosyadaki biçimlerle birebir aynıdır; bu yüzden örnek yanıtlar için `mock-data.js` de referans olarak okunabilir.

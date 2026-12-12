@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sakin Sosyal Ağ · Az paylaş, çok oku.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;1,400&display=swap">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <script type="module" src="js/sayfalar/giris.js"></script>
+</head>
+<body>
+  <main class="auth-page">
+    <header class="auth-brand">
+      <h1 class="auth-brand__name">Sakin</h1>
+      <p class="auth-brand__slogan">Az paylaş, çok oku.</p>
+      <p class="auth-brand__text">Kitap, müzik, spor ve film/dizi sevenlerin buluştuğu sakin bir sosyal ağ. Günde en fazla iki gönderi, sonu olan bir akış, kimsenin görmediği beğeni sayıları.</p>
+    </header>
+
+    <div class="card auth-card">
+      <div role="tablist" class="tabs tabs--full" id="auth-tabs" aria-label="Giriş veya kayıt">
+        <button class="tab" role="tab" type="button" id="tab-giris" aria-controls="auth-panel" aria-selected="true">Giriş yap</button>
+        <button class="tab" role="tab" type="button" id="tab-kayit" aria-controls="auth-panel" aria-selected="false">Kayıt ol</button>
+      </div>
+      <!-- Formlar giris.js tarafından kurulur -->
+      <div id="auth-panel" role="tabpanel" aria-labelledby="tab-giris"></div>
+    </div>
+  </main>
+</body>
+</html>
