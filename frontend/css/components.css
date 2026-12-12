@@ -929,6 +929,83 @@
   font-size: var(--text-xs);
 }
 
+/* 16. Profil ------------------------------------------------------------------ */
+
+.profile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.profile__top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.profile__identity {
+  min-width: 0;
+}
+
+.profile__name {
+  font-size: var(--text-xl);
+  overflow-wrap: anywhere;
+}
+
+.profile__username,
+.profile__meta {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.profile__meta {
+  margin-top: var(--space-1);
+  font-size: var(--text-xs);
+}
+
+.profile__bio {
+  font-family: var(--font-reading);
+  font-size: var(--text-reading);
+  line-height: var(--leading-reading);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.profile__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: var(--border-width) solid var(--color-border-soft);
+}
+
+.profile__actions .field__error {
+  flex-basis: 100%;
+}
+
+.profile__status {
+  margin-right: auto;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.profile__status--friend {
+  color: var(--color-accent-strong);
+  font-weight: var(--weight-medium);
+}
+
+.photo-preview {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.bio-input {
+  min-height: 84px;
+  resize: vertical;
+}
+
 /* Dar ekranlar (telefon) ---------------------------------------------------- */
 
 @media (max-width: 480px) {

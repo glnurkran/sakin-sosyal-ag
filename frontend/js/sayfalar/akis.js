@@ -10,7 +10,7 @@
 import { getFriendsFeed, getHobbyFeed, getMe, getQuota } from "../api.js";
 import { h, replaceChildren, svg } from "../ortak/dom.js";
 import { renderHeader } from "../ortak/header.js";
-import { initials } from "../ortak/format.js";
+import { renderAvatar } from "../ortak/avatar.js";
 import { renderPostCard } from "../ortak/post-card.js";
 import { DAILY_LIMIT_MESSAGE, renderQuota } from "../ortak/quota.js";
 
@@ -62,7 +62,7 @@ async function renderComposer() {
     quota = null;
   }
 
-  const avatar = h("span", { class: "avatar", "aria-hidden": "true" }, initials(state.me.name));
+  const avatar = renderAvatar(state.me);
 
   if (quota && quota.left === 0) {
     replaceChildren(composerEl,

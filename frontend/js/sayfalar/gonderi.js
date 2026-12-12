@@ -7,7 +7,8 @@
 
 import { createComment, createReport, deleteComment, deletePost, getComments, getPost } from "../api.js";
 import { h, replaceChildren } from "../ortak/dom.js";
-import { fullDate, initials, relativeTime } from "../ortak/format.js";
+import { renderAvatar } from "../ortak/avatar.js";
+import { fullDate, relativeTime } from "../ortak/format.js";
 import { renderHeader } from "../ortak/header.js";
 import { renderPostCard } from "../ortak/post-card.js";
 
@@ -113,7 +114,7 @@ function emptyComments() {
 
 function commentItem(comment) {
   const item = h("li", { class: "comment", dataset: { commentId: comment.id } },
-    h("span", { class: "avatar", "aria-hidden": "true" }, initials(comment.author.name)),
+    renderAvatar(comment.author),
     h("div", { class: "comment__body" },
       h("p", { class: "comment__meta" },
         h("a", { class: "comment__author", href: `profil.html?u=${encodeURIComponent(comment.author.username)}` }, comment.author.name),

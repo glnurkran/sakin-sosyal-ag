@@ -7,7 +7,8 @@
 
 import { getPost, removeReaction, setReaction } from "../api.js";
 import { h } from "./dom.js";
-import { fullDate, initials, REACTIONS, relativeTime } from "./format.js";
+import { renderAvatar } from "./avatar.js";
+import { fullDate, REACTIONS, relativeTime } from "./format.js";
 
 export function renderPostCard(post, { showDetailLink = true } = {}) {
   const card = h("article", { class: "post-card", dataset: { postId: post.id } });
@@ -20,7 +21,7 @@ function fillCard(card, post, options) {
   const profileHref = `profil.html?u=${encodeURIComponent(author.username)}`;
 
   const header = h("header", { class: "post-card__header" },
-    h("span", { class: "avatar", "aria-hidden": "true" }, initials(author.name)),
+    renderAvatar(author),
     h("div", { class: "post-card__meta" },
       h("a", { class: "post-card__author", href: profileHref }, author.name),
       h("span", { class: "post-card__sub" },

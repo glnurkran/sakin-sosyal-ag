@@ -357,6 +357,7 @@ route("PATCH", "/api/users/me", ({ me, body }) => {
     if (e) fields.username = e;
   }
   if (body.bio !== undefined && String(body.bio).length > CONFIG.MAX_BIO_LENGTH) fields.bio = "Hakkında yazısı en fazla 160 karakter olabilir.";
+  if (body.photo_url && !/^https?:\/\/\S+$/i.test(String(body.photo_url))) fields.photo_url = "Fotoğraf bağlantısı http:// ya da https:// ile başlamalı.";
   if (body.hobby_ids !== undefined) {
     const e = checkHobbyIds(body.hobby_ids);
     if (e) fields.hobby_ids = e;

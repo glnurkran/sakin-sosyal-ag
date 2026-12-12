@@ -383,6 +383,7 @@ Metinler ekipte ortak dil olsun diye burada sabittir; ön yüz bunları aynen ku
 - [x] Akış ekranı (`akis.html`).
 - [x] Gönderi oluşturma / düzenleme (`gonderi-yaz.html`) ve Gönderi detayı (`gonderi.html`).
 - [x] Giriş / Kayıt (`index.html`).
+- [x] Profil (`profil.html`, çıkış dahil) ve Profil düzenleme (`profil-duzenle.html`).
 - [ ] Haftalık plana göre diğer ekranlar.
 
 ### Herkes
