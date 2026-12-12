@@ -43,7 +43,10 @@ export async function renderHeader(current) {
   mount.replaceWith(
     h("header", { class: "app-header", id: "app-header" },
       h("div", { class: "app-header__inner" },
-        h("a", { class: "app-logo", href: "akis.html" }, "Sakin"),
+        h("a", { class: "app-logo", href: "akis.html" },
+          h("img", { class: "app-logo__mark", src: "img/logo.svg", alt: "", width: "28", height: "28" }),
+          "Sakin",
+        ),
         nav,
       ),
     ),

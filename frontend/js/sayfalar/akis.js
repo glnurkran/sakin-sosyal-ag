@@ -170,7 +170,11 @@ async function loadFeed({ reset }) {
       replaceChildren(panelEl, emptyState(tab));
       return;
     }
-    replaceChildren(panelEl, h("ul", { class: "post-list", role: "list" }));
+    // Sekmenin neyi gösterdiğini açıklayan kısa not (ör. arkadaş akışında başka hobilerin etiketleri görünebilir)
+    const note = tab.hobby
+      ? `${tab.hobby.name} hobisini seçen herkesin paylaşımları.`
+      : "Arkadaşlarının tüm hobilerdeki paylaşımları.";
+    replaceChildren(panelEl, h("p", { class: "tab-note" }, note), h("ul", { class: "post-list", role: "list" }));
   }
 
   const list = panelEl.querySelector(".post-list");

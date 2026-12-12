@@ -41,7 +41,7 @@ Tarayıcıda `http://localhost:3000` adresini aç.
 python -m http.server 5500 --directory frontend
 ```
 
-Tarayıcıda `http://localhost:5500` adresini aç. Demo hesabı: `deniz@ornek.com`, şifre `sakin1234` (diğerleri: ayse, mert, can, zeynep, elif @ornek.com, aynı şifre). Demo verisine dönmek için tarayıcı konsolunda `resetMockData()` yaz.
+Tarayıcıda `http://localhost:5500` adresini aç. Demo hesabı: `deniz@ornek.com`, şifre `sakin1234` (diğerleri: ayse, mert, can, zeynep, elif @ornek.com, aynı şifre). Demo verisine dönmek için tarayıcı konsolunda `resetMockData()` yaz. Kod değiştikten sonra sayfa eski görünürse `Ctrl + F5` ile önbelleği atlayarak yenile.
 
 ## Klasörler
 

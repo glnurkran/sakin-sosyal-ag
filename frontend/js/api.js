@@ -97,6 +97,7 @@ export const getUserPosts = (username, page = 1) => get(`/api/users/${enc(userna
 
 export const setReaction = (postId, type) => put(`/api/posts/${postId}/reaction`, { type });
 export const removeReaction = (postId) => del(`/api/posts/${postId}/reaction`);
+export const getReactions = (postId) => get(`/api/posts/${postId}/reactions`); // yalnızca gönderi sahibi
 
 export const getComments = (postId) => get(`/api/posts/${postId}/comments`);
 export const createComment = (postId, content) => post(`/api/posts/${postId}/comments`, { content });

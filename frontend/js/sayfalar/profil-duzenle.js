@@ -1,7 +1,7 @@
 /*
-  Profil düzenleme ekranı: ad, kullanıcı adı, hakkında, fotoğraf, hobiler (1–3)
+  Profil düzenleme ekranı: fotoğraf (bilgisayardan seçilir), ad, kullanıcı adı, hakkında, hobiler (1–3)
   Hobiler değişince akıştaki hobi sekmeleri de değişir; eski gönderiler silinmez.
-  Fotoğraf yükleme ilk sürümde yok; isteyen bir görsel bağlantısı yapıştırabilir.
+  Fotoğraf tarayıcıda 256×256 JPEG olarak küçültülüp photo_url alanında metin olarak gönderilir.
 */
 
 import { getHobbies, getMe, updateMe } from "../api.js";
@@ -9,6 +9,7 @@ import { renderAvatar } from "../ortak/avatar.js";
 import { h, replaceChildren } from "../ortak/dom.js";
 import { createField, createHobbyPicker, showFieldErrors } from "../ortak/form.js";
 import { renderHeader } from "../ortak/header.js";
+import { ACCEPTED_TYPES, PhotoError, prepareProfilePhoto } from "../ortak/photo.js";
 
 const MAX_BIO = 160;
 const root = document.getElementById("edit-root");
@@ -57,21 +58,50 @@ function renderForm(me, hobbies) {
     else bioInput.removeAttribute("aria-invalid");
   };
 
-  const photo = createField({
-    name: "photo_url",
-    label: "Fotoğraf bağlantısı",
-    type: "url",
-    value: me.photo_url ?? "",
-    placeholder: "https://…",
-    hint: "İsteğe bağlı. Boş bırakırsan adının baş harfleri görünür.",
+  // Profil fotoğrafı: bilgisayardan dosya seçilir, tarayıcıda küçültülür
+  let photoUrl = me.photo_url ?? null;
+  const fileInput = h("input", { class: "visually-hidden", type: "file", id: "photo-file", accept: ACCEPTED_TYPES.join(",") });
+  const photoError = h("span", { class: "field__error", role: "alert" });
+  const avatarSlot = h("div", { class: "photo-panel__avatar" });
+  const removeButton = h("button", { class: "btn btn--small btn--ghost", type: "button" }, "Fotoğrafı kaldır");
+  const chooseLabel = h("label", { class: "btn btn--small", for: "photo-file" }, "Fotoğraf seç");
+
+  const updatePreview = () => {
+    replaceChildren(avatarSlot, renderAvatar({ name: name.input.value || me.name, photo_url: photoUrl }, { large: true }));
+    removeButton.hidden = !photoUrl;
+    chooseLabel.textContent = photoUrl ? "Fotoğrafı değiştir" : "Fotoğraf seç";
+  };
+
+  fileInput.addEventListener("change", async () => {
+    const file = fileInput.files?.[0];
+    fileInput.value = ""; // aynı dosya yeniden seçilebilsin
+    if (!file) return;
+    photoError.textContent = "";
+    chooseLabel.textContent = "Hazırlanıyor…";
+    try {
+      photoUrl = await prepareProfilePhoto(file);
+    } catch (err) {
+      photoError.textContent = err instanceof PhotoError ? err.message : "Bu görsel açılamadı. Başka bir görsel deneyebilirsin.";
+    }
+    updatePreview();
   });
-  const preview = h("div", { class: "photo-preview" });
-  const updatePreview = () => replaceChildren(preview,
-    renderAvatar({ name: name.input.value || me.name, photo_url: photo.input.value.trim() }, { large: true }),
-    h("span", { class: "field__hint" }, "Önizleme"),
-  );
-  photo.input.addEventListener("input", updatePreview);
+  removeButton.addEventListener("click", () => {
+    photoUrl = null;
+    photoError.textContent = "";
+    updatePreview();
+  });
   name.input.addEventListener("input", updatePreview);
+
+  const photoPanel = h("div", { class: "photo-panel" },
+    avatarSlot,
+    h("div", { class: "photo-panel__body" },
+      h("p", { class: "photo-panel__title" }, "Profil fotoğrafı"),
+      h("p", { class: "field__hint" }, "İsteğe bağlı. JPG, PNG veya WEBP; fotoğrafın ortadan kare kırpılıp küçültülür. Seçmezsen adının baş harfleri görünür."),
+      h("div", { class: "photo-panel__actions" }, chooseLabel, removeButton),
+      fileInput,
+      photoError,
+    ),
+  );
 
   const picker = createHobbyPicker(hobbies, { selectedIds: me.hobbies.map((hb) => hb.id), legend: "Hobilerin" });
   const formError = h("div", { role: "alert" });
@@ -87,7 +117,7 @@ function renderForm(me, hobbies) {
   bioInput.addEventListener("input", updateBio);
 
   const form = h("form", { class: "card stack", novalidate: true },
-    preview,
+    photoPanel,
     name.field,
     username.field,
     h("div", { class: "field" },
@@ -95,7 +125,6 @@ function renderForm(me, hobbies) {
       bioInput,
       h("div", { class: "form-actions" }, bioError, bioCounter),
     ),
-    photo.field,
     picker.element,
     h("p", { class: "field__hint" }, "Bir hobiyi kaldırırsan o hobinin sekmesi akışından kalkar; o hobide paylaştığın gönderiler silinmez."),
     formError,
@@ -115,8 +144,6 @@ function renderForm(me, hobbies) {
     if (!name.input.value.trim()) { name.setError("Adını yazmalısın."); ok = false; }
     if (!/^[a-z0-9_]{3,20}$/.test(username.input.value)) { username.setError("Bu kullanıcı adı yukarıdaki kurala uymuyor."); ok = false; }
     if (bioInput.value.length > MAX_BIO) ok = false;
-    const photoUrl = photo.input.value.trim();
-    if (photoUrl && !/^https?:\/\/\S+$/i.test(photoUrl)) { photo.setError("Fotoğraf bağlantısı http:// ya da https:// ile başlamalı."); ok = false; }
     if (!picker.validate()) ok = false;
     if (!ok) {
       form.querySelector('[aria-invalid="true"]')?.focus();
@@ -137,7 +164,7 @@ function renderForm(me, hobbies) {
     } catch (err) {
       submit.disabled = false;
       submit.textContent = "Kaydet";
-      const setters = { name: name.setError, username: username.setError, bio: setBioError, photo_url: photo.setError, hobby_ids: picker.setError };
+      const setters = { name: name.setError, username: username.setError, bio: setBioError, photo_url: (m) => { photoError.textContent = m ?? ""; }, hobby_ids: picker.setError };
       if (err.code === "VALIDATION" && showFieldErrors(err.fields, setters)) return;
       if (err.code === "USERNAME_TAKEN") { username.setError(err.message); username.input.focus(); return; }
       replaceChildren(formError, h("p", { class: "notice notice--error" }, err.message));

@@ -10,9 +10,9 @@ import { h } from "./dom.js";
 import { renderAvatar } from "./avatar.js";
 import { fullDate, REACTIONS, relativeTime } from "./format.js";
 
-export function renderPostCard(post, { showDetailLink = true } = {}) {
+export function renderPostCard(post, { showDetailLink = true, onReactionChange } = {}) {
   const card = h("article", { class: "post-card", dataset: { postId: post.id } });
-  fillCard(card, post, { showDetailLink });
+  fillCard(card, post, { showDetailLink, onReactionChange });
   return card;
 }
 
@@ -39,6 +39,7 @@ function fillCard(card, post, options) {
     ? h("p", { class: "reaction-summary" },
         REACTIONS.map((r, i) => [i > 0 ? " · " : "", `${r.label} `, h("strong", {}, String(post.reaction_counts[r.type]))]),
         " — bu sayıları yalnızca sen görüyorsun.",
+        options.showDetailLink ? [" ", h("a", { href: `gonderi.html?id=${post.id}` }, "Kimlerin verdiğini gör")] : null,
       )
     : null;
 
@@ -62,7 +63,9 @@ function fillCard(card, post, options) {
     links.length ? h("div", { class: "post-card__links" }, links) : null,
   );
 
-  card.replaceChildren(header, content, summary ?? "", footer);
+  const reactionStatus = h("p", { class: "reaction-status", role: "status" });
+
+  card.replaceChildren(header, content, summary ?? "", footer, reactionStatus);
 }
 
 async function onReactionClick(card, post, type, options) {
@@ -80,12 +83,30 @@ async function onReactionClick(card, post, type, options) {
     post.my_reaction = next;
     // Kendi gönderimde sayılar değişti: güncel hâlini al
     if (post.is_mine) fillCard(card, await getPost(post.id), options);
+    showReactionStatus(card, previous, next, post.is_mine);
+    options.onReactionChange?.();
   } catch (err) {
     setPressed(buttons, previous);
     showCardError(card, err.message);
   } finally {
     card.querySelectorAll(".reaction").forEach((b) => { b.disabled = false; });
   }
+}
+
+// Tepki verildiğinde, değiştiğinde veya geri alındığında kısa, sakin bir onay yazısı
+function showReactionStatus(card, previous, next, isMine) {
+  const label = (type) => REACTIONS.find((r) => r.type === type)?.label;
+  let text;
+  if (!next) text = "Tepkin geri alındı.";
+  else if (previous) text = `Tepkin “${label(next)}” olarak değişti.`;
+  else text = `Tepkin: ${label(next)}.`;
+  if (next && !isMine) text += " Bunu yalnızca gönderinin sahibi görür.";
+
+  const status = card.querySelector(".reaction-status");
+  if (!status) return;
+  status.textContent = text;
+  clearTimeout(status.hideTimer);
+  status.hideTimer = setTimeout(() => { status.textContent = ""; }, 4000);
 }
 
 function setPressed(buttons, type) {

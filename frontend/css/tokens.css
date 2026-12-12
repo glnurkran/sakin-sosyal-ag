@@ -19,7 +19,8 @@
   --color-text-muted: #66615A;     /* ikincil metin (zemin üzerinde 5.6:1 kontrast) */
   --color-text-faint: #8A847A;     /* yalnızca büyük veya süs metni */
   --color-accent-strong: #4A6656;  /* vurgu üzerine gelince */
-  --color-accent-soft: #E6EDE8;    /* seçili tepki, seçili çip zemini */
+  --color-accent-soft: #E6EDE8;    /* seçili tepki, seçili çip zemini, fotoğraf alanı */
+  --color-accent-soft-border: #CFDCD3; /* açık yeşil zeminli alanların çerçevesi */
   --color-on-accent: #FFFFFF;      /* vurgu zemini üzerindeki metin */
 
   /* Uyarı ve hata: parlak kırmızı yok, yumuşak tonlar */
