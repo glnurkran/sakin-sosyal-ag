@@ -10,6 +10,7 @@
 import { createPost, getMe, getPost, getQuota, updatePost } from "../api.js";
 import { h, replaceChildren } from "../ortak/dom.js";
 import { renderHeader } from "../ortak/header.js";
+import { promptFor } from "../ortak/prompts.js";
 import { DAILY_LIMIT_MESSAGE, renderQuota } from "../ortak/quota.js";
 
 const MAX_LENGTH = 500;
@@ -123,7 +124,7 @@ function renderForm({ hobbies, selectedHobbyId, content, submitLabel, quota, hin
     id: "post-content",
     name: "content",
     rows: "6",
-    placeholder: "Bugün ne okudun, dinledin, izledin?",
+    placeholder: promptFor(hobbies.find((hb) => hb.id === selectedHobbyId)?.slug),
     "aria-describedby": "post-counter post-content-error",
     required: true,
   });
@@ -139,6 +140,8 @@ function renderForm({ hobbies, selectedHobbyId, content, submitLabel, quota, hin
     const id = `hobby-${hobby.id}`;
     const input = h("input", { type: "radio", name: "hobby", id, value: hobby.id });
     input.checked = hobby.id === selectedHobbyId;
+    // Hobi değişince metin kutusundaki davet cümlesi de o hobiye göre değişir
+    input.addEventListener("change", () => { textarea.placeholder = promptFor(hobby.slug); });
     return h("li", { class: "hobby-option" }, input, h("label", { for: id }, hobby.name));
   });
 

@@ -12,8 +12,12 @@
   --color-text: #2B2B2B;           /* ana metin */
   --color-accent: #5E7F6B;         /* tek vurgu rengi: adaçayı yeşili */
 
-  /* Renkler: paletten türetilen yardımcı tonlar */
-  --color-surface: #FFFDF8;        /* kart içi */
+  /* Renkler: paletten türetilen yardımcı tonlar
+     Üç katman: krem zemin (--color-bg) · "senin alanın" açık adaçayı (--color-personal-*) · beyaz kartlar (--color-surface) */
+  --color-surface: #FFFFFF;        /* gönderi kartları, formlar: zeminden net ayrılsın diye saf beyaz */
+  --color-personal-bg: #EDF2EE;    /* kullanıcının kendi alanı: yazma kutusu, profil kartı */
+  --color-personal-border: #CFDCD3;
+  --color-personal-band: #DAE5DD;  /* kişisel alan içindeki koyu şerit (profil kapağı) */
   --color-surface-muted: #F3EFE6;  /* kapalı alanlar, seçilmemiş çipler */
   --color-border-soft: #E4DED1;    /* kart içindeki ince ayraçlar */
   --color-text-muted: #66615A;     /* ikincil metin (zemin üzerinde 5.6:1 kontrast) */
