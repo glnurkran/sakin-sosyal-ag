@@ -39,8 +39,9 @@ export async function renderHeader(current) {
     ),
   );
 
+  // Çizilen menü aynı id'yi taşır; böylece bir istek kabul edilince menü yeniden çizilip nokta güncellenebilir
   mount.replaceWith(
-    h("header", { class: "app-header" },
+    h("header", { class: "app-header", id: "app-header" },
       h("div", { class: "app-header__inner" },
         h("a", { class: "app-logo", href: "akis.html" }, "Sakin"),
         nav,

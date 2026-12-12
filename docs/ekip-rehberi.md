@@ -384,7 +384,8 @@ Metinler ekipte ortak dil olsun diye burada sabittir; ön yüz bunları aynen ku
 - [x] Gönderi oluşturma / düzenleme (`gonderi-yaz.html`) ve Gönderi detayı (`gonderi.html`).
 - [x] Giriş / Kayıt (`index.html`).
 - [x] Profil (`profil.html`, çıkış dahil) ve Profil düzenleme (`profil-duzenle.html`).
-- [ ] Haftalık plana göre diğer ekranlar.
+- [x] Arama (`arama.html`, "Seninle aynı hobileri seçenler" dahil) ve İstekler/Arkadaşlar (`arkadaslar.html`).
+- [ ] Arka yüz hazır olunca `USE_MOCK = false` ile 8 ekranı gerçek API'ye karşı dene.
 
 ### Herkes
 

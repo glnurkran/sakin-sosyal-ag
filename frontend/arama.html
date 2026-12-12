@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Arama · Sakin Sosyal Ağ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;1,400&display=swap">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <script type="module" src="js/sayfalar/arama.js"></script>
+</head>
+<body>
+  <div id="app-header"></div>
+
+  <main class="page stack-lg">
+    <h1>Arama</h1>
+
+    <form class="search-form" role="search" id="search-form">
+      <label class="visually-hidden" for="search-input">Ad veya kullanıcı adı</label>
+      <input class="input" id="search-input" type="search" name="q" placeholder="Ad veya kullanıcı adıyla ara" autocomplete="off" minlength="2">
+      <button class="btn btn--primary" type="submit">Ara</button>
+    </form>
+
+    <!-- Sonuçlar ve öneriler arama.js tarafından kurulur -->
+    <section id="results" aria-live="polite"></section>
+    <section id="suggestions" aria-labelledby="suggestions-title"></section>
+  </main>
+</body>
+</html>

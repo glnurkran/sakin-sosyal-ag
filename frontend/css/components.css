@@ -781,7 +781,39 @@
 .user-row__actions {
   display: flex;
   flex-shrink: 0;
+  align-items: center;
   gap: var(--space-2);
+}
+
+.user-row__status {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.user-row__status--friend {
+  color: var(--color-accent-strong);
+  font-weight: var(--weight-medium);
+}
+
+.list-empty {
+  padding: var(--space-2) 0;
+  font-size: var(--text-sm);
+}
+
+.list-footer {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: var(--border-width) solid var(--color-border-soft);
+}
+
+/* Arama kutusu ve butonu yan yana */
+.search-form {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.search-form .input {
+  flex: 1;
 }
 
 /* 12. Uyarı kutuları -------------------------------------------------------- */
