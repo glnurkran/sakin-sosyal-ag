@@ -137,58 +137,14 @@
       </div>
     </section>
 
-    <!-- Gönderi kartları -->
+    <!-- Gönderi kartları: uygulamadaki kartın kendi koduyla (js/ortak/post-card.js) çizilir -->
     <section class="sg-section">
       <h2>Gönderi kartı</h2>
-      <ul class="post-list">
-        <li>
-          <p class="sg-label">Başkasının gönderisi · tepki verilmiş</p>
-          <article class="post-card">
-            <header class="post-card__header">
-              <span class="avatar" aria-hidden="true">AY</span>
-              <div class="post-card__meta">
-                <a class="post-card__author" href="#">Ayşe Yılmaz</a>
-                <span class="post-card__sub">@ayse · <time datetime="2026-12-13T09:30:00Z">2 saat önce</time></span>
-              </div>
-              <span class="hobby-chip">Kitap</span>
-            </header>
-            <p class="post-card__content">Bu hafta Sait Faik'in öykülerini yeniden okudum. Kısa ama insanın içinde uzun süre kalan cümleler. Çay eşliğinde, acele etmeden.</p>
-            <footer class="post-card__footer">
-              <div class="reactions" role="group" aria-label="Tepki ver">
-                <button class="reaction" type="button" aria-pressed="false">Önerdim</button>
-                <button class="reaction" type="button" aria-pressed="true">İlham aldım</button>
-                <button class="reaction" type="button" aria-pressed="false">Denemek istiyorum</button>
-              </div>
-              <a class="post-card__link" href="#">Yorumlar</a>
-            </footer>
-          </article>
-        </li>
-        <li>
-          <p class="sg-label">Kendi gönderim · düzenlenmiş · sayılar yalnızca bana görünür</p>
-          <article class="post-card">
-            <header class="post-card__header">
-              <span class="avatar" aria-hidden="true">DA</span>
-              <div class="post-card__meta">
-                <a class="post-card__author" href="#">Deniz Arslan</a>
-                <span class="post-card__sub">@deniz · <time datetime="2026-12-12T18:00:00Z">dün</time> · <span class="post-card__edited">düzenlendi</span></span>
-              </div>
-              <span class="hobby-chip">Müzik</span>
-            </header>
-            <p class="post-card__content">Akşam yürüyüşünde Erkin Koray dinledim. Uzun zamandır bu kadar dikkatle bir albümü baştan sona dinlememiştim.</p>
-            <p class="reaction-summary">Önerdim <strong>3</strong> · İlham aldım <strong>1</strong> · Denemek istiyorum <strong>0</strong> — bu sayıları yalnızca sen görüyorsun.</p>
-            <footer class="post-card__footer">
-              <div class="reactions" role="group" aria-label="Tepki ver">
-                <button class="reaction" type="button" aria-pressed="false">Önerdim</button>
-                <button class="reaction" type="button" aria-pressed="false">İlham aldım</button>
-                <button class="reaction" type="button" aria-pressed="false">Denemek istiyorum</button>
-              </div>
-              <div class="sg-row">
-                <a class="post-card__link" href="#">Düzenle</a>
-                <a class="post-card__link" href="#">Yorumlar</a>
-              </div>
-            </footer>
-          </article>
-        </li>
+      <p class="muted" style="margin-bottom: var(--space-4)">Simgeli tepkiler, hobi simgesi, kişiye özel avatar tonu ve "⋯" menüsü. Kart dar alanda tepki adlarını gizleyip yalnızca simgeleri gösterir. Bu sayfadaki örneklerde düğmeler sunucuya bağlı değildir.</p>
+      <ul class="post-list" role="list">
+        <li><p class="sg-label">Başkasının gönderisi · arkadaş · tepki verilmiş</p><div id="sg-post-other"></div></li>
+        <li><p class="sg-label">Kendi gönderim · düzenlenmiş · sayılar yalnızca bana görünür</p><div id="sg-post-mine"></div></li>
+        <li><p class="sg-label">Arkadaş olmayanın gönderisi · yorum bağlantısı yok, zamana basınca detay açılır</p><div id="sg-post-stranger"></div></li>
       </ul>
     </section>
 
@@ -357,6 +313,22 @@
     // Stil rehberinde de tema düğmesi: tüm parçaları iki modda görmek için
     import { renderThemeToggle } from "./js/ortak/theme.js";
     import { confirmDialog } from "./js/ortak/dialog.js";
+    import { renderPostCard } from "./js/ortak/post-card.js";
+    const ago = (h) => new Date(Date.now() - h * 3600e3).toISOString();
+    const sample = (o) => ({ image_url: null, is_edited: false, is_mine: false, my_reaction: null, reaction_counts: null, can_comment: true, ...o });
+    document.getElementById("sg-post-other").replaceWith(renderPostCard(sample({
+      id: 3, author: { id: 2, name: "Ayşe Yılmaz", username: "ayse", photo_url: null }, hobby: { id: 1, name: "Kitap", slug: "kitap" },
+      content: "Bu hafta Sait Faik'in öykülerini yeniden okudum. Kısa ama insanın içinde uzun süre kalan cümleler.", created_at: ago(2), my_reaction: "ilham_aldim",
+    })));
+    document.getElementById("sg-post-mine").replaceWith(renderPostCard(sample({
+      id: 2, author: { id: 1, name: "Deniz Arslan", username: "deniz", photo_url: null }, hobby: { id: 2, name: "Müzik", slug: "muzik" },
+      content: "Akşam yürüyüşünde Erkin Koray dinledim.", created_at: ago(30), is_edited: true, is_mine: true,
+      reaction_counts: { onerdim: 3, ilham_aldim: 1, denemek_istiyorum: 0 },
+    })));
+    document.getElementById("sg-post-stranger").replaceWith(renderPostCard(sample({
+      id: 24, author: { id: 6, name: "Elif Kaya", username: "elif", photo_url: null }, hobby: { id: 3, name: "Spor", slug: "spor" },
+      content: "Havuzda 1000 metreyi ilk kez durmadan yüzdüm.", created_at: ago(36), can_comment: false,
+    })));
     document.getElementById("sg-dialog-default").addEventListener("click", () => confirmDialog({
       title: "Bu gönderiyi şikayet et",
       message: "Uygunsuz bulduğun gönderiyi şikayet edersen kayda alınır.",

@@ -48,6 +48,14 @@
   /* Onay penceresinin arkasındaki karartma */
   --color-backdrop: rgba(43, 43, 43, 0.35);
 
+  /* Kişiye özel avatar tonları (fotoğrafı olmayanlar için): yumuşak, temaya uygun; kontrast ≥ 5.8:1 */
+  --avatar-1-bg: #E3ECE6; --avatar-1-fg: #3F5E4B; /* adaçayı */
+  --avatar-2-bg: #E2E8EF; --avatar-2-fg: #3D5068; /* mavi-gri */
+  --avatar-3-bg: #F1E8D8; --avatar-3-fg: #6B5430; /* kum */
+  --avatar-4-bg: #F2E3E3; --avatar-4-fg: #7A4646; /* gül kurusu */
+  --avatar-5-bg: #E8E4F0; --avatar-5-fg: #54497A; /* lavanta */
+  --avatar-6-bg: #DFECEA; --avatar-6-fg: #2F5F5A; /* deniz */
+
   /* Yazı tipleri */
   --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-reading: "Lora", Georgia, "Times New Roman", serif;
@@ -135,4 +143,11 @@
   --color-on-danger: #2A1A15;
 
   --color-backdrop: rgba(0, 0, 0, 0.55);
+
+  --avatar-1-bg: #2E3B33; --avatar-1-fg: #B9D3C1;
+  --avatar-2-bg: #2C3440; --avatar-2-fg: #B7C6D9;
+  --avatar-3-bg: #3A3326; --avatar-3-fg: #E0CBA4;
+  --avatar-4-bg: #3D2C2C; --avatar-4-fg: #E3B9B9;
+  --avatar-5-bg: #332F3E; --avatar-5-fg: #CBC2E3;
+  --avatar-6-bg: #263836; --avatar-6-fg: #A9D3CD;
 }

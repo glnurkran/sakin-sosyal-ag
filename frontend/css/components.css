@@ -273,6 +273,14 @@
   font-weight: var(--weight-semibold);
 }
 
+/* Kişiye özel ton: kullanıcı adından hesaplanır, aynı kişi her ekranda aynı renkte */
+.avatar--tone-1 { background: var(--avatar-1-bg); color: var(--avatar-1-fg); }
+.avatar--tone-2 { background: var(--avatar-2-bg); color: var(--avatar-2-fg); }
+.avatar--tone-3 { background: var(--avatar-3-bg); color: var(--avatar-3-fg); }
+.avatar--tone-4 { background: var(--avatar-4-bg); color: var(--avatar-4-fg); }
+.avatar--tone-5 { background: var(--avatar-5-bg); color: var(--avatar-5-fg); }
+.avatar--tone-6 { background: var(--avatar-6-bg); color: var(--avatar-6-fg); }
+
 .avatar img {
   width: 100%;
   height: 100%;
@@ -289,6 +297,7 @@
 .hobby-chip {
   display: inline-flex;
   align-items: center;
+  gap: 5px;
   padding: 2px var(--space-3);
   border: var(--border-width) solid var(--color-border-soft);
   border-radius: var(--radius-full);
@@ -673,7 +682,10 @@
   list-style: none;
 }
 
+/* Kart kendi genişliğine göre düzen alır (bkz. aşağıdaki @container kuralı) */
 .post-card {
+  container-type: inline-size;
+  position: relative;
   padding: var(--space-5);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -744,66 +756,157 @@
   border-top: var(--border-width) solid var(--color-border-soft);
 }
 
-.post-card__links {
-  display: flex;
-  gap: var(--space-3);
+/* Paylaşım zamanı: detay sayfasına götürür (arkadaş olmayanlar detayı buradan açar) */
+.post-card__time {
+  color: inherit;
+  text-decoration: none;
 }
 
-.post-card__link {
+.post-card__time:hover {
+  color: var(--color-text);
+  text-decoration: underline;
+}
+
+/* Yorum bağlantısı: balon simgesi + "Yorumlar"; yalnızca yorum yazabilenlere görünür */
+.post-card__comment {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
   color: var(--color-text-muted);
   font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+}
+
+.post-card__comment:hover {
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+}
+
+/* "⋯" menüsü: gölgesiz, yalnızca çerçeveli açılır liste */
+.post-menu {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.post-menu__toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
+.post-menu__toggle:hover,
+.post-menu__toggle[aria-expanded="true"] {
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+}
+
+.post-menu__list {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+  padding: var(--space-1);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.post-menu__list[hidden] {
+  display: none;
+}
+
+.post-menu__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  text-align: left;
+  text-decoration: none;
+}
+
+.post-menu__item:hover,
+.post-menu__item:focus-visible {
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+}
+
+.post-menu__item--danger,
+.post-menu__item--danger:hover {
+  color: var(--color-error-text);
 }
 
 .post-card__error {
   margin-top: var(--space-3);
 }
 
-/* Gönderi detayında kartın altındaki Sil / Şikayet et satırı */
-.post-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-3);
-}
-
-.post-actions > [role="status"]:empty {
-  display: none;
-}
-
 .reactions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  gap: var(--space-1);
 }
 
-/* Tepki butonu: sayı göstermez; seçilince yumuşak yeşil zemin alır */
+/* Tepki düğmesi: simge + ad, sayı göstermez. Etiketlerden ayrışsın diye çerçevesiz, düğme gibi */
 .reaction {
-  padding: var(--space-1) var(--space-3);
-  border: var(--border-width) solid var(--color-border-soft);
-  border-radius: var(--radius-full);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px var(--space-2);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--color-text-muted);
   font-size: var(--text-xs);
   font-weight: var(--weight-medium);
-  transition: background var(--transition-fast), border-color var(--transition-fast);
+  transition: background var(--transition-fast), color var(--transition-fast);
 }
 
 .reaction:hover {
-  border-color: var(--color-border);
+  background: var(--color-surface-muted);
   color: var(--color-text);
 }
 
-/* Seçili tepki: yeşil zemin + başta ✓ işareti, böylece yalnızca renge bağlı kalmaz */
+/* Seçili tepki: yeşil zemin + yeşil kenar (yalnızca renge bağlı kalmasın diye kenar da değişir) */
 .reaction[aria-pressed="true"] {
   border-color: var(--color-accent);
   background: var(--color-accent-soft);
   color: var(--color-accent-strong);
 }
 
-.reaction[aria-pressed="true"]::before {
-  content: "✓ ";
-  font-weight: var(--weight-semibold);
+/* Kart daralınca (telefon, dar pencere) tepkilerde yalnızca simgeler kalır;
+   adlar ekran okuyucu ve üzerine gelince çıkan ipucu (title) için korunur */
+@container (max-width: 540px) {
+  .reaction__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  .reaction {
+    padding: 6px 10px;
+  }
 }
 
 /* Tepki verilince birkaç saniye görünen onay yazısı */
@@ -1218,7 +1321,6 @@
 
 .photo-panel .avatar--large {
   border: 3px solid var(--color-surface);
-  background: var(--color-surface);
 }
 
 .photo-panel__body {
