@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <!-- Sakin: açık bir kitabın üstünde filizlenen tek yaprak. Tek renk, adaçayı yeşili. -->
+  <rect width="32" height="32" rx="8" fill="#E6EDE8"/>
+  <path d="M16 22.5c-2.6-1.8-6-2.4-9.5-2V11c3.5-.4 6.9.2 9.5 2 2.6-1.8 6-2.4 9.5-2v9.5c-3.5-.4-6.9.2-9.5 2z" stroke="#5E7F6B" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M16 13v9.5" stroke="#5E7F6B" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M16 11.5c0-2.6 1.7-4.4 4.3-4.6.1 2.6-1.6 4.4-4.3 4.6z" fill="#5E7F6B"/>
+</svg>

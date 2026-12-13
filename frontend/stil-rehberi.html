@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <script src="js/ortak/theme-boot.js"></script>
   <title>Stil rehberi · Sakin Sosyal Ağ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,7 +28,7 @@
 
   <header class="app-header">
     <div class="app-header__inner">
-      <a class="app-logo" href="stil-rehberi.html">Sakin</a>
+      <a class="app-logo" href="stil-rehberi.html"><img class="app-logo__mark" src="img/logo.svg" alt="" width="28" height="28"><span class="app-logo__text">Sakin</span></a>
       <nav aria-label="Ana menü">
         <ul class="app-nav">
           <li><a class="app-nav__link" href="#" aria-current="page">Akış</a></li>
@@ -47,10 +49,11 @@
       <h2>Renkler</h2>
       <div class="sg-swatches">
         <div class="sg-swatch"><div class="sg-swatch__color" style="background: var(--color-bg)"></div><div class="sg-swatch__name">Zemin<br>#FAF8F3</div></div>
-        <div class="sg-swatch"><div class="sg-swatch__color" style="background: var(--color-surface)"></div><div class="sg-swatch__name">Kart<br>#FFFDF8</div></div>
+        <div class="sg-swatch"><div class="sg-swatch__color" style="background: var(--color-surface)"></div><div class="sg-swatch__name">Gönderi kartı<br>#FFFFFF</div></div>
         <div class="sg-swatch"><div class="sg-swatch__color" style="background: var(--color-border)"></div><div class="sg-swatch__name">Çerçeve<br>#CFC8B8</div></div>
         <div class="sg-swatch"><div class="sg-swatch__color" style="background: var(--color-accent)"></div><div class="sg-swatch__name">Vurgu<br>#5E7F6B</div></div>
-        <div class="sg-swatch"><div class="sg-swatch__color" style="background: var(--color-accent-soft)"></div><div class="sg-swatch__name">Vurgu açık<br>#E6EDE8</div></div>
+        <div class="sg-swatch"><div class="sg-swatch__color" style="background: var(--color-personal-bg)"></div><div class="sg-swatch__name">Senin alanın<br>#EDF2EE</div></div>
+        <div class="sg-swatch"><div class="sg-swatch__color" style="background: var(--color-accent-soft)"></div><div class="sg-swatch__name">Seçili tepki/çip<br>#E6EDE8</div></div>
         <div class="sg-swatch"><div class="sg-swatch__color" style="background: var(--color-text)"></div><div class="sg-swatch__name">Metin<br>#2B2B2B</div></div>
         <div class="sg-swatch"><div class="sg-swatch__color" style="background: var(--color-notice-bg)"></div><div class="sg-swatch__name">Uyarı<br>#F6EFDF</div></div>
         <div class="sg-swatch"><div class="sg-swatch__color" style="background: var(--color-error-bg)"></div><div class="sg-swatch__name">Hata<br>#F6E9E4</div></div>
@@ -94,23 +97,43 @@
     <!-- Hak göstergesi ve kapalı gönderi kutusu -->
     <section class="sg-section">
       <h2>Gönderi kutusu ve günlük hak</h2>
+      <p class="muted" style="margin-bottom: var(--space-4)">Kullanıcının kendi alanı açık adaçayı zeminde durur; akıştaki gönderiler beyaz kartlardadır. Davet cümlesi seçili sekmenin hobisine göre değişir.</p>
       <div class="stack">
-        <a class="composer-trigger" href="#">
-          <span class="avatar" aria-hidden="true">DA</span>
-          <span class="composer-trigger__placeholder">Bugün ne okudun, dinledin, izledin?</span>
-          <span class="quota">
-            <span class="quota__pips" aria-hidden="true"><span class="quota__pip"></span><span class="quota__pip quota__pip--used"></span></span>
-            Bugün 1/2 hakkın kaldı
-          </span>
-        </a>
-        <div class="composer-trigger" aria-disabled="true">
-          <span class="avatar" aria-hidden="true">DA</span>
-          <span class="composer-trigger__placeholder">Bugünkü hakların doldu, yarın görüşürüz.</span>
-          <span class="quota">
-            <span class="quota__pips" aria-hidden="true"><span class="quota__pip quota__pip--used"></span><span class="quota__pip quota__pip--used"></span></span>
-            0/2
-          </span>
-        </div>
+        <section class="composer" aria-label="Gönderi paylaş (örnek)">
+          <div class="composer__head">
+            <p class="composer__greeting">İyi akşamlar, Deniz</p>
+            <span class="quota">
+              <span class="quota__pips" aria-hidden="true"><span class="quota__pip"></span><span class="quota__pip quota__pip--used"></span></span>
+              Bugün 1/2 hakkın kaldı
+            </span>
+          </div>
+          <a class="composer-trigger" href="#">
+            <span class="avatar" aria-hidden="true">DA</span>
+            <span class="composer-trigger__placeholder">Bugün hangi sayfada kaldın?</span>
+            <span class="composer-trigger__action" aria-hidden="true">Yaz</span>
+          </a>
+          <div class="composer__shortcuts">
+            <span class="composer__shortcuts-label">Hangi hobin hakkında?</span>
+            <ul class="chip-list" role="list">
+              <li><a class="chip-link" href="#">Kitap</a></li>
+              <li><a class="chip-link" href="#">Müzik</a></li>
+              <li><a class="chip-link" href="#">Film/Dizi</a></li>
+            </ul>
+          </div>
+        </section>
+        <section class="composer" aria-label="Hak dolmuş (örnek)">
+          <div class="composer__head">
+            <p class="composer__greeting">İyi akşamlar, Deniz</p>
+            <span class="quota">
+              <span class="quota__pips" aria-hidden="true"><span class="quota__pip quota__pip--used"></span><span class="quota__pip quota__pip--used"></span></span>
+              0/2
+            </span>
+          </div>
+          <div class="composer-trigger" aria-disabled="true">
+            <span class="avatar" aria-hidden="true">DA</span>
+            <span class="composer-trigger__placeholder">Bugünkü hakların doldu, yarın görüşürüz.</span>
+          </div>
+        </section>
       </div>
     </section>
 
@@ -320,5 +343,14 @@
     </section>
   </main>
 
+  <script type="module">
+    // Stil rehberinde de tema düğmesi: tüm parçaları iki modda görmek için
+    import { renderThemeToggle } from "./js/ortak/theme.js";
+    const nav = document.querySelector(".app-header__inner nav");
+    const end = document.createElement("div");
+    end.className = "app-header__end";
+    nav.replaceWith(end);
+    end.append(nav, renderThemeToggle());
+  </script>
 </body>
 </html>

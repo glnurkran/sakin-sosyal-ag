@@ -1,7 +1,7 @@
 /*
   Akış ekranı (ana sayfa)
   - Sekmeler: "Arkadaşlarım" + kullanıcının seçtiği hobiler
-  - Üstte gönderi kutusu ve günlük hak göstergesi
+  - Üstte kullanıcının kendi alanı: selamlama, günlük hak, hobiye göre davet cümlesi, hobi kısayolları
   - Sayfa başına 10 gönderi; "Daha fazla yükle" ile bilinçli devam, sonsuz kaydırma yok
   - Akış bitince "Bugünlük bu kadar" kartı
   Seçili sekme adres çubuğunda tutulur: akis.html?sekme=kitap
@@ -12,6 +12,7 @@ import { h, replaceChildren, svg } from "../ortak/dom.js";
 import { renderHeader } from "../ortak/header.js";
 import { renderAvatar } from "../ortak/avatar.js";
 import { renderPostCard } from "../ortak/post-card.js";
+import { greetingFor, promptFor } from "../ortak/prompts.js";
 import { DAILY_LIMIT_MESSAGE, renderQuota } from "../ortak/quota.js";
 
 const FRIENDS_TAB = { key: "arkadaslar", label: "Arkadaşlarım" };
@@ -54,42 +55,75 @@ async function init() {
 
 /* Gönderi kutusu ve günlük hak ------------------------------------------- */
 
+/*
+  Kullanıcının kendi alanı (açık adaçayı zemin):
+  - Selamlama ("İyi akşamlar, Deniz") ve günlük hak göstergesi
+  - Davet kutusu: seçili sekmenin hobisine göre değişen soru; tıklayınca yazma ekranı açılır
+  - Hobi kısayolları: yazma ekranını o hobi seçili açar
+*/
 async function renderComposer() {
-  let quota;
+  let quota = null;
   try {
     quota = await getQuota();
   } catch {
-    quota = null;
+    /* hak bilgisi gelmezse kutu yine açılır; sunucu sınırı yine uygular */
   }
 
-  const avatar = renderAvatar(state.me);
+  const full = Boolean(quota && quota.left === 0);
+  const head = h("div", { class: "composer__head" },
+    h("p", { class: "composer__greeting" }, greetingFor(state.me.name)),
+    quota ? renderQuota(quota, full ? `${quota.left}/${quota.limit}` : undefined) : null,
+  );
 
-  if (quota && quota.left === 0) {
+  if (full) {
     replaceChildren(composerEl,
-      h("div", { class: "composer-trigger", "aria-disabled": "true" },
-        avatar,
-        h("span", { class: "composer-trigger__placeholder" }, DAILY_LIMIT_MESSAGE),
-        renderQuota(quota, `${quota.left}/${quota.limit}`),
+      h("section", { class: "composer", "aria-label": "Gönderi paylaş" },
+        head,
+        h("div", { class: "composer-trigger", "aria-disabled": "true" },
+          renderAvatar(state.me),
+          h("span", { class: "composer-trigger__placeholder" }, DAILY_LIMIT_MESSAGE),
+        ),
       ),
     );
     return;
   }
 
-  replaceChildren(composerEl,
-    h("a", {
-      class: "composer-trigger",
-      href: "gonderi-yaz.html",
-      // Bir hobi sekmesindeyken açılırsa o hobi seçili gelir
-      onClick: (event) => {
-        const tab = state.tabs.find((t) => t.key === state.activeKey);
-        event.currentTarget.href = tab?.hobby ? `gonderi-yaz.html?hobi=${tab.hobby.slug}` : "gonderi-yaz.html";
-      },
+  const trigger = h("a", {
+    class: "composer-trigger",
+    href: "gonderi-yaz.html",
+    // Bir hobi sekmesindeyken açılırsa o hobi seçili gelir
+    onClick: (event) => {
+      const tab = activeTab();
+      event.currentTarget.href = tab?.hobby ? `gonderi-yaz.html?hobi=${tab.hobby.slug}` : "gonderi-yaz.html";
     },
-      avatar,
-      h("span", { class: "composer-trigger__placeholder" }, "Bugün ne okudun, dinledin, izledin?"),
-      quota ? renderQuota(quota) : null,
+  },
+    renderAvatar(state.me),
+    h("span", { class: "composer-trigger__placeholder", id: "composer-prompt" }, promptFor(activeTab()?.hobby?.slug)),
+    h("span", { class: "composer-trigger__action", "aria-hidden": "true" }, "Yaz"),
+  );
+
+  const shortcuts = h("div", { class: "composer__shortcuts" },
+    h("span", { class: "composer__shortcuts-label" }, "Hangi hobin hakkında?"),
+    h("ul", { class: "chip-list", role: "list" },
+      state.me.hobbies.map((hobby) =>
+        h("li", {}, h("a", { class: "chip-link", href: `gonderi-yaz.html?hobi=${hobby.slug}` }, hobby.name)),
+      ),
     ),
   );
+
+  replaceChildren(composerEl,
+    h("section", { class: "composer", "aria-label": "Gönderi paylaş" }, head, trigger, shortcuts),
+  );
+}
+
+function activeTab() {
+  return state.tabs.find((t) => t.key === state.activeKey);
+}
+
+// Sekme değişince davet cümlesi de o hobiye göre değişir
+function updateComposerPrompt() {
+  const prompt = document.getElementById("composer-prompt");
+  if (prompt) prompt.textContent = promptFor(activeTab()?.hobby?.slug);
 }
 
 /* Sekmeler ----------------------------------------------------------------- */
@@ -121,6 +155,7 @@ function selectTab(key, { focus = false } = {}) {
   else url.searchParams.set("sekme", key);
   history.replaceState(null, "", url);
   renderTabs();
+  updateComposerPrompt();
   if (focus) document.getElementById(`tab-${key}`)?.focus();
   loadFeed({ reset: true });
 }
@@ -170,7 +205,11 @@ async function loadFeed({ reset }) {
       replaceChildren(panelEl, emptyState(tab));
       return;
     }
-    replaceChildren(panelEl, h("ul", { class: "post-list", role: "list" }));
+    // Sekmenin neyi gösterdiğini açıklayan kısa not (ör. arkadaş akışında başka hobilerin etiketleri görünebilir)
+    const note = tab.hobby
+      ? `${tab.hobby.name} hobisini seçen herkesin paylaşımları.`
+      : "Arkadaşlarının tüm hobilerdeki paylaşımları.";
+    replaceChildren(panelEl, h("p", { class: "tab-note" }, note), h("ul", { class: "post-list", role: "list" }));
   }
 
   const list = panelEl.querySelector(".post-list");

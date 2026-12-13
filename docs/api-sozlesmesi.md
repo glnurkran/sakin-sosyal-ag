@@ -71,6 +71,11 @@ Quota        { "limit": 2, "used": 1, "left": 1 }
 - `can_comment`: gönderi sahibi ise veya sahibiyle arkadaşsa `true`.
 - `is_edited`: JSON'da `true/false`; veritabanındaki 0/1 dönüştürülür.
 - Yorum sayısı gönderi nesnesinde yoktur (bilinçli karar).
+- `photo_url`: ya `null`, ya `https://…` bağlantısı, ya da ön yüzün tarayıcıda 256×256 JPEG'e küçülttüğü görsel verisi: `data:image/jpeg;base64,…`. Sunucu yalnızca `data:image/(jpeg|png|webp);base64,` ile başlayan veya `http(s)://` bağlantılarını kabul eder, en fazla 300 000 karakter. Ayrı bir dosya yükleme adresi yoktur; değer `users.photo_url` sütununda olduğu gibi saklanır. Bu yüzden `app.js`'te `express.json({ limit: "1mb" })` kullanılır (varsayılan 100 KB yetmez).
+
+```
+ReactionEntry { "user": UserSummary, "type": "ilham_aldim", "created_at": "2026-12-12T10:00:00Z" }
+```
 
 ## Adresler — Kişi 1
 
@@ -82,7 +87,7 @@ Quota        { "limit": 2, "used": 1, "left": 1 }
 | `GET /api/auth/me` | — | `200` Me | UNAUTHORIZED |
 | `GET /api/hobbies` | — | `200` [Hobby] (oturum gerekmez) | — |
 | `GET /api/users/:username` | — | `200` Profile | NOT_FOUND |
-| `PATCH /api/users/me` | `name?, username?, bio?, photo_url?, hobby_ids?` | `200` Me | VALIDATION, USERNAME_TAKEN |
+| `PATCH /api/users/me` | `name?, username?, bio?, photo_url?, hobby_ids?` (`photo_url` biçimi için yukarıdaki nota bak) | `200` Me | VALIDATION, USERNAME_TAKEN |
 | `GET /api/users/search` | `?q=` (en az 2 karakter; ad veya kullanıcı adı) | `200` [UserCard], en fazla 20, kendisi hariç | VALIDATION |
 | `GET /api/users/suggestions` | — | `200` [UserCard], en fazla 5, ortak hobi sayısına göre; arkadaşlar ve bekleyen istekler hariç | — |
 | `GET /api/friends` | — | `200` [UserSummary], ada göre A–Z | — |
@@ -109,6 +114,7 @@ Quota        { "limit": 2, "used": 1, "left": 1 }
 | `GET /api/users/:username/posts` | `?page=` | `200` sayfalı [Post] (`feed.routes.js` içinde) | NOT_FOUND |
 | `PUT /api/posts/:id/reaction` | `type` | `200` `{ "my_reaction": "onerdim" }` (varsa değiştirir) | VALIDATION, NOT_FOUND |
 | `DELETE /api/posts/:id/reaction` | — | `204` | NOT_FOUND |
+| `GET /api/posts/:id/reactions` | — (yalnızca gönderinin sahibi) | `200` [ReactionEntry], yeniden eskiye | FORBIDDEN, NOT_FOUND |
 | `GET /api/posts/:id/comments` | — | `200` [Comment], eskiden yeniye; `can_comment` false ise boş liste | NOT_FOUND |
 | `POST /api/posts/:id/comments` | `content` (1–300) | `201` Comment | VALIDATION, NOT_FRIEND, INAPPROPRIATE_CONTENT |
 | `DELETE /api/comments/:id` | — (yalnızca yorumun sahibi) | `204` | FORBIDDEN, NOT_FOUND |

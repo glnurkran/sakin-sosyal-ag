@@ -326,6 +326,8 @@ Arka yüz ES modülü kullanır (`package.json` içinde `"type": "module"`; `imp
 | Akış | Arkadaşlarım: kabul edilmiş arkadaşların tüm hobilerdeki gönderileri (kendi gönderileri hariç). Hobi sekmesi: o hobideki herkesin gönderileri. Sıralama yalnızca zamana göre | Kişi 2 |
 | Tepki | Her kullanıcı bir gönderiye tek tepki verir; başka tür seçmek değiştirir, aynısını seçmek ön yüzde `DELETE` ile geri alır. Arkadaşlık gerekmez. Kendi gönderisine tepki verilebilir | Kişi 2 |
 | Tepki sayıları | Yalnızca gönderi sahibine döner; sıralamada kullanılmaz | Kişi 2 |
+| Kimin tepki verdiği | Gönderi sahibi, gönderi detayında kimin hangi tepkiyi verdiğini görür (`GET /api/posts/:id/reactions`); başkaları hiçbir şey görmez | Kişi 2 |
+| Profil fotoğrafı | Dosya yükleme yok: ön yüz görseli 256×256 JPEG'e küçültüp `photo_url` alanında metin (data URL) olarak gönderir; sunucu biçimi ve 300 000 karakter sınırını kontrol edip saklar. `express.json({ limit: "1mb" })` | Kişi 1 |
 | Yorum | Yalnızca gönderi sahibi ve arkadaşları yorum yazar ve yorumları görür. Kişi yalnızca kendi yorumunu siler | Kişi 2 |
 | Kötü kelime filtresi | Gönderi ve yorumda uygulanır; takılırsa kayıt yapılmaz, `INAPPROPRIATE_CONTENT` döner. Türkçe karakterler ve büyük/küçük harf dikkate alınır | Kişi 2 |
 | Şikayet | Yalnızca kayıt edilir, içerik gizlenmez (admin paneli yok) | Kişi 2 |

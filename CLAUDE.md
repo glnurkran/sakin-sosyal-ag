@@ -23,7 +23,8 @@ Hobi temalı, sakin kullanımlı basit bir sosyal ağ. 3 kişilik ders projesi. 
 - Sayısal sınırlar `backend/src/config.js`'ten okunur, koda gömülmez.
 - Başarılı yanıt `{ "data": ... }`, hatalı yanıt `{ "error": { "code", "message" } }`. Hata kodları yalnızca `docs/api-sozlesmesi.md`'deki listedendir.
 - Zamanlar UTC ISO 8601. Günlük gönderi sınırı Türkiye saatine göre (UTC+3) hesaplanır.
-- Tepki sayıları yalnızca gönderi sahibine döner (`reaction_counts`, diğerlerine `null`).
+- Tepki sayıları yalnızca gönderi sahibine döner (`reaction_counts`, diğerlerine `null`). Kimin hangi tepkiyi verdiğini de yalnızca sahibi görür (`GET /api/posts/:id/reactions`).
+- Profil fotoğrafı `photo_url` alanında `https://` bağlantısı ya da `data:image/...;base64,` verisi olarak saklanır; ayrı dosya yükleme yok.
 - Ön yüzde kullanıcı metni `textContent` ile basılır, `innerHTML` kullanılmaz. Tüm istekler `frontend/js/api.js` üzerinden geçer.
 - Satır sonu LF, girinti 2 boşluk, UTF-8 (`.editorconfig`). Var olan dosyaların biçimini toplu değiştirme.
 
@@ -31,6 +32,8 @@ Hobi temalı, sakin kullanımlı basit bir sosyal ağ. 3 kişilik ders projesi. 
 
 - Renkler: arka plan `#FAF8F3`, kart çerçevesi `#CFC8B8`, vurgu `#5E7F6B`, metin `#2B2B2B`. Parlak kırmızı, neon, gölge yok; neredeyse hiç animasyon yok.
 - Yazı tipleri: arayüz Inter, gönderi metni Lora. Renk ve boşluklar `frontend/css/tokens.css`'teki CSS değişkenlerinden gelir.
+- Aydınlık/karanlık mod: renkler `tokens.css`'te iki blokta tanımlıdır (`:root` ve `:root[data-theme="dark"]`). Yeni bir renk değişkeni eklenirse ikisine de eklenir; CSS ve JS içine sabit renk yazılmaz. Her sayfanın `<head>` kısmında `js/ortak/theme-boot.js` CSS'ten önce yüklenir.
+- Üç renk katmanı: krem zemin, açık adaçayı "kişisel alan" (yazma alanı, profil kartı), beyaz gönderi kartları.
 - Tek sütun, yaklaşık 640 px genişlik; mobilde aynı yapı.
 - Bildirimler sayı değil, küçük bir nokta. Kırmızı sayaç yok.
 - Hata ve uyarı dili yumuşak ve yargılamayan (örnek: "Bugünkü hakların doldu, yarın görüşürüz.").

@@ -80,7 +80,8 @@ function renderProfile(profile) {
     meta.push(`Ortak hobi: ${profile.common_hobbies.map((hb) => hb.name).join(", ")}`);
   }
 
-  const card = h("section", { class: "card profile", "aria-labelledby": "profile-name" },
+  const card = h("section", { class: "card profile profile--with-cover", "aria-labelledby": "profile-name" },
+    h("div", { class: "profile__cover", "aria-hidden": "true" }),
     h("div", { class: "profile__top" },
       renderAvatar(profile, { large: true }),
       h("div", { class: "profile__identity" },

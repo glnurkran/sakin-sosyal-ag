@@ -2,24 +2,32 @@
   Sakin Sosyal Ağ — tasarım değişkenleri
   Tüm renk, yazı, boşluk ve köşe değerleri yalnızca bu dosyada tanımlanır.
   Diğer CSS dosyaları sabit değer yazmaz, buradaki değişkenleri kullanır.
-  Karanlık tema eklenirse yalnızca bu dosyaya yeni bir blok eklenir.
+  Karanlık tema: dosyanın sonundaki :root[data-theme="dark"] bloğu yalnızca renkleri değiştirir.
+  Tema, sayfa açılırken js/ortak/theme-boot.js ile <html data-theme="..."> olarak ayarlanır.
 */
 
 :root {
+  color-scheme: light;
+
   /* Renkler: proje dosyasındaki ana palet */
   --color-bg: #FAF8F3;             /* sayfa zemini */
   --color-border: #CFC8B8;         /* kart çerçevesi */
   --color-text: #2B2B2B;           /* ana metin */
   --color-accent: #5E7F6B;         /* tek vurgu rengi: adaçayı yeşili */
 
-  /* Renkler: paletten türetilen yardımcı tonlar */
-  --color-surface: #FFFDF8;        /* kart içi */
+  /* Renkler: paletten türetilen yardımcı tonlar
+     Üç katman: krem zemin (--color-bg) · "senin alanın" açık adaçayı (--color-personal-*) · beyaz kartlar (--color-surface) */
+  --color-surface: #FFFFFF;        /* gönderi kartları, formlar: zeminden net ayrılsın diye saf beyaz */
+  --color-personal-bg: #EDF2EE;    /* kullanıcının kendi alanı: yazma kutusu, profil kartı */
+  --color-personal-border: #CFDCD3;
+  --color-personal-band: #DAE5DD;  /* kişisel alan içindeki koyu şerit (profil kapağı) */
   --color-surface-muted: #F3EFE6;  /* kapalı alanlar, seçilmemiş çipler */
   --color-border-soft: #E4DED1;    /* kart içindeki ince ayraçlar */
   --color-text-muted: #66615A;     /* ikincil metin (zemin üzerinde 5.6:1 kontrast) */
   --color-text-faint: #8A847A;     /* yalnızca büyük veya süs metni */
   --color-accent-strong: #4A6656;  /* vurgu üzerine gelince */
-  --color-accent-soft: #E6EDE8;    /* seçili tepki, seçili çip zemini */
+  --color-accent-soft: #E6EDE8;    /* seçili tepki, seçili çip zemini, fotoğraf alanı */
+  --color-accent-soft-border: #CFDCD3; /* açık yeşil zeminli alanların çerçevesi */
   --color-on-accent: #FFFFFF;      /* vurgu zemini üzerindeki metin */
 
   /* Uyarı ve hata: parlak kırmızı yok, yumuşak tonlar */
@@ -76,4 +84,41 @@
 
   /* Hareket: neredeyse hiç animasyon yok */
   --transition-fast: 120ms ease;
+}
+
+/*
+  Karanlık tema ("gece modu")
+  Saf siyah yok: sıcak, koyu bir zemin. Üç katman korunur:
+  en koyu zemin · adaçayı tonlu "senin alanın" · bir ton açık gönderi kartları.
+  Vurgu rengi koyu zeminde okunabilsin diye açılmıştır (kontrast ≥ 4.5:1).
+*/
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-bg: #1C1E1B;
+  --color-border: #41463E;
+  --color-text: #E8E5DE;
+  --color-accent: #8DB39A;
+
+  --color-surface: #262924;
+  --color-personal-bg: #222A24;
+  --color-personal-border: #374539;
+  --color-personal-band: #2B372F;
+  --color-surface-muted: #2F332D;
+  --color-border-soft: #343830;
+  --color-text-muted: #B0ABA0;
+  --color-text-faint: #8A857C;
+  --color-accent-strong: #A9C9B3;
+  --color-accent-soft: #2E3D33;
+  --color-accent-soft-border: #3E5245;
+  --color-on-accent: #16201A;
+
+  --color-notice-text: #E2CC9C;
+  --color-notice-bg: #383122;
+  --color-notice-border: #53482E;
+  --color-error-text: #E6B2A4;
+  --color-error-bg: #3B2924;
+  --color-error-border: #583C34;
+
+  --color-focus: #8DB39A;
 }

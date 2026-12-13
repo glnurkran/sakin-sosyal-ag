@@ -26,6 +26,7 @@ const CONFIG = {
   SUGGESTION_LIMIT: 5,
   SEARCH_LIMIT: 20,
   TIMEZONE_OFFSET_HOURS: 3,
+  MAX_PHOTO_CHARS: 300000, // ~220 KB görsel; 256×256 JPEG genelde 15–40 KB tutar
 };
 
 // Örnek kötü kelime listesi; gerçeği Kişi 2'nin utils/badwords.js dosyasındadır.
@@ -357,7 +358,13 @@ route("PATCH", "/api/users/me", ({ me, body }) => {
     if (e) fields.username = e;
   }
   if (body.bio !== undefined && String(body.bio).length > CONFIG.MAX_BIO_LENGTH) fields.bio = "Hakkında yazısı en fazla 160 karakter olabilir.";
-  if (body.photo_url && !/^https?:\/\/\S+$/i.test(String(body.photo_url))) fields.photo_url = "Fotoğraf bağlantısı http:// ya da https:// ile başlamalı.";
+  if (body.photo_url) {
+    const photo = String(body.photo_url);
+    const isDataUrl = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(photo);
+    const isLink = /^https?:\/\/\S+$/i.test(photo);
+    if (!isDataUrl && !isLink) fields.photo_url = "Bu fotoğraf kaydedilemedi. Başka bir görsel seçebilirsin.";
+    else if (photo.length > CONFIG.MAX_PHOTO_CHARS) fields.photo_url = "Fotoğraf çok büyük. Daha küçük bir görsel seçebilirsin.";
+  }
   if (body.hobby_ids !== undefined) {
     const e = checkHobbyIds(body.hobby_ids);
     if (e) fields.hobby_ids = e;
@@ -576,6 +583,18 @@ route("PUT", "/api/posts/:id/reaction", ({ me, params, body }) => {
   else db.reactions.push({ id: nextId(db.reactions), post_id: post.id, user_id: me.id, type: body.type, created_at: nowIso() });
   saveDb();
   return { status: 200, data: { my_reaction: body.type } };
+});
+
+// Kimin hangi tepkiyi verdiği: yalnızca gönderinin sahibi görebilir
+route("GET", "/api/posts/:id/reactions", ({ me, params }) => {
+  const post = findPost(Number(params.id));
+  if (!post) throw notFound("Bu gönderi bulunamadı.");
+  if (post.user_id !== me.id) throw forbidden();
+  const reactions = db.reactions
+    .filter((r) => r.post_id === post.id)
+    .sort(byNewest)
+    .map((r) => ({ user: serializeUserSummary(findUser(r.user_id)), type: r.type, created_at: r.created_at }));
+  return { status: 200, data: reactions };
 });
 
 route("DELETE", "/api/posts/:id/reaction", ({ me, params }) => {

@@ -5,7 +5,8 @@
   - Yorumlar yalnızca gönderi sahibi ve arkadaşlarına açık; kişi yalnızca kendi yorumunu siler
 */
 
-import { createComment, createReport, deleteComment, deletePost, getComments, getPost } from "../api.js";
+import { createComment, createReport, deleteComment, deletePost, getComments, getPost, getReactions } from "../api.js";
+import { renderUserRow } from "../ortak/user-row.js";
 import { h, replaceChildren } from "../ortak/dom.js";
 import { renderAvatar } from "../ortak/avatar.js";
 import { fullDate, relativeTime } from "../ortak/format.js";
@@ -38,8 +39,43 @@ async function init() {
   }
 
   document.title = `${post.author.name} · Sakin Sosyal Ağ`;
-  replaceChildren(postRoot, renderPostCard(post, { showDetailLink: false }), postActions(post));
+
+  // Gönderi sahibi kimin hangi tepkiyi verdiğini görür; başkalarına bu bölüm hiç çizilmez
+  const reactionsBox = post.is_mine ? h("div", { class: "card card--compact" }) : null;
+  const card = renderPostCard(post, {
+    showDetailLink: false,
+    onReactionChange: reactionsBox ? () => renderReactions(post, reactionsBox) : undefined,
+  });
+  replaceChildren(postRoot, card, postActions(post), reactionsBox);
+  if (reactionsBox) renderReactions(post, reactionsBox);
   renderComments(post);
+}
+
+/* Kimler tepki verdi (yalnızca sahibi) ---------------------------------------- */
+
+async function renderReactions(post, box) {
+  const title = h("h2", { class: "card__title" }, "Kimler tepki verdi");
+  let reactions;
+  try {
+    reactions = await getReactions(post.id);
+  } catch (err) {
+    replaceChildren(box, title, errorNotice(err.message));
+    return;
+  }
+
+  if (reactions.length === 0) {
+    replaceChildren(box, title, h("p", { class: "muted list-empty" }, "Henüz tepki yok."));
+    return;
+  }
+
+  const verb = { onerdim: "önerdi", ilham_aldim: "ilham aldı", denemek_istiyorum: "denemek istiyor" };
+  replaceChildren(box,
+    title,
+    h("ul", { class: "user-list", role: "list" },
+      reactions.map((r) => renderUserRow(r.user, { detail: `${verb[r.type]} · ${relativeTime(r.created_at)}` })),
+    ),
+    h("p", { class: "field__hint list-footer" }, "Bu listeyi yalnızca sen görüyorsun."),
+  );
 }
 
 /* Gönderi işlemleri ------------------------------------------------------- */
