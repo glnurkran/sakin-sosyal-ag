@@ -40,6 +40,14 @@
 
   --color-focus: #5E7F6B;
 
+  /* Geri alınamayan işlemler (silme) için yumuşak kiremit; parlak kırmızı değil */
+  --color-danger: #8E5444;
+  --color-danger-strong: #774537;
+  --color-on-danger: #FFFFFF;
+
+  /* Onay penceresinin arkasındaki karartma */
+  --color-backdrop: rgba(43, 43, 43, 0.35);
+
   /* Yazı tipleri */
   --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-reading: "Lora", Georgia, "Times New Roman", serif;
@@ -121,4 +129,10 @@
   --color-error-border: #583C34;
 
   --color-focus: #8DB39A;
+
+  --color-danger: #E6B2A4;
+  --color-danger-strong: #F0C6BA;
+  --color-on-danger: #2A1A15;
+
+  --color-backdrop: rgba(0, 0, 0, 0.55);
 }

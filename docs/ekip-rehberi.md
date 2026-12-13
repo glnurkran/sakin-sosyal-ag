@@ -340,7 +340,12 @@ Metinler ekipte ortak dil olsun diye burada sabittir; ön yüz bunları aynen ku
 | --- | --- |
 | Hak göstergesi | Bugün 1/2 hakkın kaldı |
 | Hak doldu | Bugünkü hakların doldu, yarın görüşürüz. |
-| Akış sonu | Bugünlük bu kadar. Kitabına dönebilirsin. |
+| Akış sonu (başlık, her sekmede) | Bugünlük bu kadar. |
+| Akış sonu — Kitap | Kitabına dönebilirsin. |
+| Akış sonu — Müzik | Kulaklığını takıp bir albümü baştan sona dinleyebilirsin. |
+| Akış sonu — Spor | Ayakkabılarını giyip kısa bir yürüyüşe çıkabilirsin. |
+| Akış sonu — Film/Dizi | Yarım kalan filmine dönebilirsin. |
+| Akış sonu — Arkadaşlarım | Ekranı bırakıp bir arkadaşınla yüz yüze konuşabilirsin. |
 | Akış notu | Algoritma yok: gönderiler yeniden eskiye sıralanır. |
 | Boş arkadaş akışı | Henüz arkadaşın yok. Hobi sekmelerine göz atıp biriyle tanışabilirsin. |
 | Boş istekler | Bekleyen istek yok. |
@@ -436,4 +441,4 @@ Aşağıdaki maddelerde rehber bir varsayılan seçti. 1. haftanın sonuna kadar
 | Arkadaş olmayanın yorumları görmesi | Göremez, yorum alanı yerine "Yorumlar yalnızca arkadaşlara açık." yazısı | Herkese açık hobi sekmesinde istenmeyen etkileşimi azaltır |
 | Silinen gönderi ve günlük hak | Silmek hakkı geri verir | Ek sütun ve sorgu gerektirmez |
 | Reddedilen istek | Gönderen aynı kişiye tekrar istek atamaz | Israrcı istekleri engeller, sakin kullanım fikrine uyar |
-| Akış sonu metni | Her sekmede aynı: "Kitabına dönebilirsin." | Hobiye göre değişen metin (Müziğine, Maçına) ön yüzde küçük bir iştir; istenirse eklenir |
+| Akış sonu metni | Karar verildi: başlık her sekmede "Bugünlük bu kadar.", alt cümle ve simge sekmenin hobisine göre değişir (bkz. 7. bölüm, Arayüz metinleri) | Müzik sekmesinin sonunda "Kitabına dönebilirsin" demek tutarsız görünüyordu |

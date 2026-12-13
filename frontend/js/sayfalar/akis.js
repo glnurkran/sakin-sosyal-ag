@@ -12,7 +12,7 @@ import { h, replaceChildren, svg } from "../ortak/dom.js";
 import { renderHeader } from "../ortak/header.js";
 import { renderAvatar } from "../ortak/avatar.js";
 import { renderPostCard } from "../ortak/post-card.js";
-import { greetingFor, promptFor } from "../ortak/prompts.js";
+import { endTextFor, greetingFor, promptFor } from "../ortak/prompts.js";
 import { DAILY_LIMIT_MESSAGE, renderQuota } from "../ortak/quota.js";
 
 const FRIENDS_TAB = { key: "arkadaslar", label: "Arkadaşlarım" };
@@ -244,11 +244,13 @@ function loadMoreButton() {
   return h("div", { class: "feed-more" }, button);
 }
 
+// Akış sonu: başlık hep aynı, alt cümle ve simge sekmenin hobisine göre değişir
 function feedEnd() {
+  const slug = activeTab()?.hobby?.slug;
   return h("div", { class: "feed-end", role: "status" },
-    bookIcon(),
+    endIcon(slug),
     h("p", { class: "feed-end__title" }, "Bugünlük bu kadar."),
-    h("p", { class: "feed-end__text" }, "Kitabına dönebilirsin."),
+    h("p", { class: "feed-end__text" }, endTextFor(slug)),
   );
 }
 
@@ -273,9 +275,39 @@ function errorNotice(err) {
   return h("p", { class: "notice notice--error", role: "alert" }, err.message);
 }
 
-function bookIcon() {
+// Sade, tek renkli çizgi simgeler (48×48): kitap, nota, ayakkabı izi, film şeridi, iki kişi
+const END_ICONS = {
+  kitap: [
+    "M24 12c-4-3-10-4-17-3v27c7-1 13 0 17 3 4-3 10-4 17-3V9c-7-1-13 0-17 3z",
+    "M24 12v27",
+  ],
+  muzik: [
+    "M19 34V12l18-4v22",
+    "M19 18l18-4",
+    "M14 39a5 5 0 1 0 0-10 5 5 0 0 0 0 10z",
+    "M32 35a5 5 0 1 0 0-10 5 5 0 0 0 0 10z",
+  ],
+  spor: [
+    "M8 31c0-3 2-5 5-5h5l4-7 6 3c2 1 3 3 5 4l6 2c2 .7 3 2 3 4v3H8z",
+    "M8 34h32",
+    "M22 22l3 2M25 19.5l3 2",
+  ],
+  "film-dizi": [
+    "M8 12h32v24H8z",
+    "M14 12v24M34 12v24",
+    "M8 18h6M8 24h6M8 30h6M34 18h6M34 24h6M34 30h6",
+  ],
+  arkadaslar: [
+    "M17 22a6 6 0 1 0 0-12 6 6 0 0 0 0 12z",
+    "M31 24a5 5 0 1 0 0-10 5 5 0 0 0 0 10z",
+    "M6 38c0-6 5-11 11-11s11 5 11 11",
+    "M27 30c1.2-.7 2.6-1 4-1 5 0 9 4 9 9",
+  ],
+};
+
+function endIcon(slug) {
+  const paths = END_ICONS[slug ?? "arkadaslar"] ?? END_ICONS.kitap;
   return svg("svg", { class: "feed-end__icon", viewBox: "0 0 48 48", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" },
-    svg("path", { d: "M24 12c-4-3-10-4-17-3v27c7-1 13 0 17 3 4-3 10-4 17-3V9c-7-1-13 0-17 3z" }),
-    svg("path", { d: "M24 12v27" }),
+    ...paths.map((d) => svg("path", { d })),
   );
 }

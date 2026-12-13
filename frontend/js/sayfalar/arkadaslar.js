@@ -101,7 +101,12 @@ async function loadFriends() {
       actions: [
         rowButton("Çıkar", "btn btn--small btn--ghost", () => removeFriend(friend.id), {
           busyLabel: "Çıkarılıyor…",
-          confirmText: `${friend.name} arkadaş listenden çıkarılsın mı?`,
+          confirm: {
+            title: `${friend.name} arkadaş listenden çıkarılsın mı?`,
+            message: "Birbirinizin gönderilerine artık yorum yazamazsınız. İstediğin zaman yeniden arkadaşlık isteği gönderebilirsin.",
+            confirmLabel: "Çıkar",
+            tone: "danger",
+          },
           onDone: () => loadFriends(),
         }),
       ],

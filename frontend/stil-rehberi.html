@@ -298,6 +298,16 @@
       </div>
     </section>
 
+    <!-- Onay penceresi -->
+    <section class="sg-section">
+      <h2>Onay penceresi</h2>
+      <p class="muted" style="margin-bottom: var(--space-4)">Tarayıcının kendi onay kutusu yerine kullanılır. Silme gibi geri alınamayan işlemlerde düğme yumuşak kiremit tonundadır ve odak önce "Vazgeç"te durur.</p>
+      <div class="sg-row">
+        <button class="btn" type="button" id="sg-dialog-default">Şikayet penceresini göster</button>
+        <button class="btn btn--danger" type="button" id="sg-dialog-danger">Silme penceresini göster</button>
+      </div>
+    </section>
+
     <!-- Uyarılar -->
     <section class="sg-section">
       <h2>Uyarılar</h2>
@@ -346,6 +356,18 @@
   <script type="module">
     // Stil rehberinde de tema düğmesi: tüm parçaları iki modda görmek için
     import { renderThemeToggle } from "./js/ortak/theme.js";
+    import { confirmDialog } from "./js/ortak/dialog.js";
+    document.getElementById("sg-dialog-default").addEventListener("click", () => confirmDialog({
+      title: "Bu gönderiyi şikayet et",
+      message: "Uygunsuz bulduğun gönderiyi şikayet edersen kayda alınır.",
+      confirmLabel: "Şikayet et",
+    }));
+    document.getElementById("sg-dialog-danger").addEventListener("click", () => confirmDialog({
+      title: "Gönderi silinsin mi?",
+      message: "Bu işlem geri alınamaz.",
+      confirmLabel: "Sil",
+      tone: "danger",
+    }));
     const nav = document.querySelector(".app-header__inner nav");
     const end = document.createElement("div");
     end.className = "app-header__end";
