@@ -39,6 +39,29 @@ const NETWORK_DELAY_MS = 120;
 
 let db = loadDb();
 
+/*
+  Şifreler: sahte sunucu şifreyi düz metin olarak saklamaz, yalnızca SHA-256 özetini saklar.
+  (Gerçek arka yüzde Kişi 1 bunu bcryptjs ile yapar; burada amaç demoda F12 ile şifrelerin görünmemesi.)
+  Demo verisi ilk kez yüklendiğinde düz şifreler bir kez özete çevrilir.
+*/
+async function hashPassword(email, password) {
+  const data = new TextEncoder().encode(`sakin-demo:${String(email).toLocaleLowerCase("tr-TR")}:${password}`);
+  const digest = await crypto.subtle.digest("SHA-256", data);
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function ensurePasswordsHashed() {
+  let changed = false;
+  for (const user of db.users) {
+    if (user.password !== undefined) {
+      user.password_hash = await hashPassword(user.email, user.password);
+      delete user.password;
+      changed = true;
+    }
+  }
+  if (changed) saveDb();
+}
+
 function loadDb() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
@@ -207,6 +230,12 @@ function canComment(post, meId) {
   return post.user_id === meId || areFriends(post.user_id, meId);
 }
 
+// Gönderiye, sahibinin son "görüldü" zamanından sonra başkası yorum yazdı mı? ("yeni yorum" noktasıyla aynı hesap)
+function hasNewComments(post, ownerId) {
+  const lastSeen = findUser(ownerId)?.last_seen_at;
+  return db.comments.some((c) => c.post_id === post.id && c.user_id !== ownerId && (!lastSeen || c.created_at > lastSeen));
+}
+
 function serializePost(p, meId) {
   const isMine = p.user_id === meId;
   const reactions = db.reactions.filter((r) => r.post_id === p.id);
@@ -227,6 +256,7 @@ function serializePost(p, meId) {
     my_reaction: reactions.find((r) => r.user_id === meId)?.type ?? null,
     reaction_counts: reactionCounts,
     can_comment: canComment(p, meId),
+    has_new_comments: isMine ? hasNewComments(p, meId) : false,
   };
 }
 
@@ -272,7 +302,7 @@ const route = (method, pattern, handler, { auth = true } = {}) => {
   routes.push({ method, regex, handler, auth });
 };
 
-route("POST", "/api/auth/register", ({ body }) => {
+route("POST", "/api/auth/register", async ({ body }) => {
   const fields = {};
   const username = lower(body.username).trim();
   const email = lower(body.email).trim();
@@ -293,7 +323,7 @@ route("POST", "/api/auth/register", ({ body }) => {
     name: body.name.trim(),
     username,
     email,
-    password: body.password,
+    password_hash: await hashPassword(email, body.password),
     bio: "",
     photo_url: null,
     created_at: nowIso(),
@@ -306,10 +336,11 @@ route("POST", "/api/auth/register", ({ body }) => {
   return { status: 201, data: serializeMe(user) };
 }, { auth: false });
 
-route("POST", "/api/auth/login", ({ body }) => {
+route("POST", "/api/auth/login", async ({ body }) => {
   const email = lower(body.email).trim();
   if (!email || !body.password) throw validation({ email: "E-posta ve şifreni yazmalısın." });
-  const user = db.users.find((u) => u.email === email && u.password === body.password);
+  const hash = await hashPassword(email, body.password);
+  const user = db.users.find((u) => u.email === email && u.password_hash === hash);
   if (!user) throw new MockError(401, "INVALID_CREDENTIALS", "E-posta ya da şifre hatalı.");
   setSessionUserId(user.id);
   return { status: 200, data: serializeMe(user) };
@@ -658,6 +689,7 @@ route("POST", "/api/reports", ({ me, body }) => {
  * Gerçek sunucu gibi { status, body } döner; body başarıda { data }, hatada { error } içerir.
  */
 export async function handleMockRequest(method, path, body) {
+  await ensurePasswordsHashed();
   await new Promise((resolve) => setTimeout(resolve, NETWORK_DELAY_MS));
   const url = new URL(path, "http://mock.local");
   const match = routes
@@ -672,7 +704,7 @@ export async function handleMockRequest(method, path, body) {
       me = userId !== null ? findUser(userId) : null;
       if (!me) throw new MockError(401, "UNAUTHORIZED", "Devam etmek için giriş yapmalısın.");
     }
-    const result = match.r.handler({ me, params: match.m.groups ?? {}, query: url.searchParams, body: body ?? {} });
+    const result = await match.r.handler({ me, params: match.m.groups ?? {}, query: url.searchParams, body: body ?? {} });
     return { status: result.status, body: result.status === 204 ? null : { data: result.data } };
   } catch (err) {
     if (err instanceof MockError) {

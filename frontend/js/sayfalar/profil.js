@@ -47,11 +47,15 @@ async function init() {
   const username = requestedUsername ?? me.username;
   const isMine = username.toLocaleLowerCase("tr-TR") === me.username;
 
-  // Kendi profilime gelince yeni yorum noktası söner; menü bundan sonra çizilir
-  if (isMine) await markNotificationsSeen().catch(() => {});
   renderHeader(isMine ? "profil" : null);
-
   await loadProfile(username);
+
+  // Kendi profilimde: gönderiler "Yeni yorum var" etiketleriyle çizildikten SONRA görüldü sayılır,
+  // ardından menü yeniden çizilir ve yeni yorum noktası söner
+  if (isMine) {
+    await markNotificationsSeen().catch(() => {});
+    renderHeader("profil");
+  }
 }
 
 async function loadProfile(username) {
@@ -66,7 +70,7 @@ async function loadProfile(username) {
   document.title = `${profile.name} · Sakin Sosyal Ağ`;
   renderProfile(profile);
   // Arkadaşlık değişince gönderilerdeki yorum izni de değişir; liste baştan okunur
-  loadPosts(profile, { reset: true });
+  await loadPosts(profile, { reset: true });
 }
 
 /* Profil kartı ---------------------------------------------------------------- */

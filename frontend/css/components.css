@@ -786,6 +786,18 @@
   color: var(--color-text);
 }
 
+/* Kendi gönderine yeni yorum geldiyse: sakin yeşil vurgu, sayı ya da kırmızı rozet yok */
+.post-card__comment--new {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+}
+
+.post-card__comment--new:hover {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+  text-decoration: underline;
+}
+
 /* "⋯" menüsü: gölgesiz, yalnızca çerçeveli açılır liste */
 .post-menu {
   position: relative;

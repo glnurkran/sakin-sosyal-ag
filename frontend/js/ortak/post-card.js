@@ -72,9 +72,13 @@ function fillCard(card, post, options) {
     ),
   );
 
-  // Yorum bağlantısı yalnızca yorum yazabilenlere; arkadaş olmayan zamana basarak detayı açabilir
+  // Yorum bağlantısı yalnızca yorum yazabilenlere; arkadaş olmayan zamana basarak detayı açabilir.
+  // Kendi gönderine son bakışından sonra yorum geldiyse bağlantı yeşil "Yeni yorum var" olur (sayı yok).
   const commentLink = options.showDetailLink && post.can_comment
-    ? h("a", { class: "post-card__comment", href: `${detailHref}#comments-root` }, icon("message", { size: 16 }), "Yorumlar")
+    ? h("a", {
+        class: post.has_new_comments ? "post-card__comment post-card__comment--new" : "post-card__comment",
+        href: `${detailHref}#comments-root`,
+      }, icon("message", { size: 16 }), post.has_new_comments ? "Yeni yorum var" : "Yorumlar")
     : null;
 
   const footer = h("footer", { class: "post-card__footer" },
