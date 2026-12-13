@@ -7,6 +7,7 @@
 
 import { acceptFriendRequest, cancelFriendRequest, getProfile, rejectFriendRequest, sendFriendRequest } from "../api.js";
 import { renderAvatar } from "./avatar.js";
+import { confirmDialog } from "./dialog.js";
 import { h } from "./dom.js";
 
 export function commonHobbyText(commonHobbies) {
@@ -31,10 +32,11 @@ export function renderUserRow(user, { detail, actions = [] } = {}) {
  * Satırdaki bir buton: basılınca diğer butonları kilitler, işlem bitince onDone çalışır,
  * hata olursa satırın altında yumuşak bir mesaj gösterir.
  */
-export function rowButton(label, className, action, { busyLabel = "Bekleyin…", onDone, confirmText } = {}) {
+export function rowButton(label, className, action, { busyLabel = "Bekleyin…", onDone, confirm } = {}) {
   const button = h("button", { class: className, type: "button" }, label);
   button.addEventListener("click", async () => {
-    if (confirmText && !confirm(confirmText)) return;
+    // confirm: confirmDialog seçenekleri ({ title, message, confirmLabel, tone })
+    if (confirm && !(await confirmDialog(confirm))) return;
     const row = button.closest(".user-row");
     const buttons = row.querySelectorAll("button");
     const error = row.querySelector(".user-row__error");

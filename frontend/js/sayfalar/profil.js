@@ -19,6 +19,7 @@ import {
   sendFriendRequest,
 } from "../api.js";
 import { renderAvatar } from "../ortak/avatar.js";
+import { confirmDialog } from "../ortak/dialog.js";
 import { h, replaceChildren } from "../ortak/dom.js";
 import { renderHeader } from "../ortak/header.js";
 import { renderPostCard } from "../ortak/post-card.js";
@@ -102,8 +103,10 @@ function actionsFor(profile) {
   const { status, request_id: requestId } = profile.friendship;
   const message = h("p", { class: "field__error", role: "alert" });
 
-  // Bir işlem bittiğinde profil yeniden okunur; buton ve arkadaş sayısı güncellenir
-  const run = (button, action, busyLabel) => async () => {
+  // Bir işlem bittiğinde profil yeniden okunur; buton ve arkadaş sayısı güncellenir.
+  // confirm verilmişse önce onay penceresi açılır; vazgeçilirse hiçbir şey yapılmaz.
+  const run = (button, action, busyLabel, confirm) => async () => {
+    if (confirm && !(await confirmDialog(confirm))) return;
     const buttons = button.parentElement.querySelectorAll("button");
     buttons.forEach((b) => { b.disabled = true; });
     const original = button.textContent;
@@ -118,9 +121,9 @@ function actionsFor(profile) {
     }
   };
 
-  const button = (label, className, onClick, busyLabel) => {
+  const button = (label, className, onClick, busyLabel, confirm) => {
     const el = h("button", { class: className, type: "button" }, label);
-    el.addEventListener("click", run(el, onClick, busyLabel));
+    el.addEventListener("click", run(el, onClick, busyLabel, confirm));
     return el;
   };
 
@@ -151,10 +154,12 @@ function actionsFor(profile) {
     case "arkadas":
       return [
         h("span", { class: "profile__status profile__status--friend" }, "Arkadaşsınız"),
-        button("Arkadaşlıktan çıkar", "btn btn--ghost", async () => {
-          if (!confirm(`${profile.name} arkadaş listenden çıkarılsın mı?`)) throw new Error("");
-          await removeFriend(profile.id);
-        }, "Çıkarılıyor…"),
+        button("Arkadaşlıktan çıkar", "btn btn--ghost", () => removeFriend(profile.id), "Çıkarılıyor…", {
+          title: `${profile.name} arkadaş listenden çıkarılsın mı?`,
+          message: "Birbirinizin gönderilerine artık yorum yazamazsınız. İstediğin zaman yeniden arkadaşlık isteği gönderebilirsin.",
+          confirmLabel: "Çıkar",
+          tone: "danger",
+        }),
         message,
       ];
     default:

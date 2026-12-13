@@ -26,6 +26,7 @@ Hobi temalı, sakin kullanımlı basit bir sosyal ağ. 3 kişilik ders projesi. 
 - Tepki sayıları yalnızca gönderi sahibine döner (`reaction_counts`, diğerlerine `null`). Kimin hangi tepkiyi verdiğini de yalnızca sahibi görür (`GET /api/posts/:id/reactions`).
 - Profil fotoğrafı `photo_url` alanında `https://` bağlantısı ya da `data:image/...;base64,` verisi olarak saklanır; ayrı dosya yükleme yok.
 - Ön yüzde kullanıcı metni `textContent` ile basılır, `innerHTML` kullanılmaz. Tüm istekler `frontend/js/api.js` üzerinden geçer.
+- Tarayıcının kendi `alert()`, `confirm()`, `prompt()` kutuları kullanılmaz; onay için `frontend/js/ortak/dialog.js` içindeki `confirmDialog` kullanılır (geri alınamayan işlemde `tone: "danger"`).
 - Satır sonu LF, girinti 2 boşluk, UTF-8 (`.editorconfig`). Var olan dosyaların biçimini toplu değiştirme.
 
 ## Tasarım

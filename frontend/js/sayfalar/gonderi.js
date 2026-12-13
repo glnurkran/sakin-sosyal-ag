@@ -7,6 +7,7 @@
 
 import { createComment, createReport, deleteComment, deletePost, getComments, getPost, getReactions } from "../api.js";
 import { renderUserRow } from "../ortak/user-row.js";
+import { confirmDialog } from "../ortak/dialog.js";
 import { h, replaceChildren } from "../ortak/dom.js";
 import { renderAvatar } from "../ortak/avatar.js";
 import { fullDate, relativeTime } from "../ortak/format.js";
@@ -86,7 +87,13 @@ function postActions(post) {
   if (post.is_mine) {
     const remove = h("button", { class: "btn btn--small btn--ghost", type: "button" }, "Gönderiyi sil");
     remove.addEventListener("click", async () => {
-      if (!confirm("Bu gönderi silinsin mi? Bu işlem geri alınamaz.")) return;
+      const ok = await confirmDialog({
+        title: "Gönderi silinsin mi?",
+        message: "Gönderin, ona verilen tepkiler ve yorumlar silinir. Bu işlem geri alınamaz. Bugünkü paylaşım hakkın geri gelir.",
+        confirmLabel: "Sil",
+        tone: "danger",
+      });
+      if (!ok) return;
       remove.disabled = true;
       try {
         await deletePost(post.id);
@@ -101,7 +108,12 @@ function postActions(post) {
 
   const report = h("button", { class: "btn btn--small btn--ghost", type: "button" }, "Şikayet et");
   report.addEventListener("click", async () => {
-    if (!confirm("Bu gönderiyi uygunsuz bulduğun için şikayet etmek istiyor musun?")) return;
+    const ok = await confirmDialog({
+      title: "Bu gönderiyi şikayet et",
+      message: "Uygunsuz bulduğun gönderiyi şikayet edersen kayda alınır. Gönderinin sahibine kimin şikayet ettiği söylenmez.",
+      confirmLabel: "Şikayet et",
+    });
+    if (!ok) return;
     report.disabled = true;
     try {
       await createReport({ post_id: post.id, reason: "" });
@@ -164,7 +176,13 @@ function commentItem(comment) {
   if (comment.is_mine) {
     const remove = h("button", { class: "comment__action", type: "button", "aria-label": "Yorumunu sil" }, "Sil");
     remove.addEventListener("click", async () => {
-      if (!confirm("Yorumun silinsin mi?")) return;
+      const ok = await confirmDialog({
+        title: "Yorumun silinsin mi?",
+        message: "Bu işlem geri alınamaz.",
+        confirmLabel: "Sil",
+        tone: "danger",
+      });
+      if (!ok) return;
       remove.disabled = true;
       try {
         await deleteComment(comment.id);

@@ -201,6 +201,19 @@
   color: var(--color-text);
 }
 
+/* Geri alınamayan işlemler (Sil, Çıkar): yumuşak kiremit, parlak kırmızı değil */
+.btn--danger {
+  border-color: var(--color-danger);
+  background: var(--color-danger);
+  color: var(--color-on-danger);
+}
+
+.btn--danger:hover {
+  border-color: var(--color-danger-strong);
+  background: var(--color-danger-strong);
+  color: var(--color-on-danger);
+}
+
 .btn--small {
   min-height: 32px;
   padding: var(--space-1) var(--space-3);
@@ -1267,6 +1280,47 @@
 .bio-input {
   min-height: 84px;
   resize: vertical;
+}
+
+/* 17. Onay penceresi (tarayıcının confirm() kutusunun yerine) ---------------- */
+
+.confirm-dialog {
+  width: min(400px, calc(100vw - 2 * var(--space-4)));
+  margin: auto;
+  padding: 0;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.confirm-dialog::backdrop {
+  background: var(--color-backdrop);
+}
+
+.confirm-dialog__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+}
+
+.confirm-dialog__title {
+  font-family: var(--font-reading);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+}
+
+.confirm-dialog__message {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.confirm-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 
 /* Dar ekranlar (telefon) ---------------------------------------------------- */
