@@ -67,7 +67,7 @@ function renderForm(me, hobbies) {
   const chooseLabel = h("label", { class: "btn btn--small", for: "photo-file" }, "Fotoğraf seç");
 
   const updatePreview = () => {
-    replaceChildren(avatarSlot, renderAvatar({ name: name.input.value || me.name, photo_url: photoUrl }, { large: true }));
+    replaceChildren(avatarSlot, renderAvatar({ id: me.id, name: name.input.value || me.name, photo_url: photoUrl }, { large: true }));
     removeButton.hidden = !photoUrl;
     chooseLabel.textContent = photoUrl ? "Fotoğrafı değiştir" : "Fotoğraf seç";
   };

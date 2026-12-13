@@ -1,11 +1,11 @@
 /*
   Gönderi detayı ekranı: gonderi.html?id=42
-  - Gönderi kartı (tepkiler; sahibiyse tepki sayıları)
-  - Sahibiyse: Düzenle ve Sil. Başkasınınsa: Şikayet et
+  - Gönderi kartı (tepkiler; sahibiyse tepki sayıları). Düzenle / Sil / Şikayet et kartın "⋯" menüsünde
+  - Sahibiyse: "Kimler tepki verdi" listesi
   - Yorumlar yalnızca gönderi sahibi ve arkadaşlarına açık; kişi yalnızca kendi yorumunu siler
 */
 
-import { createComment, createReport, deleteComment, deletePost, getComments, getPost, getReactions } from "../api.js";
+import { createComment, deleteComment, getComments, getPost, getReactions } from "../api.js";
 import { renderUserRow } from "../ortak/user-row.js";
 import { confirmDialog } from "../ortak/dialog.js";
 import { h, replaceChildren } from "../ortak/dom.js";
@@ -47,7 +47,7 @@ async function init() {
     showDetailLink: false,
     onReactionChange: reactionsBox ? () => renderReactions(post, reactionsBox) : undefined,
   });
-  replaceChildren(postRoot, card, postActions(post), reactionsBox);
+  replaceChildren(postRoot, card, reactionsBox);
   if (reactionsBox) renderReactions(post, reactionsBox);
   renderComments(post);
 }
@@ -77,54 +77,6 @@ async function renderReactions(post, box) {
     ),
     h("p", { class: "field__hint list-footer" }, "Bu listeyi yalnızca sen görüyorsun."),
   );
-}
-
-/* Gönderi işlemleri ------------------------------------------------------- */
-
-function postActions(post) {
-  const message = h("div", { role: "status" });
-
-  if (post.is_mine) {
-    const remove = h("button", { class: "btn btn--small btn--ghost", type: "button" }, "Gönderiyi sil");
-    remove.addEventListener("click", async () => {
-      const ok = await confirmDialog({
-        title: "Gönderi silinsin mi?",
-        message: "Gönderin, ona verilen tepkiler ve yorumlar silinir. Bu işlem geri alınamaz. Bugünkü paylaşım hakkın geri gelir.",
-        confirmLabel: "Sil",
-        tone: "danger",
-      });
-      if (!ok) return;
-      remove.disabled = true;
-      try {
-        await deletePost(post.id);
-        location.href = "akis.html";
-      } catch (err) {
-        remove.disabled = false;
-        replaceChildren(message, errorNotice(err.message));
-      }
-    });
-    return h("div", { class: "post-actions" }, remove, message);
-  }
-
-  const report = h("button", { class: "btn btn--small btn--ghost", type: "button" }, "Şikayet et");
-  report.addEventListener("click", async () => {
-    const ok = await confirmDialog({
-      title: "Bu gönderiyi şikayet et",
-      message: "Uygunsuz bulduğun gönderiyi şikayet edersen kayda alınır. Gönderinin sahibine kimin şikayet ettiği söylenmez.",
-      confirmLabel: "Şikayet et",
-    });
-    if (!ok) return;
-    report.disabled = true;
-    try {
-      await createReport({ post_id: post.id, reason: "" });
-      report.textContent = "Şikayet edildi";
-      replaceChildren(message, h("p", { class: "notice notice--info" }, "Teşekkürler, şikayetin kaydedildi."));
-    } catch (err) {
-      report.disabled = false;
-      replaceChildren(message, errorNotice(err.message));
-    }
-  });
-  return h("div", { class: "post-actions" }, report, message);
 }
 
 /* Yorumlar ------------------------------------------------------------------ */
