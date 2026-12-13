@@ -1,7 +1,7 @@
 /*
   Profil ekranı
-  profil.html           → kendi profilim (Profili düzenle, Çıkış yap)
-  profil.html?u=ayse    → başkasının profili (arkadaşlık durumuna göre buton)
+  profil.html           → kendi profilim (Profili düzenle; "⋯" menüsünde Çıkış yap)
+  profil.html?u=ayse    → başkasının profili (arkadaşlık durumuna göre sağ üstte düğme)
   Takipçi sayısı yok; yalnızca küçük bir "12 arkadaş" bilgisi.
   Kendi profilim açılınca "yeni yorum" noktası görülmüş sayılır.
 */
@@ -22,6 +22,8 @@ import { renderAvatar } from "../ortak/avatar.js";
 import { confirmDialog } from "../ortak/dialog.js";
 import { h, replaceChildren } from "../ortak/dom.js";
 import { renderHeader } from "../ortak/header.js";
+import { hobbyIcon, icon } from "../ortak/icons.js";
+import { createMenu } from "../ortak/menu.js";
 import { renderPostCard } from "../ortak/post-card.js";
 
 const profileRoot = document.getElementById("profile-root");
@@ -45,11 +47,15 @@ async function init() {
   const username = requestedUsername ?? me.username;
   const isMine = username.toLocaleLowerCase("tr-TR") === me.username;
 
-  // Kendi profilime gelince yeni yorum noktası söner; menü bundan sonra çizilir
-  if (isMine) await markNotificationsSeen().catch(() => {});
   renderHeader(isMine ? "profil" : null);
-
   await loadProfile(username);
+
+  // Kendi profilimde: gönderiler "Yeni yorum var" etiketleriyle çizildikten SONRA görüldü sayılır,
+  // ardından menü yeniden çizilir ve yeni yorum noktası söner
+  if (isMine) {
+    await markNotificationsSeen().catch(() => {});
+    renderHeader("profil");
+  }
 }
 
 async function loadProfile(username) {
@@ -64,106 +70,157 @@ async function loadProfile(username) {
   document.title = `${profile.name} · Sakin Sosyal Ağ`;
   renderProfile(profile);
   // Arkadaşlık değişince gönderilerdeki yorum izni de değişir; liste baştan okunur
-  loadPosts(profile, { reset: true });
+  await loadPosts(profile, { reset: true });
 }
 
 /* Profil kartı ---------------------------------------------------------------- */
+/*
+  Düzen (X/Twitter ve Letterboxd'taki gibi):
+  - Üstte ince renkli şerit; fotoğraf şeridin üzerine taşar
+  - Kişiyle ne yapılacağını gösteren düğme fotoğrafın hizasında, sağda
+  - Altında ad, "@kullanıcı · N arkadaş", hakkında yazısı ve simgeli hobi etiketleri
+  - Başkasının profilinde ortak hobiler yeşil ve "· ortak" yazısıyla vurgulanır
+  - Sana istek göndermiş birinin profilinde kartın en üstünde Kabul et / Reddet şeridi
+  - Geri alınamayan işlemler (arkadaşlıktan çıkar) açılır menünün içinde ve onay penceresiyle
+*/
 
 function renderProfile(profile) {
   const isMine = profile.friendship.status === "kendisi";
+  const error = h("p", { class: "field__error profile__error", role: "alert" });
+  const { controls, banner } = controlsFor(profile, error);
 
-  const hobbies = h("ul", { class: "chip-list", role: "list", "aria-label": "Hobileri" },
-    profile.hobbies.map((hobby) => h("li", {}, h("span", { class: "hobby-chip" }, hobby.name))),
+  const commonIds = new Set((profile.common_hobbies ?? []).map((hb) => hb.id));
+  const hobbies = h("ul", { class: "chip-list", role: "list", "aria-label": isMine ? "Hobilerin" : "Hobileri" },
+    profile.hobbies.map((hobby) => {
+      const common = !isMine && commonIds.has(hobby.id);
+      return h("li", {},
+        h("span", { class: common ? "hobby-chip hobby-chip--icon hobby-chip--common" : "hobby-chip hobby-chip--icon" },
+          hobbyIcon(hobby.slug),
+          hobby.name,
+          common ? h("span", { class: "hobby-chip__note" }, " · ortak") : null,
+        ),
+      );
+    }),
   );
 
-  const meta = [`${profile.friend_count} arkadaş`];
-  if (!isMine && profile.common_hobbies.length) {
-    meta.push(`Ortak hobi: ${profile.common_hobbies.map((hb) => hb.name).join(", ")}`);
-  }
-
   const card = h("section", { class: "card profile profile--with-cover", "aria-labelledby": "profile-name" },
+    banner,
     h("div", { class: "profile__cover", "aria-hidden": "true" }),
     h("div", { class: "profile__top" },
       renderAvatar(profile, { large: true }),
-      h("div", { class: "profile__identity" },
-        h("h1", { class: "profile__name", id: "profile-name" }, profile.name),
-        h("p", { class: "profile__username" }, `@${profile.username}`),
-        h("p", { class: "profile__meta" }, meta.join(" · ")),
-      ),
+      h("div", { class: "profile__controls" }, controls),
+    ),
+    h("div", { class: "profile__identity" },
+      h("h1", { class: "profile__name", id: "profile-name" }, profile.name),
+      h("p", { class: "profile__username" }, `@${profile.username} · ${profile.friend_count} arkadaş`),
     ),
     profile.bio ? h("p", { class: "profile__bio" }, profile.bio) : null,
     hobbies,
-    h("div", { class: "profile__actions" }, actionsFor(profile)),
+    error,
   );
 
   replaceChildren(profileRoot, card);
 }
 
-function actionsFor(profile) {
+function controlsFor(profile, error) {
   const { status, request_id: requestId } = profile.friendship;
-  const message = h("p", { class: "field__error", role: "alert" });
 
-  // Bir işlem bittiğinde profil yeniden okunur; buton ve arkadaş sayısı güncellenir.
+  // Bir işlem bittiğinde profil yeniden okunur; düğme ve arkadaş sayısı güncellenir.
   // confirm verilmişse önce onay penceresi açılır; vazgeçilirse hiçbir şey yapılmaz.
-  const run = (button, action, busyLabel, confirm) => async () => {
+  const run = (action, { confirm } = {}) => async () => {
     if (confirm && !(await confirmDialog(confirm))) return;
-    const buttons = button.parentElement.querySelectorAll("button");
+    const buttons = profileRoot.querySelectorAll(".profile__controls button, .profile__request button");
     buttons.forEach((b) => { b.disabled = true; });
-    const original = button.textContent;
-    button.textContent = busyLabel;
+    error.textContent = "";
     try {
       await action();
       await loadProfile(profile.username);
     } catch (err) {
       buttons.forEach((b) => { b.disabled = false; });
-      button.textContent = original;
-      message.textContent = err.message;
+      error.textContent = err.message;
     }
   };
 
-  const button = (label, className, onClick, busyLabel, confirm) => {
-    const el = h("button", { class: className, type: "button" }, label);
-    el.addEventListener("click", run(el, onClick, busyLabel, confirm));
+  const actionButton = (label, iconName, className, onClick) => {
+    const el = h("button", { class: className, type: "button" }, icon(iconName, { size: 16 }), label);
+    el.addEventListener("click", onClick);
     return el;
   };
 
+  // Durum düğmesi: basınca açılır menü (ör. "Arkadaşsınız ▾" → Arkadaşlıktan çıkar)
+  const statusMenu = (label, iconName, items) => createMenu({
+    toggleClass: "btn profile__status-btn",
+    toggleContent: [icon(iconName, { size: 16 }), h("span", {}, label), icon("chevron-down", { size: 14 })],
+    label: `${label}: seçenekler`,
+    items,
+  });
+
   switch (status) {
-    case "kendisi": {
-      const out = h("button", { class: "btn btn--ghost", type: "button" }, "Çıkış yap");
-      out.addEventListener("click", async () => {
-        out.disabled = true;
-        await logout().catch(() => {});
-        location.href = "index.html";
-      });
-      return [h("a", { class: "btn", href: "profil-duzenle.html" }, "Profili düzenle"), out];
-    }
+    case "kendisi":
+      return {
+        controls: [
+          h("a", { class: "btn", href: "profil-duzenle.html" }, icon("edit", { size: 16 }), "Profili düzenle"),
+          createMenu({
+            toggleContent: icon("dots", { size: 18 }),
+            label: "Diğer seçenekler",
+            items: [{
+              label: "Çıkış yap",
+              icon: "logout",
+              onSelect: async () => {
+                await logout().catch(() => {});
+                location.href = "index.html";
+              },
+            }],
+          }),
+        ],
+      };
+
     case "yok":
-      return [button("Arkadaşlık isteği gönder", "btn btn--primary", () => sendFriendRequest(profile.id), "Gönderiliyor…"), message];
+      return {
+        controls: [actionButton("Arkadaş ekle", "user-plus", "btn btn--primary", run(() => sendFriendRequest(profile.id)))],
+      };
+
     case "istek_gonderildi":
-      return requestId
-        ? [h("span", { class: "profile__status" }, "İstek gönderildi"),
-           button("İsteği geri çek", "btn btn--ghost", () => cancelFriendRequest(requestId), "Geri çekiliyor…"), message]
-        : [h("span", { class: "profile__status" }, "İstek gönderildi")];
+      return {
+        controls: requestId
+          ? [statusMenu("İstek gönderildi", "clock", [
+              { label: "İsteği geri çek", icon: "x", onSelect: run(() => cancelFriendRequest(requestId)) },
+            ])]
+          // Reddedilmiş istek: aynı kişiye yeniden istek atılamaz, yalnızca durum görünür
+          : [h("span", { class: "btn profile__status-btn", "aria-disabled": "true" }, icon("clock", { size: 16 }), "İstek gönderildi")],
+      };
+
     case "istek_geldi":
-      return [
-        h("span", { class: "profile__status" }, "Sana arkadaşlık isteği gönderdi"),
-        button("Kabul et", "btn btn--primary", () => acceptFriendRequest(requestId), "Kabul ediliyor…"),
-        button("Reddet", "btn btn--ghost", () => rejectFriendRequest(requestId), "Reddediliyor…"),
-        message,
-      ];
+      return {
+        controls: [],
+        banner: h("div", { class: "profile__request" },
+          h("p", {}, `${profile.name.split(" ")[0]} sana arkadaşlık isteği gönderdi.`),
+          h("div", { class: "profile__request-actions" },
+            actionButton("Kabul et", "user-check", "btn btn--small btn--primary", run(() => acceptFriendRequest(requestId))),
+            actionButton("Reddet", "x", "btn btn--small btn--ghost", run(() => rejectFriendRequest(requestId))),
+          ),
+        ),
+      };
+
     case "arkadas":
-      return [
-        h("span", { class: "profile__status profile__status--friend" }, "Arkadaşsınız"),
-        button("Arkadaşlıktan çıkar", "btn btn--ghost", () => removeFriend(profile.id), "Çıkarılıyor…", {
-          title: `${profile.name} arkadaş listenden çıkarılsın mı?`,
-          message: "Birbirinizin gönderilerine artık yorum yazamazsınız. İstediğin zaman yeniden arkadaşlık isteği gönderebilirsin.",
-          confirmLabel: "Çıkar",
-          tone: "danger",
-        }),
-        message,
-      ];
+      return {
+        controls: [statusMenu("Arkadaşsınız", "user-check", [{
+          label: "Arkadaşlıktan çıkar",
+          icon: "user-minus",
+          danger: true,
+          onSelect: run(() => removeFriend(profile.id), {
+            confirm: {
+              title: `${profile.name} arkadaş listenden çıkarılsın mı?`,
+              message: "Birbirinizin gönderilerine artık yorum yazamazsınız. İstediğin zaman yeniden arkadaşlık isteği gönderebilirsin.",
+              confirmLabel: "Çıkar",
+              tone: "danger",
+            },
+          }),
+        }])],
+      };
+
     default:
-      return [];
+      return { controls: [] };
   }
 }
 

@@ -128,7 +128,7 @@ export function createSeedData(now = Date.now()) {
   return {
     users: USERS.map(({ hobby_ids, created_h, ...u }) => ({
       ...u,
-      password: DEMO_PASSWORD, // yalnızca sahte veri; gerçek arka yüzde hash saklanır
+      password: DEMO_PASSWORD, // sahte sunucu bunu ilk yüklemede SHA-256 özetine çevirir, düz şifre saklanmaz
       photo_url: null,
       created_at: hoursAgo(now, created_h),
       last_seen_at: hoursAgo(now, 24),

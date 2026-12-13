@@ -59,7 +59,8 @@ Post         { "id": 42, "author": UserSummary, "hobby": Hobby,
                "is_mine": true,
                "my_reaction": "ilham_aldim" | null,
                "reaction_counts": { "onerdim": 3, "ilham_aldim": 1, "denemek_istiyorum": 0 } | null,
-               "can_comment": true }
+               "can_comment": true,
+               "has_new_comments": false }
 
 Comment      { "id": 9, "author": UserSummary, "content": "...",
                "created_at": "2026-12-12T10:00:00Z", "is_mine": false }
@@ -71,6 +72,7 @@ Quota        { "limit": 2, "used": 1, "left": 1 }
 - `can_comment`: gönderi sahibi ise veya sahibiyle arkadaşsa `true`.
 - `is_edited`: JSON'da `true/false`; veritabanındaki 0/1 dönüştürülür.
 - Yorum sayısı gönderi nesnesinde yoktur (bilinçli karar).
+- `has_new_comments`: yalnızca `is_mine` true iken, gönderiye sahibinin `last_seen_at` zamanından sonra **başkası** yorum yazdıysa `true`; diğer her durumda `false`. Menüdeki "yeni yorum" noktasıyla aynı hesap, gönderi bazında. Ön yüz bunu kendi profilinde gönderinin üstünde küçük bir "Yeni yorum" etiketi olarak gösterir; sayı dönmez.
 - `photo_url`: ya `null`, ya `https://…` bağlantısı, ya da ön yüzün tarayıcıda 256×256 JPEG'e küçülttüğü görsel verisi: `data:image/jpeg;base64,…`. Sunucu yalnızca `data:image/(jpeg|png|webp);base64,` ile başlayan veya `http(s)://` bağlantılarını kabul eder, en fazla 300 000 karakter. Ayrı bir dosya yükleme adresi yoktur; değer `users.photo_url` sütununda olduğu gibi saklanır. Bu yüzden `app.js`'te `express.json({ limit: "1mb" })` kullanılır (varsayılan 100 KB yetmez).
 
 ```

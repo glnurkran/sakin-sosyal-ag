@@ -319,7 +319,7 @@ Arka yüz ES modülü kullanır (`package.json` içinde `"type": "module"`; `imp
 | Karşılıklı istek | B, kendisine istek atmış olan A'ya istek atarsa yeni kayıt açılmaz; A'nın isteği kabul edilmiş sayılır | Kişi 1 |
 | Arama | Ad veya kullanıcı adında geçen, büyük/küçük harf duyarsız; sonuçta ortak hobiler | Kişi 1 |
 | Öneri listesi | En az 1 ortak hobisi olan, arkadaş olmayan ve bekleyen isteği bulunmayan en fazla 5 kişi; ortak hobi sayısı çoktan aza, sonra yeniden eskiye kayıt | Kişi 1 |
-| "Yeni" noktası | `requests`: gelen ve bekleyen istek varsa true. `comments`: `last_seen_at`'ten sonra başkasının, kullanıcının gönderisine yazdığı yorum varsa true. Ön yüz kendi profil sayfası açılınca `seen` çağırır. Sayı dönmez, sayfa yenilenince güncellenir | Kişi 1 |
+| "Yeni" noktası | `requests`: gelen ve bekleyen istek varsa true. `comments`: `last_seen_at`'ten sonra başkasının, kullanıcının gönderisine yazdığı yorum varsa true. Ön yüz kendi profil sayfası açılınca, gönderileri okuduktan **sonra** `seen` çağırır. Sayı dönmez, sayfa yenilenince güncellenir. Hangi gönderiye yeni yorum geldiği gönderi nesnesindeki `has_new_comments` ile bildirilir (Kişi 2) | Kişi 1, Kişi 2 |
 | Günlük sınır | Toplam 2 gönderi, hobi başına değil; Türkiye saatiyle 00:00'da sıfırlanır. Silinen gönderi hakkı geri verir | Kişi 2 |
 | Gönderi | 1–500 karakter (baştaki ve sondaki boşluklar silindikten sonra), tek hobi ve bu hobi kullanıcının kendi hobilerinden biri. Görsel ilk sürümde yok, `image_url` hep `null` | Kişi 2 |
 | Düzenleme | Yalnızca sahibi; `is_edited` = true, `updated_at` güncellenir, `created_at` ve sıralama değişmez | Kişi 2 |

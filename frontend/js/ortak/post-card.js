@@ -14,6 +14,7 @@ import { confirmDialog } from "./dialog.js";
 import { h } from "./dom.js";
 import { fullDate, REACTIONS, relativeTime } from "./format.js";
 import { hobbyIcon, icon } from "./icons.js";
+import { createMenu } from "./menu.js";
 
 const REACTION_ICONS = { onerdim: "thumb-up", ilham_aldim: "bulb", denemek_istiyorum: "bookmark" };
 
@@ -71,9 +72,13 @@ function fillCard(card, post, options) {
     ),
   );
 
-  // Yorum bağlantısı yalnızca yorum yazabilenlere; arkadaş olmayan zamana basarak detayı açabilir
+  // Yorum bağlantısı yalnızca yorum yazabilenlere; arkadaş olmayan zamana basarak detayı açabilir.
+  // Kendi gönderine son bakışından sonra yorum geldiyse bağlantı yeşil "Yeni yorum var" olur (sayı yok).
   const commentLink = options.showDetailLink && post.can_comment
-    ? h("a", { class: "post-card__comment", href: `${detailHref}#comments-root` }, icon("message", { size: 16 }), "Yorumlar")
+    ? h("a", {
+        class: post.has_new_comments ? "post-card__comment post-card__comment--new" : "post-card__comment",
+        href: `${detailHref}#comments-root`,
+      }, icon("message", { size: 16 }), post.has_new_comments ? "Yeni yorum var" : "Yorumlar")
     : null;
 
   const footer = h("footer", { class: "post-card__footer" },
@@ -89,65 +94,16 @@ function fillCard(card, post, options) {
 /* "⋯" menüsü ------------------------------------------------------------------ */
 
 function renderMenu(card, post, options) {
-  const wrapper = h("div", { class: "post-menu" });
-  const toggle = h("button", {
-    class: "post-menu__toggle",
-    type: "button",
-    "aria-label": "Gönderi seçenekleri",
-    "aria-haspopup": "menu",
-    "aria-expanded": "false",
-  }, icon("dots", { size: 18 }));
-
-  const item = (label, iconName, onSelect, { href, danger = false } = {}) => {
-    const attrs = { class: danger ? "post-menu__item post-menu__item--danger" : "post-menu__item", role: "menuitem", tabindex: "-1" };
-    const el = href ? h("a", { ...attrs, href }) : h("button", { ...attrs, type: "button" });
-    el.append(icon(iconName, { size: 16 }), label);
-    if (!href) el.addEventListener("click", () => { close(); onSelect(); });
-    return el;
-  };
-
   const items = post.is_mine
     ? [
-        item("Düzenle", "edit", null, { href: `gonderi-yaz.html?id=${post.id}` }),
-        item("Sil", "trash", () => removePost(card, post, options), { danger: true }),
+        { label: "Düzenle", icon: "edit", href: `gonderi-yaz.html?id=${post.id}` },
+        { label: "Sil", icon: "trash", danger: true, onSelect: () => removePost(card, post, options) },
       ]
     : [
-        item("Bağlantıyı kopyala", "link", () => copyLink(card, post)),
-        item("Şikayet et", "flag", () => reportPost(card, post)),
+        { label: "Bağlantıyı kopyala", icon: "link", onSelect: () => copyLink(card, post) },
+        { label: "Şikayet et", icon: "flag", onSelect: () => reportPost(card, post) },
       ];
-
-  const menu = h("div", { class: "post-menu__list", role: "menu", "aria-label": "Gönderi seçenekleri", hidden: true }, items);
-
-  const open = () => {
-    menu.hidden = false;
-    toggle.setAttribute("aria-expanded", "true");
-    items[0].focus();
-    document.addEventListener("click", onOutside, true);
-  };
-  const close = ({ focusToggle = false } = {}) => {
-    if (menu.hidden) return;
-    menu.hidden = true;
-    toggle.setAttribute("aria-expanded", "false");
-    document.removeEventListener("click", onOutside, true);
-    if (focusToggle) toggle.focus();
-  };
-  const onOutside = (event) => {
-    if (!wrapper.contains(event.target)) close();
-  };
-
-  toggle.addEventListener("click", () => (menu.hidden ? open() : close()));
-
-  // Klavye: Esc kapatır, yukarı/aşağı ok seçenekler arasında gezer, Tab menüden çıkar
-  menu.addEventListener("keydown", (event) => {
-    const index = items.indexOf(document.activeElement);
-    if (event.key === "Escape") { event.preventDefault(); close({ focusToggle: true }); }
-    else if (event.key === "ArrowDown") { event.preventDefault(); items[(index + 1) % items.length].focus(); }
-    else if (event.key === "ArrowUp") { event.preventDefault(); items[(index - 1 + items.length) % items.length].focus(); }
-    else if (event.key === "Tab") close();
-  });
-
-  wrapper.append(toggle, menu);
-  return wrapper;
+  return createMenu({ toggleContent: icon("dots", { size: 18 }), label: "Gönderi seçenekleri", items });
 }
 
 async function removePost(card, post, options) {

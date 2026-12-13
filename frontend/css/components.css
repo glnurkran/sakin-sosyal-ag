@@ -786,6 +786,18 @@
   color: var(--color-text);
 }
 
+/* Kendi gönderine yeni yorum geldiyse: sakin yeşil vurgu, sayı ya da kırmızı rozet yok */
+.post-card__comment--new {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+}
+
+.post-card__comment--new:hover {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+  text-decoration: underline;
+}
+
 /* "⋯" menüsü: gölgesiz, yalnızca çerçeveli açılır liste */
 .post-menu {
   position: relative;
@@ -1252,12 +1264,37 @@
 
 .profile__top {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
+  justify-content: space-between;
   gap: var(--space-4);
+}
+
+/* Kişiyle ne yapılacağını gösteren düğmeler: fotoğrafın hizasında, sağda */
+.profile__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.profile__controls .btn {
+  min-height: 36px;
+}
+
+/* "Arkadaşsınız ▾" / "İstek gönderildi ▾" durum düğmesi */
+.profile__status-btn {
+  gap: 6px;
+}
+
+.profile__status-btn[aria-disabled="true"] {
+  color: var(--color-text-muted);
+  cursor: default;
 }
 
 .profile__identity {
   min-width: 0;
+  margin-top: calc(-1 * var(--space-2));
 }
 
 .profile__name {
@@ -1265,15 +1302,10 @@
   overflow-wrap: anywhere;
 }
 
-.profile__username,
-.profile__meta {
+.profile__username {
+  margin-top: 2px;
   color: var(--color-text-muted);
   font-size: var(--text-sm);
-}
-
-.profile__meta {
-  margin-top: var(--space-1);
-  font-size: var(--text-xs);
 }
 
 .profile__bio {
@@ -1284,28 +1316,40 @@
   overflow-wrap: anywhere;
 }
 
-.profile__actions {
+/* Ortak hobi: başkasının profilinde yeşil ve "· ortak" yazısıyla */
+.profile .hobby-chip--common {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+}
+
+.hobby-chip__note {
+  font-weight: var(--weight-regular);
+}
+
+/* Sana istek göndermiş birinin profilinde kartın en üstündeki şerit */
+.profile__request {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
-  padding-top: var(--space-4);
-  border-top: var(--border-width) solid var(--color-personal-border);
-}
-
-.profile__actions .field__error {
-  flex-basis: 100%;
-}
-
-.profile__status {
-  margin-right: auto;
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-}
-
-.profile__status--friend {
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  margin: 0 calc(-1 * var(--space-5)) calc(-1 * var(--space-4));
+  padding: var(--space-3) var(--space-5);
+  border-bottom: var(--border-width) solid var(--color-accent-soft-border);
+  background: var(--color-accent-soft);
   color: var(--color-accent-strong);
+  font-size: var(--text-sm);
   font-weight: var(--weight-medium);
+}
+
+.profile__request-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.profile__error:empty {
+  display: none;
 }
 
 /* Profil düzenlemedeki fotoğraf alanı: temanın açık yeşil tonunda, öne çıkan ama sakin bir panel */
@@ -1353,9 +1397,15 @@
 }
 
 /* Profil kartının üstündeki ince renkli şerit; fotoğraf şeridin üzerine taşar */
+/* overflow: hidden kullanılmaz; açılır menü kartın dışına taşabilmeli.
+   Köşeler, en üstteki şerit kendi üst köşelerini yuvarlatarak korunur. */
 .profile--with-cover {
   padding-top: 0;
-  overflow: hidden;
+}
+
+.profile--with-cover > :first-child {
+  border-top-left-radius: calc(var(--radius-lg) - var(--border-width));
+  border-top-right-radius: calc(var(--radius-lg) - var(--border-width));
 }
 
 .profile__cover {
@@ -1366,17 +1416,10 @@
 }
 
 /* Yalnızca fotoğraf şeridin üzerine taşar; ad ve kullanıcı adı şeridin altında kalır */
-.profile--with-cover .profile__top {
-  align-items: flex-start;
-}
-
+/* Fotoğraf şeridin üzerine taşar; düğmeler fotoğrafın alt hizasında sağda durur */
 .profile--with-cover .avatar--large {
   margin-top: -44px;
   border: 4px solid var(--color-surface);
-}
-
-.profile--with-cover .profile__identity {
-  padding-top: var(--space-2);
 }
 
 .bio-input {
