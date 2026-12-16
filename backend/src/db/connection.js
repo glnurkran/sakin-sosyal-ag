@@ -14,6 +14,13 @@ export const db = new Database(DB_FILE);
 db.pragma("journal_mode = WAL");
 db.pragma("foreign_keys = ON");
 
+// SQLite'ın lower() fonksiyonu yalnızca İngilizce harfleri küçültür; arama "İ/ı, Ş/ş" gibi
+// Türkçe harflerde de büyük/küçük harf duyarsız olsun diye Türkçe kurallı bir sürüm eklenir.
+db.function("tr_lower", { deterministic: true }, (value) => String(value ?? "").toLocaleLowerCase("tr-TR"));
+
+// Sorgularda kullanılan "şimdi": UTC, saniye hassasiyetinde ISO 8601 (2026-12-12T09:30:00Z)
+export const NOW_SQL = "strftime('%Y-%m-%dT%H:%M:%SZ','now')";
+
 /**
  * İlk kullanıldığı anda hazırlanan sorgu. Modül yüklenirken tablolar henüz
  * kurulmamış olabilir (ilk çalıştırma); sorgu ancak çağrıldığında derlenir.
