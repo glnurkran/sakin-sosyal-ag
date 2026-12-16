@@ -118,6 +118,10 @@ export const setReaction = (postId, type) => put(`/api/posts/${postId}/reaction`
 export const removeReaction = (postId) => del(`/api/posts/${postId}/reaction`);
 export const getReactions = (postId) => get(`/api/posts/${postId}/reactions`); // yalnızca gönderi sahibi
 
+export const savePost = (postId) => put(`/api/posts/${postId}/save`);
+export const unsavePost = (postId) => del(`/api/posts/${postId}/save`);
+export const getSaved = (page = 1) => get(`/api/saved${q({ page })}`); // yalnızca kendi kaydettiklerim
+
 export const getComments = (postId) => get(`/api/posts/${postId}/comments`);
 export const createComment = (postId, content) => post(`/api/posts/${postId}/comments`, { content });
 export const updateComment = (commentId, content) => patch(`/api/comments/${commentId}`, { content });

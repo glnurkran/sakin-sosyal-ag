@@ -2,7 +2,7 @@ import { Router } from "express";
 import { stmt } from "../db/connection.js";
 import { requireAuth } from "../middleware/auth.js";
 import { notFoundError } from "../middleware/errors.js";
-import { friendsFeed, hobbyFeed, userPosts, parsePage } from "../services/posts.service.js";
+import { friendsFeed, hobbyFeed, userPosts, savedPosts, parsePage } from "../services/posts.service.js";
 import { findUserByUsername } from "../services/users.service.js";
 
 // /api altına bağlanır; bu yüzden requireAuth router'ın tamamına değil, her adrese ayrı konur
@@ -28,6 +28,11 @@ router.get("/users/:username/posts", requireAuth, (req, res) => {
   const user = findUserByUsername(req.params.username);
   if (!user) throw notFoundError("Bu kullanıcı bulunamadı.");
   res.json({ data: userPosts(user.id, req.user.id, parsePage(req.query.page)) });
+});
+
+// GET /api/saved?page= — kaydettiğim gönderiler, son kaydedilen en üstte (yalnızca ben görürüm)
+router.get("/saved", requireAuth, (req, res) => {
+  res.json({ data: savedPosts(req.user.id, parsePage(req.query.page)) });
 });
 
 export default router;

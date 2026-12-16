@@ -65,7 +65,11 @@ async function ensurePasswordsHashed() {
 function loadDb() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) return JSON.parse(saved);
+    if (saved) {
+      const stored = JSON.parse(saved);
+      stored.saved_posts ??= []; // sonradan eklenen tablo: eski kayıtlarda yok
+      return stored;
+    }
   } catch {
     /* bozuk kayıt: demo verisiyle yeniden başla */
   }
@@ -257,6 +261,7 @@ function serializePost(p, meId) {
     reaction_counts: reactionCounts,
     can_comment: canComment(p, meId),
     has_new_comments: isMine ? hasNewComments(p, meId) : false,
+    is_saved: db.saved_posts.some((s) => s.post_id === p.id && s.user_id === meId),
   };
 }
 
@@ -587,6 +592,7 @@ route("DELETE", "/api/posts/:id", ({ me, params }) => {
   const commentIds = new Set(db.comments.filter((c) => c.post_id === post.id).map((c) => c.id));
   db.comments = db.comments.filter((c) => c.post_id !== post.id);
   db.reports = db.reports.filter((r) => r.post_id !== post.id && !commentIds.has(r.comment_id));
+  db.saved_posts = db.saved_posts.filter((s) => s.post_id !== post.id);
   saveDb();
   return { status: 204 };
 });
@@ -635,6 +641,35 @@ route("DELETE", "/api/posts/:id/reaction", ({ me, params }) => {
   db.reactions = db.reactions.filter((r) => !(r.post_id === post.id && r.user_id === me.id));
   saveDb();
   return { status: 204 };
+});
+
+route("PUT", "/api/posts/:id/save", ({ me, params }) => {
+  const post = findPost(Number(params.id));
+  if (!post) throw notFound("Bu gönderi bulunamadı.");
+  if (!db.saved_posts.some((s) => s.post_id === post.id && s.user_id === me.id)) {
+    db.saved_posts.push({ user_id: me.id, post_id: post.id, created_at: nowIso() });
+    saveDb();
+  }
+  return { status: 200, data: { is_saved: true } };
+});
+
+route("DELETE", "/api/posts/:id/save", ({ me, params }) => {
+  const post = findPost(Number(params.id));
+  if (!post) throw notFound("Bu gönderi bulunamadı.");
+  db.saved_posts = db.saved_posts.filter((s) => !(s.post_id === post.id && s.user_id === me.id));
+  saveDb();
+  return { status: 204 };
+});
+
+// Kaydedilenler: son kaydedilen en üstte
+route("GET", "/api/saved", ({ me, query }) => {
+  const rows = db.saved_posts
+    .filter((s) => s.user_id === me.id)
+    .sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : b.post_id - a.post_id))
+    .map((s) => findPost(s.post_id))
+    .filter(Boolean);
+  const page = paginate(rows, query);
+  return { status: 200, data: { ...page, items: page.items.map((p) => serializePost(p, me.id)) } };
 });
 
 route("GET", "/api/posts/:id/comments", ({ me, params }) => {

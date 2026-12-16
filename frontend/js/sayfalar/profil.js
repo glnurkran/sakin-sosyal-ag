@@ -164,6 +164,10 @@ function controlsFor(profile, error) {
             toggleContent: icon("dots", { size: 18 }),
             label: "Diğer seçenekler",
             items: [{
+              label: "Kaydettiklerin",
+              icon: "save",
+              href: "kaydedilenler.html",
+            }, {
               label: "Çıkış yap",
               icon: "logout",
               onSelect: async () => {

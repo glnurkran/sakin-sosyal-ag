@@ -48,6 +48,7 @@ export async function ensureDatabase(db) {
   return true;
 }
 
+const hasTable = (db, table) => Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(table));
 const hasColumn = (db, table, column) => db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === column);
 
 /**
@@ -61,6 +62,15 @@ export function migrateDatabase(db) {
     if (!hasColumn(db, "comments", "updated_at")) {
       db.exec("ALTER TABLE comments ADD COLUMN updated_at TEXT");
       applied.push("comments.updated_at");
+    }
+    if (!hasTable(db, "saved_posts")) {
+      db.exec(`CREATE TABLE saved_posts (
+        user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        post_id    INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+        created_at TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+        PRIMARY KEY (user_id, post_id)
+      )`);
+      applied.push("saved_posts");
     }
   })();
   return applied;

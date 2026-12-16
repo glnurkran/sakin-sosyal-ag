@@ -33,7 +33,7 @@ async function newWriter(hobby_ids = [2, 3]) {
 
 const POST_KEYS = [
   "author", "can_comment", "content", "created_at", "has_new_comments", "hobby", "id",
-  "image_url", "is_edited", "is_mine", "my_reaction", "reaction_counts",
+  "image_url", "is_edited", "is_mine", "is_saved", "my_reaction", "reaction_counts",
 ].sort();
 
 test("oturumsuz gönderi adresleri 401", async () => {

@@ -177,7 +177,7 @@ Depoya asla girmeyecekler: `node_modules/`, `.env`, `backend/data/`, `*.db`, `*.
 
 ## 5. Veri modeli
 
-Veritabanı proje dosyasındaki 7 tablo ve şikayetler için `reports` tablosundan oluşur. **Kodda tüm isimler İngilizce ve `snake_case`'tir** (tablo, sütun, JSON alanı); kullanıcının gördüğü metinler Türkçedir. Sabit değerler (tepki türü, arkadaşlık durumu) proje dosyasındaki gibi Türkçe ve ASCII yazılır. Bu kurala uyulmazsa aynı alan iki yerde iki farklı adla doğar ve birleştirmede sessizce kopar.
+Veritabanı proje dosyasındaki 7 tablo, şikayetler için `reports` ve kaydedilen gönderiler için `saved_posts` tablosundan oluşur. **Kodda tüm isimler İngilizce ve `snake_case`'tir** (tablo, sütun, JSON alanı); kullanıcının gördüğü metinler Türkçedir. Sabit değerler (tepki türü, arkadaşlık durumu) proje dosyasındaki gibi Türkçe ve ASCII yazılır. Bu kurala uyulmazsa aynı alan iki yerde iki farklı adla doğar ve birleştirmede sessizce kopar.
 
 | Proje dosyasındaki ad | Koddaki ad |
 | --- | --- |
@@ -257,6 +257,13 @@ CREATE TABLE comments (
   content    TEXT    NOT NULL CHECK (length(content) BETWEEN 1 AND 300),
   created_at TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
   updated_at TEXT
+);
+
+CREATE TABLE saved_posts (
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  post_id    INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+  created_at TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+  PRIMARY KEY (user_id, post_id)
 );
 
 CREATE TABLE reports (

@@ -38,6 +38,10 @@ const UI_ICONS = {
   x: ["M6 6l12 12", "M18 6L6 18"],
   "chevron-down": ["M6 9l6 6 6-6"],
   logout: ["M14 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2v-3", "M9 12h12", "M18 9l3 3-3 3"],
+  // Kaydetme ("sonra okuyacağım" kutusu), bildirim zili, fotoğraf
+  save: ["M4 13h4l2 3h4l2-3h4", "M4 13l2.5-8h11L20 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-6z"],
+  bell: ["M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z", "M10 20a2 2 0 0 0 4 0"],
+  image: ["M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z", "M3 16l5-5 4 4 3-3 6 6", "M15.5 9.5h.01"],
 };
 
 const HOBBY_ICONS = {
