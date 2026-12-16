@@ -329,7 +329,7 @@ Arka yüz ES modülü kullanır (`package.json` içinde `"type": "module"`; `imp
 | Öneri listesi | En az 1 ortak hobisi olan, arkadaş olmayan ve bekleyen isteği bulunmayan en fazla 5 kişi; ortak hobi sayısı çoktan aza, sonra yeniden eskiye kayıt | Kişi 1 |
 | "Yeni" noktası | `requests`: gelen ve bekleyen istek varsa true. `comments`: `last_seen_at`'ten sonra başkasının, kullanıcının gönderisine yazdığı yorum varsa true. Ön yüz kendi profil sayfası açılınca, gönderileri okuduktan **sonra** `seen` çağırır. Sayı dönmez, sayfa yenilenince güncellenir. Hangi gönderiye yeni yorum geldiği gönderi nesnesindeki `has_new_comments` ile bildirilir (Kişi 2) | Kişi 1, Kişi 2 |
 | Günlük sınır | Toplam 2 gönderi, hobi başına değil; Türkiye saatiyle 00:00'da sıfırlanır. Silinen gönderi hakkı geri verir | Kişi 2 |
-| Gönderi | 1–500 karakter (baştaki ve sondaki boşluklar silindikten sonra), tek hobi ve bu hobi kullanıcının kendi hobilerinden biri. Görsel ilk sürümde yok, `image_url` hep `null` | Kişi 2 |
+| Gönderi | 1–500 karakter (baştaki ve sondaki boşluklar silindikten sonra), tek hobi ve bu hobi kullanıcının kendi hobilerinden biri. İsteğe bağlı fotoğraf `image_url` alanında, profil fotoğrafı gibi data URL olarak (en fazla 700 000 karakter; ön yüz en uzun kenarı 1280 px JPEG'e küçültür) | Kişi 2 |
 | Düzenleme | Yalnızca sahibi; `is_edited` = true, `updated_at` güncellenir, `created_at` ve sıralama değişmez | Kişi 2 |
 | Akış | Arkadaşlarım: kabul edilmiş arkadaşların tüm hobilerdeki gönderileri (kendi gönderileri hariç). Hobi sekmesi: o hobideki herkesin gönderileri. Sıralama yalnızca zamana göre | Kişi 2 |
 | Tepki | Her kullanıcı bir gönderiye tek tepki verir; başka tür seçmek değiştirir, aynısını seçmek ön yüzde `DELETE` ile geri alır. Arkadaşlık gerekmez. Kendi gönderisine tepki verilebilir | Kişi 2 |
@@ -445,7 +445,7 @@ Aşağıdaki maddelerde rehber bir varsayılan seçti. 1. haftanın sonuna kadar
 | --- | --- | --- |
 | Teknoloji yığını | Node.js + Express + SQLite, düz HTML/CSS/JS | Proje dosyasındaki öneri; ekip başka bir dili daha iyi biliyorsa 2. ve 3. bölümler yeniden yazılır, diğer bölümler aynı kalır |
 | Oturum yöntemi | Çerezli oturum (`express-session`) | Aynı adresten dağıtılan bir uygulamada JWT'den basit |
-| Görsel yükleme | İlk sürümde yok, `image_url` alanı hazır bekler | Proje dosyasındaki öneri; 5. haftada zaman kalırsa eklenir |
+| Görsel yükleme | Karar verildi: gönderiye isteğe bağlı tek fotoğraf, `image_url` alanında data URL | Ayrı dosya yükleme gerekmez; profil fotoğrafıyla aynı yol |
 | Arkadaş olmayanın yorumları görmesi | Göremez, yorum alanı yerine "Yorumlar yalnızca arkadaşlara açık." yazısı | Herkese açık hobi sekmesinde istenmeyen etkileşimi azaltır |
 | Silinen gönderi ve günlük hak | Silmek hakkı geri verir | Ek sütun ve sorgu gerektirmez |
 | Reddedilen istek | Gönderen aynı kişiye tekrar istek atamaz | Israrcı istekleri engeller, sakin kullanım fikrine uyar |

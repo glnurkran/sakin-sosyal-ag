@@ -4,7 +4,7 @@ import { requireAuth } from "../middleware/auth.js";
 import { AppError, notFoundError, validationError } from "../middleware/errors.js";
 import { findUserById, findUserByUsername, toProfile, toUserCard } from "../services/users.service.js";
 import { toMe } from "../utils/serialize.js";
-import { checkName, checkUsername, checkHobbyIds, normalizeUsername } from "../utils/validate.js";
+import { checkName, checkUsername, checkHobbyIds, checkImage, normalizeUsername } from "../utils/validate.js";
 import { MAX_BIO_LENGTH, MAX_PHOTO_CHARS, SEARCH_LIMIT, SUGGESTION_LIMIT } from "../config.js";
 
 const router = Router();
@@ -38,8 +38,6 @@ const usernameOwner = stmt("SELECT id FROM users WHERE username = ?");
 const deleteHobbies = stmt("DELETE FROM user_hobbies WHERE user_id = ?");
 const insertHobby = stmt("INSERT INTO user_hobbies (user_id, hobby_id) VALUES (?, ?)");
 
-const PHOTO_DATA_URL = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
-const PHOTO_LINK = /^https?:\/\/\S+$/i;
 
 // GET /api/users/search?q= — en az 2 karakter, ad veya kullanıcı adında geçen, en fazla 20
 router.get("/search", (req, res) => {
@@ -79,14 +77,9 @@ router.patch("/me", (req, res) => {
     else changes.bio = bio;
   }
   if (body.photo_url !== undefined) {
-    const photo = body.photo_url ? String(body.photo_url) : null;
-    if (photo && !PHOTO_DATA_URL.test(photo) && !PHOTO_LINK.test(photo)) {
-      fields.photo_url = "Bu fotoğraf kaydedilemedi. Başka bir görsel seçebilirsin.";
-    } else if (photo && photo.length > MAX_PHOTO_CHARS) {
-      fields.photo_url = "Fotoğraf çok büyük. Daha küçük bir görsel seçebilirsin.";
-    } else {
-      changes.photo_url = photo;
-    }
+    const { value, error } = checkImage(body.photo_url, MAX_PHOTO_CHARS);
+    if (error) fields.photo_url = error;
+    else changes.photo_url = value;
   }
   let hobbyIds;
   if (body.hobby_ids !== undefined) {

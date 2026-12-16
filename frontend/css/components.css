@@ -738,6 +738,66 @@
   overflow-wrap: anywhere;
 }
 
+/* Gönderi fotoğrafı: akışta en fazla 420 px yükseklikte kırpılır; detayda kırpılmadan, en fazla ekranın %80'i */
+.post-card__media {
+  display: block;
+  margin-top: var(--space-4);
+  border-radius: var(--radius-md);
+}
+
+.post-card__image {
+  display: block;
+  width: 100%;
+  max-height: 420px;
+  border: var(--border-width) solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+  object-fit: cover;
+}
+
+.post-card__image--full {
+  max-height: 80vh;
+  margin-top: var(--space-4);
+  object-fit: contain;
+}
+
+/* Gönderi yazma ekranındaki fotoğraf alanı */
+.post-photo__preview img {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+  border: var(--border-width) solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+}
+
+.post-photo__preview[hidden] {
+  display: none;
+}
+
+.post-photo__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.post-photo__actions label {
+  cursor: pointer;
+}
+
+.post-photo__actions .btn[hidden] {
+  display: none;
+}
+
+.post-photo:has(input[type="file"]:focus-visible) .post-photo__actions label {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.field__optional {
+  color: var(--color-text-muted);
+  font-weight: var(--weight-regular);
+}
+
 .post-card__image {
   margin-top: var(--space-4);
   overflow: hidden;

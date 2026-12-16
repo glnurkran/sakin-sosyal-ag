@@ -5,6 +5,7 @@
   - Tepkiler simgeli düğmeler; aynı tepkiye ikinci kez basmak geri alır, başkasına basmak değiştirir
   - Tepki sayıları yalnızca gönderi sahibine gösterilir (sunucu da başkasına göndermez)
   - Yorum bağlantısı yalnızca yorum yazabilenlere (sahibi ve arkadaşları) gösterilir
+  - Fotoğraf varsa metnin altında; akışta en fazla belli bir yükseklikte kırpılır, detayda tamamı görünür
   - Kullanıcı metni textContent ile basılır
 */
 
@@ -17,6 +18,8 @@ import { hobbyIcon, icon } from "./icons.js";
 import { createMenu } from "./menu.js";
 
 const REACTION_ICONS = { onerdim: "thumb-up", ilham_aldim: "bulb", denemek_istiyorum: "bookmark" };
+// Yalnızca http(s) bağlantıları ve tarayıcıda hazırlanan görsel verisi gösterilir (avatar.js ile aynı kural)
+const SAFE_IMAGE = /^(https?:\/\/|data:image\/(jpeg|png|webp);base64,)/i;
 
 /**
  * options.showDetailLink: kart detay sayfasında değilse true (zaman ve yorum bağlantıları detaya gider)
@@ -50,6 +53,20 @@ function fillCard(card, post, options) {
   );
 
   const content = h("p", { class: "post-card__content" }, post.content);
+
+  // Fotoğraf: akışta kırpılmış önizleme (detaya bağlantı), detayda tamamı
+  const image = post.image_url && SAFE_IMAGE.test(post.image_url)
+    ? h("img", {
+        class: options.showDetailLink ? "post-card__image" : "post-card__image post-card__image--full",
+        src: post.image_url,
+        alt: `${author.name} adlı kişinin gönderisindeki fotoğraf`,
+        loading: "lazy",
+        decoding: "async",
+      })
+    : null;
+  const media = image && options.showDetailLink
+    ? h("a", { class: "post-card__media", href: detailHref, "aria-label": "Gönderiyi aç" }, image)
+    : image;
 
   const summary = post.is_mine && post.reaction_counts
     ? h("p", { class: "reaction-summary" },
@@ -88,7 +105,7 @@ function fillCard(card, post, options) {
 
   const status = h("p", { class: "reaction-status", role: "status" });
 
-  card.replaceChildren(header, content, summary ?? "", footer, status);
+  card.replaceChildren(header, content, media ?? "", summary ?? "", footer, status);
 }
 
 /* "⋯" menüsü ------------------------------------------------------------------ */
