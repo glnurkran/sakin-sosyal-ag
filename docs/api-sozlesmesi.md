@@ -63,7 +63,7 @@ Post         { "id": 42, "author": UserSummary, "hobby": Hobby,
                "has_new_comments": false }
 
 Comment      { "id": 9, "author": UserSummary, "content": "...",
-               "created_at": "2026-12-12T10:00:00Z", "is_mine": false }
+               "created_at": "2026-12-12T10:00:00Z", "is_edited": false, "is_mine": false }
 
 Quota        { "limit": 2, "used": 1, "left": 1 }
 ```
@@ -119,6 +119,7 @@ ReactionEntry { "user": UserSummary, "type": "ilham_aldim", "created_at": "2026-
 | `GET /api/posts/:id/reactions` | — (yalnızca gönderinin sahibi) | `200` [ReactionEntry], yeniden eskiye | FORBIDDEN, NOT_FOUND |
 | `GET /api/posts/:id/comments` | — | `200` [Comment], eskiden yeniye; `can_comment` false ise boş liste | NOT_FOUND |
 | `POST /api/posts/:id/comments` | `content` (1–300) | `201` Comment | VALIDATION, NOT_FRIEND, INAPPROPRIATE_CONTENT |
+| `PATCH /api/comments/:id` | `content` (1–300; yalnızca yorumun sahibi, gönderiyi hâlâ görebiliyorsa) | `200` Comment, `is_edited` true olur | VALIDATION, FORBIDDEN, NOT_FRIEND, NOT_FOUND, INAPPROPRIATE_CONTENT |
 | `DELETE /api/comments/:id` | — (yalnızca yorumun sahibi) | `204` | FORBIDDEN, NOT_FOUND |
 | `POST /api/reports` | `post_id` veya `comment_id`, `reason?` | `201` `{ "id": 5 }` | VALIDATION, NOT_FOUND |
 

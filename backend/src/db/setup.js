@@ -34,10 +34,34 @@ export async function resetDatabase(db) {
   return seeded;
 }
 
-/** Veritabanı boşsa (ilk çalıştırma) şemayı ve demo verisini kurar; doluysa dokunmaz. */
+/**
+ * Veritabanı boşsa (ilk çalıştırma) şemayı ve demo verisini kurar.
+ * Doluysa veriye dokunmaz; yalnızca sonradan eklenen sütun ve tabloları ekler (migrateDatabase).
+ */
 export async function ensureDatabase(db) {
   const hasUsers = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'users'").get();
-  if (hasUsers) return false;
+  if (hasUsers) {
+    migrateDatabase(db);
+    return false;
+  }
   await resetDatabase(db);
   return true;
+}
+
+const hasColumn = (db, table, column) => db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === column);
+
+/**
+ * Var olan (gerçek veri içeren) bir veritabanını güncel şemaya getirir; hiçbir satırı silmez.
+ * Her adım "zaten yapıldıysa atla" biçimindedir, bu yüzden her açılışta güvenle çalışır.
+ * schema.sql'e yeni bir sütun ya da tablo eklendiğinde buraya da karşılığı eklenir.
+ */
+export function migrateDatabase(db) {
+  const applied = [];
+  db.transaction(() => {
+    if (!hasColumn(db, "comments", "updated_at")) {
+      db.exec("ALTER TABLE comments ADD COLUMN updated_at TEXT");
+      applied.push("comments.updated_at");
+    }
+  })();
+  return applied;
 }

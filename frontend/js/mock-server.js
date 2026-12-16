@@ -265,6 +265,7 @@ const serializeComment = (c, meId) => ({
   author: serializeUserSummary(findUser(c.user_id)),
   content: c.content,
   created_at: c.created_at,
+  is_edited: Boolean(c.updated_at),
   is_mine: c.user_id === meId,
 });
 
@@ -659,6 +660,21 @@ route("POST", "/api/posts/:id/comments", ({ me, params, body }) => {
   db.comments.push(comment);
   saveDb();
   return { status: 201, data: serializeComment(comment, me.id) };
+});
+
+route("PATCH", "/api/comments/:id", ({ me, params, body }) => {
+  const comment = db.comments.find((c) => c.id === Number(params.id));
+  if (!comment) throw notFound("Bu yorum bulunamadı.");
+  if (comment.user_id !== me.id) throw forbidden();
+  if (!canComment(findPost(comment.post_id), me.id)) throw new MockError(403, "NOT_FRIEND", "Yorumlar yalnızca arkadaşlara açık.");
+  const content = String(body.content ?? "").trim();
+  if (content.length < 1) throw validation({ content: "Yorum yazmak için bir şeyler yazmalısın." });
+  if (content.length > CONFIG.MAX_COMMENT_LENGTH) throw validation({ content: "Yorum en fazla 300 karakter olabilir." });
+  assertClean(content);
+  comment.content = content;
+  comment.updated_at = nowIso();
+  saveDb();
+  return { status: 200, data: serializeComment(comment, me.id) };
 });
 
 route("DELETE", "/api/comments/:id", ({ me, params }) => {
