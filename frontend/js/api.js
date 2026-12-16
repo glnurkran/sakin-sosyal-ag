@@ -56,6 +56,10 @@ async function send(method, path, body) {
     }
     status = response.status;
     payload = status === 204 ? null : await response.json().catch(() => null);
+    // Hata yanıtı bizim biçimimizde değilse (ör. yalnızca statik sunucu açık, arka yüz yok) adres sunucuya ulaşmamıştır.
+    if (status >= 400 && !payload?.error) {
+      throw new ApiError(status, { code: "NETWORK", message: "Sunucuya ulaşılamadı. Bağlantını kontrol edip tekrar deneyebilirsin." });
+    }
   }
 
   if (status >= 400) throw new ApiError(status, payload?.error);
