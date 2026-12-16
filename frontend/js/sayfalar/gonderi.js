@@ -2,10 +2,10 @@
   Gönderi detayı ekranı: gonderi.html?id=42
   - Gönderi kartı (tepkiler; sahibiyse tepki sayıları). Düzenle / Sil / Şikayet et kartın "⋯" menüsünde
   - Sahibiyse: "Kimler tepki verdi" listesi
-  - Yorumlar yalnızca gönderi sahibi ve arkadaşlarına açık; kişi yalnızca kendi yorumunu siler
+  - Yorumlar yalnızca gönderi sahibi ve arkadaşlarına açık; kişi yalnızca kendi yorumunu düzenler ve siler
 */
 
-import { createComment, deleteComment, getComments, getPost, getReactions } from "../api.js";
+import { createComment, deleteComment, getComments, getPost, getReactions, updateComment } from "../api.js";
 import { renderUserRow } from "../ortak/user-row.js";
 import { confirmDialog } from "../ortak/dialog.js";
 import { h, replaceChildren } from "../ortak/dom.js";
@@ -112,20 +112,25 @@ function emptyComments() {
   return h("li", { class: "comment-list__empty muted" }, "Henüz yorum yok.");
 }
 
-function commentItem(comment) {
-  const item = h("li", { class: "comment", dataset: { commentId: comment.id } },
-    renderAvatar(comment.author),
-    h("div", { class: "comment__body" },
-      h("p", { class: "comment__meta" },
-        h("a", { class: "comment__author", href: `profil.html?u=${encodeURIComponent(comment.author.username)}` }, comment.author.name),
-        " · ",
-        h("time", { datetime: comment.created_at, title: fullDate(comment.created_at) }, relativeTime(comment.created_at)),
-      ),
-      h("p", { class: "comment__text" }, comment.content),
-    ),
+function commentMeta(comment) {
+  return h("p", { class: "comment__meta" },
+    h("a", { class: "comment__author", href: `profil.html?u=${encodeURIComponent(comment.author.username)}` }, comment.author.name),
+    " · ",
+    h("time", { datetime: comment.created_at, title: fullDate(comment.created_at) }, relativeTime(comment.created_at)),
+    comment.is_edited ? " · düzenlendi" : null,
   );
+}
+
+function commentItem(comment) {
+  const body = h("div", { class: "comment__body" },
+    commentMeta(comment),
+    h("p", { class: "comment__text" }, comment.content),
+  );
+  const item = h("li", { class: "comment", dataset: { commentId: comment.id } }, renderAvatar(comment.author), body);
 
   if (comment.is_mine) {
+    const edit = h("button", { class: "comment__action", type: "button", "aria-label": "Yorumunu düzenle" }, "Düzenle");
+    edit.addEventListener("click", () => openCommentEditor(comment, item, body, actions));
     const remove = h("button", { class: "comment__action", type: "button", "aria-label": "Yorumunu sil" }, "Sil");
     remove.addEventListener("click", async () => {
       const ok = await confirmDialog({
@@ -146,9 +151,64 @@ function commentItem(comment) {
         item.querySelector(".comment__body").append(errorNotice(err.message));
       }
     });
-    item.append(remove);
+    const actions = h("div", { class: "comment__actions" }, edit, remove);
+    item.append(actions);
   }
   return item;
+}
+
+// Yorum yerinde düzenlenir: metin kutuya dönüşür; Kaydet sunucuya gönderir, Vazgeç eski hâline döndürür.
+function openCommentEditor(comment, item, body, actions) {
+  const inputId = `comment-edit-${comment.id}`;
+  const input = h("textarea", { class: "input comment-form__input", id: inputId, rows: "2" });
+  input.value = comment.content;
+  const counter = h("span", { class: "char-counter" });
+  const error = h("span", { class: "field__error", role: "alert" });
+  const save = h("button", { class: "btn btn--primary btn--small", type: "submit" }, "Kaydet");
+  const cancel = h("button", { class: "btn btn--ghost btn--small", type: "button" }, "Vazgeç");
+
+  const update = () => {
+    const length = input.value.length;
+    counter.textContent = `${length}/${MAX_COMMENT}`;
+    counter.className = "char-counter" + (length > MAX_COMMENT ? " char-counter--over" : length >= MAX_COMMENT - 30 ? " char-counter--near" : "");
+    save.disabled = input.value.trim().length === 0 || length > MAX_COMMENT;
+  };
+
+  const form = h("form", { class: "comment-edit", novalidate: true },
+    h("label", { class: "visually-hidden", for: inputId }, "Yorumunu düzenle"),
+    input,
+    h("div", { class: "form-actions" }, error, h("div", { class: "form-actions__buttons" }, counter, cancel, save)),
+  );
+
+  const close = () => {
+    replaceChildren(body, commentMeta(comment), h("p", { class: "comment__text" }, comment.content));
+    actions.hidden = false;
+  };
+
+  input.addEventListener("input", () => { error.textContent = ""; update(); });
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") close();
+    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) form.requestSubmit();
+  });
+  cancel.addEventListener("click", close);
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (save.disabled) return;
+    save.disabled = true;
+    try {
+      Object.assign(comment, await updateComment(comment.id, input.value.trim()));
+      close();
+    } catch (err) {
+      error.textContent = err.fields?.content ?? err.message;
+      update();
+    }
+  });
+
+  replaceChildren(body, commentMeta(comment), form);
+  actions.hidden = true;
+  update();
+  input.focus();
+  input.setSelectionRange(input.value.length, input.value.length);
 }
 
 function commentForm(post, list) {

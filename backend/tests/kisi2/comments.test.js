@@ -25,7 +25,7 @@ test("sahibi yorumları eskiden yeniye görür; Comment biçimi", async () => {
   assert.equal(res.status, 200);
   assert.equal(res.body.data.length, 2);
   const [first, second] = res.body.data;
-  assert.deepEqual(Object.keys(first).sort(), ["author", "content", "created_at", "id", "is_mine"]);
+  assert.deepEqual(Object.keys(first).sort(), ["author", "content", "created_at", "id", "is_edited", "is_mine"]);
   assert.equal(first.author.username, "ayse");
   assert.equal(first.is_mine, false);
   assert.equal(second.author.username, "deniz");
@@ -84,4 +84,38 @@ test("kişi yalnızca kendi yorumunu siler", async () => {
   assert.equal(notMine.body.error.code, "FORBIDDEN");
   assert.equal((await ayse.del("/api/comments/1")).status, 204);
   assert.equal((await ayse.del("/api/comments/1")).status, 404);
+});
+
+test("yorum düzenleme: yalnızca sahibi; is_edited olur, sıra değişmez", async () => {
+  const deniz = await as(DEMO.email);
+  const mert = await as("mert@ornek.com");
+  // Yorum 4: Mert'in Deniz'in bugünkü gönderisine yazdığı
+  const before = (await deniz.get("/api/posts/1/comments")).body.data.find((c) => c.id === 4);
+  assert.equal(before.is_edited, false);
+
+  const notMine = await deniz.patch("/api/comments/4", { content: "Başkasının yorumu" });
+  assert.equal(notMine.status, 403);
+  assert.equal(notMine.body.error.code, "FORBIDDEN");
+
+  const edited = await mert.patch("/api/comments/4", { content: "  Kolay gelsin, keyifli okumalar.  " });
+  assert.equal(edited.status, 200);
+  assert.equal(edited.body.data.content, "Kolay gelsin, keyifli okumalar.");
+  assert.equal(edited.body.data.is_edited, true);
+  assert.equal(edited.body.data.is_mine, true);
+  assert.equal(edited.body.data.created_at, before.created_at);
+
+  assert.equal((await mert.patch("/api/comments/4", { content: "  " })).status, 400);
+  assert.equal((await mert.patch("/api/comments/4", { content: "aptal" })).status, 422);
+  assert.equal((await mert.patch("/api/comments/9999", { content: "x" })).status, 404);
+});
+
+test("yorum düzenleme: arkadaşlık bittiyse NOT_FRIEND", async () => {
+  const deniz = await as(DEMO.email);
+  const mert = await as("mert@ornek.com");
+  const created = await mert.post("/api/posts/2/comments", { content: "Bir yorum" });
+  assert.equal(created.status, 201);
+  assert.equal((await deniz.del("/api/friends/3")).status, 204);
+  const res = await mert.patch(`/api/comments/${created.body.data.id}`, { content: "Düzeltilmiş" });
+  assert.equal(res.status, 403);
+  assert.equal(res.body.error.code, "NOT_FRIEND");
 });

@@ -120,6 +120,7 @@ export const getReactions = (postId) => get(`/api/posts/${postId}/reactions`); /
 
 export const getComments = (postId) => get(`/api/posts/${postId}/comments`);
 export const createComment = (postId, content) => post(`/api/posts/${postId}/comments`, { content });
+export const updateComment = (commentId, content) => patch(`/api/comments/${commentId}`, { content });
 export const deleteComment = (commentId) => del(`/api/comments/${commentId}`);
 
 export const createReport = (data) => post("/api/reports", data);
