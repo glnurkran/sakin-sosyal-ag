@@ -21,27 +21,32 @@ Hobi temalı, bilinçli ve sakin kullanım sunan basit bir sosyal ağ platformu.
 
 ## Nasıl çalıştırılır
 
-Arka yüz iskeleti birleştikten sonra geçerlidir.
+Node.js 24 gerekir (`node -v`). Depo klasöründe:
 
 ```
 cd backend
 npm ci
 copy .env.example .env
-npm run db:reset
 npm run dev
 ```
 
-Tarayıcıda `http://localhost:3000` adresini aç.
+Tarayıcıda `http://localhost:3000` adresini aç. Ön yüz ve API aynı sunucudan gelir.
+
+- İlk çalıştırmada veritabanı (`backend/data/sakin.db`) demo verisiyle kendiliğinden kurulur.
+- Demo hesabı: `deniz@ornek.com`, şifre `sakin1234` (diğerleri: ayse, mert, can, zeynep, elif @ornek.com, aynı şifre).
+- Demo verisine baştan dönmek için: `npm run db:reset` (sunucu açıkken de çalışır).
+- Testler: `npm test`.
+- Kod değiştikten sonra sayfa eski görünürse `Ctrl + F5` ile önbelleği atlayarak yenile.
 
 ### Ön yüzü arka yüz olmadan açmak
 
-Ön yüz, arka yüz hazır olmadan da sahte veriyle tam çalışır (`frontend/js/api.js` içinde `USE_MOCK = true`). Depo klasöründe:
+Ön yüz, tarayıcı içindeki sahte sunucuyla (`frontend/js/mock-server.js`) arka yüz olmadan da tam çalışır. Depo klasöründe:
 
 ```
 python -m http.server 5500 --directory frontend
 ```
 
-Tarayıcıda `http://localhost:5500` adresini aç. Demo hesabı: `deniz@ornek.com`, şifre `sakin1234` (diğerleri: ayse, mert, can, zeynep, elif @ornek.com, aynı şifre). Demo verisine dönmek için tarayıcı konsolunda `resetMockData()` yaz. Kod değiştikten sonra sayfa eski görünürse `Ctrl + F5` ile önbelleği atlayarak yenile.
+Tarayıcıda `http://localhost:5500/?veri=sahte` adresini aç; tarayıcı bu modu hatırlar. Gerçek sunucuya dönmek için herhangi bir sayfayı `?veri=gercek` ile aç. Sahte veride demo verisine dönmek için tarayıcı konsolunda `resetMockData()` yaz.
 
 ## Klasörler
 

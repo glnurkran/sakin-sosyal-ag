@@ -70,11 +70,11 @@ function renderLogin(focus) {
     password.field,
     formError,
     submit,
-    USE_MOCK
-      ? h("p", { class: "notice notice--info auth-demo" },
-          "Demo hesabı: ", h("strong", {}, "deniz@ornek.com"), " · şifre ", h("strong", {}, "sakin1234"),
-          ". Diğer demo hesapları: ayse, mert, can, zeynep, elif (@ornek.com, aynı şifre).")
-      : null,
+    // Demo hesapları hem sahte veride hem de gerçek sunucunun demo verisinde (npm run db:reset) vardır.
+    h("p", { class: "notice notice--info auth-demo" },
+      "Demo hesabı: ", h("strong", {}, "deniz@ornek.com"), " · şifre ", h("strong", {}, "sakin1234"),
+      ". Diğer demo hesapları: ayse, mert, can, zeynep, elif (@ornek.com, aynı şifre).",
+      USE_MOCK ? " Şu an sahte veriyle çalışıyorsun." : ""),
   );
 
   form.addEventListener("submit", async (event) => {
