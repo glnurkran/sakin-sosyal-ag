@@ -25,7 +25,7 @@ Proje dosyasındaki öneri esas alınmıştır: tamamı JavaScript, kurulum gere
 | Çalışma ortamı | Node.js | 24 LTS (24.x) | `node -v` ile kontrol; kökteki `.nvmrc` dosyasında yazar |
 | Paket yöneticisi | npm | Node ile gelen | yarn/pnpm kullanılmaz, tek kilit dosyası: `package-lock.json` |
 | Sunucu | Express | 4.x | `frontend/` klasörünü de aynı sunucu dağıtır, CORS gerekmez |
-| Veritabanı | SQLite + `better-sqlite3` | 11.x | dosya: `backend/data/sakin.db`, depoya girmez |
+| Veritabanı | SQLite + `better-sqlite3` | 12.x | dosya: `backend/data/sakin.db`, depoya girmez; 11.x'in Node 24 için hazır derlemesi olmadığından 12.x kullanılır |
 | Oturum | `express-session` | 1.x | çerez tabanlı oturum; JWT kullanılmaz |
 | Şifre | `bcryptjs` | 2.x | saf JavaScript; Windows'ta derleme sorunu çıkarmaz (`bcrypt` değil) |
 | Ortam değişkenleri | `dotenv` | 16.x | gizli bilgiler `.env` içinde |
