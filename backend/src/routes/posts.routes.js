@@ -2,11 +2,11 @@ import { Router } from "express";
 import { db, stmt, NOW_SQL } from "../db/connection.js";
 import { requireAuth } from "../middleware/auth.js";
 import { AppError, forbiddenError, notFoundError, validationError } from "../middleware/errors.js";
-import { getPost, quotaFor } from "../services/posts.service.js";
+import { getPost, quotaFor, REACTION_TYPES } from "../services/posts.service.js";
 import { containsBadWord } from "../utils/badwords.js";
+import { toUserSummary } from "../utils/serialize.js";
 import { MAX_POST_LENGTH } from "../config.js";
 
-// Tepki adresleri (/:id/reaction, /:id/reactions) sonraki adımda bu dosyaya eklenecek.
 const router = Router();
 router.use(requireAuth);
 
@@ -86,6 +86,58 @@ router.patch("/:id", (req, res) => {
   // Sütun adları yukarıdaki sabit listeden gelir; kullanıcı girdisi yalnızca parametre olarak geçer.
   db.prepare(`UPDATE posts SET ${sets.join(", ")} WHERE id = @id`).run(params);
   res.json({ data: getPost(post.id, req.user.id) });
+});
+
+/* Tepkiler ---------------------------------------------------------------- */
+
+const postExists = stmt("SELECT id, user_id FROM posts WHERE id = ?");
+const upsertReaction = stmt(`
+  INSERT INTO reactions (post_id, user_id, type) VALUES (?, ?, ?)
+  ON CONFLICT (post_id, user_id) DO UPDATE SET type = excluded.type
+`);
+const deleteReaction = stmt("DELETE FROM reactions WHERE post_id = ? AND user_id = ?");
+const reactionsOfPost = stmt(`
+  SELECT r.type, r.created_at, u.id, u.name, u.username, u.photo_url
+  FROM reactions r JOIN users u ON u.id = r.user_id
+  WHERE r.post_id = ?
+  ORDER BY r.created_at DESC, r.id DESC
+`);
+
+function findPostOr404(req) {
+  const id = parseId(req.params.id);
+  const post = id && postExists.get(id);
+  if (!post) throw postNotFound();
+  return post;
+}
+
+// PUT /api/posts/:id/reaction — { type }; tek tepki, başka tür seçmek değiştirir. Arkadaşlık gerekmez.
+router.put("/:id/reaction", (req, res) => {
+  const post = findPostOr404(req);
+  const type = req.body?.type;
+  if (!REACTION_TYPES.includes(type)) throw validationError({ type: "Geçersiz bir tepki seçildi." });
+  upsertReaction.run(post.id, req.user.id, type);
+  res.json({ data: { my_reaction: type } });
+});
+
+// DELETE /api/posts/:id/reaction — kendi tepkimi geri alırım (yoksa da 204)
+router.delete("/:id/reaction", (req, res) => {
+  const post = findPostOr404(req);
+  deleteReaction.run(post.id, req.user.id);
+  res.status(204).end();
+});
+
+// GET /api/posts/:id/reactions — kimin hangi tepkiyi verdiği; yalnızca gönderinin sahibi görür
+router.get("/:id/reactions", (req, res) => {
+  const post = findPostOr404(req);
+  if (post.user_id !== req.user.id) throw forbiddenError("Tepkileri yalnızca gönderinin sahibi görebilir.");
+  const rows = reactionsOfPost.all(post.id);
+  res.json({
+    data: rows.map((r) => ({
+      user: toUserSummary(r),
+      type: r.type,
+      created_at: r.created_at,
+    })),
+  });
 });
 
 // DELETE /api/posts/:id — yalnızca sahibi; tepkiler, yorumlar ve şikayetler de silinir (ON DELETE CASCADE)
