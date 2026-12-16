@@ -1,0 +1,19 @@
+// İş kurallarındaki sayılar yalnızca burada durur (docs/ekip-rehberi.md, 7. bölüm).
+export const DAILY_POST_LIMIT   = 2;
+export const PAGE_SIZE          = 10;
+export const MAX_POST_LENGTH    = 500;
+export const MAX_COMMENT_LENGTH = 300;
+export const MAX_BIO_LENGTH     = 160;
+export const MIN_HOBBIES = 1, MAX_HOBBIES = 3;
+export const SUGGESTION_LIMIT   = 5;
+export const SEARCH_LIMIT       = 20;
+export const TIMEZONE_OFFSET    = '+3 hours';
+
+// Alan sınırları (rehber 5. bölüm, "Zaman ve alan kuralları"; api-sozlesmesi.md photo_url notu)
+export const MIN_PASSWORD_LENGTH = 8;
+export const MAX_NAME_LENGTH     = 50;
+export const MAX_PHOTO_CHARS     = 300000;
+
+// Oturum çerezi
+export const SESSION_COOKIE = 'sakin.sid';
+export const SESSION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 gün

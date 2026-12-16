@@ -1,0 +1,23 @@
+{
+  "name": "sakin-backend",
+  "version": "1.0.0",
+  "description": "Sakin Sosyal Ağ arka yüzü",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "db:reset": "node src/db/reset.js",
+    "test": "node --test \"tests/**/*.test.js\""
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^12.11.1",
+    "dotenv": "^16.6.1",
+    "express": "^4.22.3",
+    "express-session": "^1.19.0"
+  }
+}

@@ -6,9 +6,15 @@
   USE_MOCK = true  → istekler tarayıcı içindeki sahte sunucuya gider (mock-server.js)
   USE_MOCK = false → istekler gerçek arka yüze gider (aynı adres, aynı biçim)
   Arka yüz hazır olduğunda yalnızca bu sabit değişir; sayfa kodu değişmez.
+
+  Geliştirme anahtarı: arka yüz parça parça yazılırken gerçek sunucuyu denemek için
+  tarayıcı konsolunda  localStorage.setItem("sakin-api", "gercek")  yazıp sayfayı yenile;
+  sahte sunucuya dönmek için  localStorage.removeItem("sakin-api").
 */
 
-export const USE_MOCK = true;
+const API_OVERRIDE = globalThis.localStorage?.getItem("sakin-api");
+
+export const USE_MOCK = API_OVERRIDE ? API_OVERRIDE !== "gercek" : true;
 
 /** Sunucunun döndürdüğü hata. code: api-sozlesmesi.md "Hata kodları" */
 export class ApiError extends Error {
