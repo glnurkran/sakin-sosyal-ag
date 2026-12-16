@@ -20,6 +20,7 @@ const POST_SELECT = `
       WHERE f.status = 'kabul'
         AND ((f.sender_id = p.user_id AND f.receiver_id = @me) OR (f.sender_id = @me AND f.receiver_id = p.user_id))
     ) AS is_friend,
+    EXISTS (SELECT 1 FROM saved_posts s WHERE s.post_id = p.id AND s.user_id = @me) AS is_saved,
     EXISTS (
       SELECT 1 FROM comments c
       WHERE c.post_id = p.id AND c.user_id <> p.user_id
@@ -43,6 +44,13 @@ const friendsFeedStmt = stmt(`
 `);
 const hobbyFeedStmt = stmt(`${POST_SELECT} WHERE p.hobby_id = @hobby_id ${ORDER_PAGE}`);
 const userPostsStmt = stmt(`${POST_SELECT} WHERE p.user_id = @user_id ${ORDER_PAGE}`);
+// Kaydedilenler kaydetme zamanına göre, son kaydedilen en üstte
+const savedPostsStmt = stmt(`
+  ${POST_SELECT}
+  JOIN saved_posts saved ON saved.post_id = p.id AND saved.user_id = @me
+  ORDER BY saved.created_at DESC, p.id DESC
+  LIMIT @limit OFFSET @offset
+`);
 
 const usedTodayStmt = stmt(`
   SELECT COUNT(*) AS used FROM posts
@@ -76,6 +84,7 @@ export function toPost(row, meId) {
       : null,
     can_comment: isMine || Boolean(row.is_friend),
     has_new_comments: isMine ? Boolean(row.has_new_comment) : false,
+    is_saved: Boolean(row.is_saved),
   };
 }
 
@@ -104,6 +113,7 @@ function paginate(statement, params, page, meId) {
 export const friendsFeed = (meId, page) => paginate(friendsFeedStmt, {}, page, meId);
 export const hobbyFeed = (hobbyId, meId, page) => paginate(hobbyFeedStmt, { hobby_id: hobbyId }, page, meId);
 export const userPosts = (userId, meId, page) => paginate(userPostsStmt, { user_id: userId }, page, meId);
+export const savedPosts = (meId, page) => paginate(savedPostsStmt, {}, page, meId);
 
 /** Günlük hak: Türkiye saatine göre bugün paylaşılan gönderiler (silinen gönderi hakkı geri verir). */
 export function quotaFor(meId) {

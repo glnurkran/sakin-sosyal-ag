@@ -140,6 +140,25 @@ router.get("/:id/reactions", (req, res) => {
   });
 });
 
+/* Kaydetme ("sonra okuyacağım") ---------------------------------------------- */
+
+const savePost = stmt("INSERT OR IGNORE INTO saved_posts (user_id, post_id) VALUES (?, ?)");
+const unsavePost = stmt("DELETE FROM saved_posts WHERE user_id = ? AND post_id = ?");
+
+// PUT /api/posts/:id/save — gönderiyi kaydeder (zaten kayıtlıysa bir şey değişmez) → { is_saved: true }
+router.put("/:id/save", (req, res) => {
+  const post = findPostOr404(req);
+  savePost.run(req.user.id, post.id);
+  res.json({ data: { is_saved: true } });
+});
+
+// DELETE /api/posts/:id/save — kaydedilenlerden çıkarır (kayıtlı değilse de 204)
+router.delete("/:id/save", (req, res) => {
+  const post = findPostOr404(req);
+  unsavePost.run(req.user.id, post.id);
+  res.status(204).end();
+});
+
 // DELETE /api/posts/:id — yalnızca sahibi; tepkiler, yorumlar ve şikayetler de silinir (ON DELETE CASCADE)
 router.delete("/:id", (req, res) => {
   const post = findOwnPost(req);

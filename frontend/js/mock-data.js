@@ -150,5 +150,6 @@ export function createSeedData(now = Date.now()) {
     reactions: REACTIONS.map((r, i) => ({ id: i + 1, ...r, created_at: hoursAgo(now, 1) })),
     comments: COMMENTS.map(({ h, ...c }, i) => ({ id: i + 1, ...c, created_at: hoursAgo(now, h) })),
     reports: [],
+    saved_posts: [],
   };
 }

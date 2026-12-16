@@ -1,14 +1,14 @@
 /*
   Gönderi kartı: Akış, Profil ve Gönderi detayı ekranlarında aynı kart kullanılır.
   - Üst satır: avatar, ad, zaman (detaya bağlantı), hobi etiketi (simgeli), "⋯" menüsü
-  - "⋯" menüsü: kendi gönderinde Düzenle / Sil; başkasınınkinde Şikayet et / Bağlantıyı kopyala
+  - "⋯" menüsü: kendi gönderinde Düzenle / Sil; başkasınınkinde Kaydet / Bağlantıyı kopyala / Şikayet et
   - Tepkiler simgeli düğmeler; aynı tepkiye ikinci kez basmak geri alır, başkasına basmak değiştirir
   - Tepki sayıları yalnızca gönderi sahibine gösterilir (sunucu da başkasına göndermez)
   - Yorum bağlantısı yalnızca yorum yazabilenlere (sahibi ve arkadaşları) gösterilir
   - Kullanıcı metni textContent ile basılır
 */
 
-import { createReport, deletePost, getPost, removeReaction, setReaction } from "../api.js";
+import { createReport, deletePost, getPost, removeReaction, savePost, setReaction, unsavePost } from "../api.js";
 import { renderAvatar } from "./avatar.js";
 import { confirmDialog } from "./dialog.js";
 import { h } from "./dom.js";
@@ -100,6 +100,9 @@ function renderMenu(card, post, options) {
         { label: "Sil", icon: "trash", danger: true, onSelect: () => removePost(card, post, options) },
       ]
     : [
+        post.is_saved
+          ? { label: "Kaydedilenlerden çıkar", icon: "save", onSelect: () => toggleSaved(card, post, options) }
+          : { label: "Kaydet", icon: "save", onSelect: () => toggleSaved(card, post, options) },
         { label: "Bağlantıyı kopyala", icon: "link", onSelect: () => copyLink(card, post) },
         { label: "Şikayet et", icon: "flag", onSelect: () => reportPost(card, post) },
       ];
@@ -142,6 +145,24 @@ async function reportPost(card, post) {
   } catch (err) {
     showCardError(card, err.message);
   }
+}
+
+// "Sonra okuyacağım": kaydedilenler yalnızca kişinin kendisine görünür (kaydedilenler.html)
+async function toggleSaved(card, post, options) {
+  const next = !post.is_saved;
+  try {
+    if (next) await savePost(post.id);
+    else await unsavePost(post.id);
+  } catch (err) {
+    showCardError(card, err.message);
+    return;
+  }
+  post.is_saved = next;
+  fillCard(card, post, options);
+  showCardStatus(card, next
+    ? "Kaydedildi. Profilindeki “Kaydettiklerin” bölümünde bulabilirsin."
+    : "Kaydedilenlerden çıkarıldı.");
+  window.dispatchEvent(new CustomEvent("sakin:post-saved", { detail: { id: post.id, is_saved: next } }));
 }
 
 async function copyLink(card, post) {

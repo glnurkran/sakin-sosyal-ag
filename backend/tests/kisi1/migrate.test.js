@@ -23,6 +23,7 @@ test("eski veritabanı güncellenir, var olan satırlar korunur, ikinci çalış
   assert.ok(columns.includes("updated_at"));
   assert.equal(db.prepare("SELECT content FROM comments").get().content, "Eski yorum");
 
+  assert.ok(applied.includes("saved_posts"));
   assert.deepEqual(migrateDatabase(db), []);
   db.close();
 });

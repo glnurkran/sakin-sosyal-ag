@@ -60,7 +60,8 @@ Post         { "id": 42, "author": UserSummary, "hobby": Hobby,
                "my_reaction": "ilham_aldim" | null,
                "reaction_counts": { "onerdim": 3, "ilham_aldim": 1, "denemek_istiyorum": 0 } | null,
                "can_comment": true,
-               "has_new_comments": false }
+               "has_new_comments": false,
+               "is_saved": false }
 
 Comment      { "id": 9, "author": UserSummary, "content": "...",
                "created_at": "2026-12-12T10:00:00Z", "is_edited": false, "is_mine": false }
@@ -72,6 +73,7 @@ Quota        { "limit": 2, "used": 1, "left": 1 }
 - `can_comment`: gönderi sahibi ise veya sahibiyle arkadaşsa `true`.
 - `is_edited`: JSON'da `true/false`; veritabanındaki 0/1 dönüştürülür.
 - Yorum sayısı gönderi nesnesinde yoktur (bilinçli karar).
+- `is_saved`: gönderiyi görüntüleyen kişi kaydettiyse `true` ("sonra okuyacağım"). Kimin kaydettiği hiç kimseye gösterilmez.
 - `has_new_comments`: yalnızca `is_mine` true iken, gönderiye sahibinin `last_seen_at` zamanından sonra **başkası** yorum yazdıysa `true`; diğer her durumda `false`. Menüdeki "yeni yorum" noktasıyla aynı hesap, gönderi bazında. Ön yüz bunu kendi profilinde gönderinin üstünde küçük bir "Yeni yorum" etiketi olarak gösterir; sayı dönmez.
 - `photo_url`: ya `null`, ya `https://…` bağlantısı, ya da ön yüzün tarayıcıda 256×256 JPEG'e küçülttüğü görsel verisi: `data:image/jpeg;base64,…`. Sunucu yalnızca `data:image/(jpeg|png|webp);base64,` ile başlayan veya `http(s)://` bağlantılarını kabul eder, en fazla 300 000 karakter. Ayrı bir dosya yükleme adresi yoktur; değer `users.photo_url` sütununda olduğu gibi saklanır. Bu yüzden `app.js`'te `express.json({ limit: "1mb" })` kullanılır (varsayılan 100 KB yetmez).
 
@@ -117,6 +119,9 @@ ReactionEntry { "user": UserSummary, "type": "ilham_aldim", "created_at": "2026-
 | `PUT /api/posts/:id/reaction` | `type` | `200` `{ "my_reaction": "onerdim" }` (varsa değiştirir) | VALIDATION, NOT_FOUND |
 | `DELETE /api/posts/:id/reaction` | — | `204` | NOT_FOUND |
 | `GET /api/posts/:id/reactions` | — (yalnızca gönderinin sahibi) | `200` [ReactionEntry], yeniden eskiye | FORBIDDEN, NOT_FOUND |
+| `PUT /api/posts/:id/save` | — (gönderiyi kaydeder; zaten kayıtlıysa değişmez) | `200` `{ "is_saved": true }` | NOT_FOUND |
+| `DELETE /api/posts/:id/save` | — (kaydedilenlerden çıkarır) | `204` | NOT_FOUND |
+| `GET /api/saved` | `?page=` | `200` sayfalı [Post], yalnızca kendi kaydettiklerim; **kaydetme zamanına göre** yeniden eskiye | — |
 | `GET /api/posts/:id/comments` | — | `200` [Comment], eskiden yeniye; `can_comment` false ise boş liste | NOT_FOUND |
 | `POST /api/posts/:id/comments` | `content` (1–300) | `201` Comment | VALIDATION, NOT_FRIEND, INAPPROPRIATE_CONTENT |
 | `PATCH /api/comments/:id` | `content` (1–300; yalnızca yorumun sahibi, gönderiyi hâlâ görebiliyorsa) | `200` Comment, `is_edited` true olur | VALIDATION, FORBIDDEN, NOT_FRIEND, NOT_FOUND, INAPPROPRIATE_CONTENT |
