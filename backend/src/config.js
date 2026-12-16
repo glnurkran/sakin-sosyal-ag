@@ -7,6 +7,8 @@ export const MAX_BIO_LENGTH     = 160;
 export const MIN_HOBBIES = 1, MAX_HOBBIES = 3;
 export const SUGGESTION_LIMIT   = 5;
 export const SEARCH_LIMIT       = 20;
+export const NOTIFICATION_LIMIT = 50;  // bildirim listesinde en fazla
+export const NOTIFICATION_DAYS  = 30;  // son kaç günün bildirimleri
 export const TIMEZONE_OFFSET    = '+3 hours';
 
 // Alan sınırları (rehber 5. bölüm, "Zaman ve alan kuralları"; api-sozlesmesi.md photo_url notu)

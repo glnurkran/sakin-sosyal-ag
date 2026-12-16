@@ -79,6 +79,16 @@ Quota        { "limit": 2, "used": 1, "left": 1 }
 - `photo_url`: ya `null`, ya `https://…` bağlantısı, ya da ön yüzün tarayıcıda 256×256 JPEG'e küçülttüğü görsel verisi: `data:image/jpeg;base64,…`. Sunucu yalnızca `data:image/(jpeg|png|webp);base64,` ile başlayan veya `http(s)://` bağlantılarını kabul eder, en fazla 300 000 karakter. Ayrı bir dosya yükleme adresi yoktur; değer `users.photo_url` sütununda olduğu gibi saklanır. Bu yüzden `app.js`'te `express.json({ limit: "1mb" })` kullanılır (varsayılan 100 KB yetmez).
 
 ```
+Notification { "id": "yorum-9", "type": "istek" | "kabul" | "yorum", "user": UserSummary,
+               "created_at": "2026-12-12T10:00:00Z", "is_new": true,
+               "post_id": 42 | null, "excerpt": "yorumun ilk 80 karakteri" | null }
+```
+
+- Bildirimler ayrı bir tabloda tutulmaz; var olan kayıtlardan üretilir. `istek`: bana gelen ve bekleyen istek (zamanı isteğin zamanı). `kabul`: gönderdiğim ve kabul edilen istek (zamanı kabul zamanı, `updated_at`). `yorum`: başkasının benim gönderime yazdığı yorum (`post_id` ve `excerpt` dolu).
+- `is_new`: bildirim, kişinin `last_seen_at` zamanından sonraysa `true`. Ön yüz listeyi çizdikten sonra `POST /api/notifications/seen` çağırır.
+- Nokta (`dot`): `accepted`, son bakıştan sonra kabul edilen bir isteğim varsa `true`. Üst menüdeki zil `comments` ya da `accepted` doğruysa nokta gösterir; bekleyen istek (`requests`) "Arkadaşlar" bağlantısındaki noktayla gösterilir.
+
+```
 ReactionEntry { "user": UserSummary, "type": "ilham_aldim", "created_at": "2026-12-12T10:00:00Z" }
 ```
 
@@ -102,7 +112,8 @@ ReactionEntry { "user": UserSummary, "type": "ilham_aldim", "created_at": "2026-
 | `POST /api/friends/requests/:id/reject` | — | `204` | NOT_FOUND, FORBIDDEN |
 | `DELETE /api/friends/requests/:id` | — (yalnızca gönderen, geri çekme) | `204` | NOT_FOUND, FORBIDDEN |
 | `DELETE /api/friends/:userId` | — (arkadaşlıktan çıkar) | `204` | NOT_FOUND |
-| `GET /api/notifications/dot` | — | `200` `{ "requests": true, "comments": false }` | — |
+| `GET /api/notifications/dot` | — | `200` `{ "requests": true, "comments": false, "accepted": false }` | — |
+| `GET /api/notifications` | — | `200` [Notification], son 30 gün, yeniden eskiye, en fazla 50; sayı dönmez | — |
 | `POST /api/notifications/seen` | — (`last_seen_at` = şimdi) | `204` | — |
 
 ## Adresler — Kişi 2

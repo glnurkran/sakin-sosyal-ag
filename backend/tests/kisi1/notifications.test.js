@@ -30,9 +30,9 @@ test("oturumsuz 401", async () => {
 test("bekleyen gelen istek varsa requests true, yoksa false", async () => {
   const deniz = await as(DEMO.email);
   // Demo verisinde Mert, Deniz'in bugünkü gönderisine 30 dk önce yorum yazmış
-  assert.deepEqual((await deniz.get("/api/notifications/dot")).body.data, { requests: true, comments: true });
+  assert.deepEqual((await deniz.get("/api/notifications/dot")).body.data, { requests: true, comments: true, accepted: false });
   const elif = await as("elif@ornek.com");
-  assert.deepEqual((await elif.get("/api/notifications/dot")).body.data, { requests: false, comments: false });
+  assert.deepEqual((await elif.get("/api/notifications/dot")).body.data, { requests: false, comments: false, accepted: false });
 });
 
 test("son görülmeden sonra başkasının yorumu comments true; seen sonrası false", async () => {
@@ -54,4 +54,58 @@ test("kendi gönderisine kendi yorumu ve eski yorum nokta yakmaz", async () => {
   addPostWithComment({ ownerId: 3, commenterId: 3, commentMsAgo: 60 * 1000 });
   addPostWithComment({ ownerId: 3, commenterId: 2, commentMsAgo: 48 * 3600 * 1000 });
   assert.equal((await mert.get("/api/notifications/dot")).body.data.comments, false);
+});
+
+test("bildirim listesi: istek, yorum ve kabul; yeniden eskiye; yeni olanlar işaretli", async () => {
+  const deniz = await as(DEMO.email);
+  const res = await deniz.get("/api/notifications");
+  assert.equal(res.status, 200);
+  const items = res.body.data;
+  for (const n of items) {
+    assert.deepEqual(Object.keys(n).sort(), ["created_at", "excerpt", "id", "is_new", "post_id", "type", "user"]);
+  }
+  for (let i = 1; i < items.length; i += 1) assert.ok(items[i - 1].created_at >= items[i].created_at);
+
+  // Can'ın bekleyen isteği (20 saat önce, son görülmeden yeni)
+  const request = items.find((n) => n.type === "istek");
+  assert.equal(request.user.username, "can");
+  assert.equal(request.is_new, true);
+  assert.equal(request.post_id, null);
+
+  // Mert'in bugünkü gönderiye yorumu: yeni, gönderiye bağlı, kısa alıntı
+  const comment = items.find((n) => n.type === "yorum" && n.user.username === "mert");
+  assert.equal(comment.post_id, 1);
+  assert.equal(comment.is_new, true);
+  assert.ok(comment.excerpt.length > 0 && comment.excerpt.length <= 80);
+
+  // Kendi yorumlarım listede olmaz
+  assert.ok(items.every((n) => n.user.username !== "deniz"));
+});
+
+test("kabul edilen istek isteği gönderene bildirim olur ve noktayı yakar", async () => {
+  const elif = await as("elif@ornek.com");
+  await elif.post("/api/notifications/seen");
+  // Görüldü ile aynı saniyede kabul edilmesin diye görüldü zamanını bir saniye geri al
+  ctx.db.prepare("UPDATE users SET last_seen_at = strftime('%Y-%m-%dT%H:%M:%SZ','now','-1 second') WHERE id = 6").run();
+  const sent = await elif.post("/api/friends/requests", { receiver_id: 4 });
+  const can = await as("can@ornek.com");
+  assert.equal((await can.post(`/api/friends/requests/${sent.body.data.id}/accept`)).status, 204);
+
+  assert.equal((await elif.get("/api/notifications/dot")).body.data.accepted, true);
+  const accepted = (await elif.get("/api/notifications")).body.data.find((n) => n.type === "kabul");
+  assert.equal(accepted.user.username, "can");
+  assert.equal(accepted.is_new, true);
+
+  await elif.post("/api/notifications/seen");
+  ctx.db.prepare("UPDATE users SET last_seen_at = strftime('%Y-%m-%dT%H:%M:%SZ','now','+1 second') WHERE id = 6").run();
+  assert.equal((await elif.get("/api/notifications/dot")).body.data.accepted, false);
+  assert.equal((await elif.get("/api/notifications")).body.data.find((n) => n.type === "kabul").is_new, false);
+});
+
+test("30 günden eski bildirimler listelenmez", async () => {
+  const zeynep = await as("zeynep@ornek.com");
+  const postId = Number(ctx.db.prepare("INSERT INTO posts (user_id, hobby_id, content, created_at) VALUES (5, 1, 'Eski', '2020-01-01T00:00:00Z')").run().lastInsertRowid);
+  ctx.db.prepare("INSERT INTO comments (post_id, user_id, content, created_at) VALUES (?, 2, 'Çok eski yorum', '2020-01-02T00:00:00Z')").run(postId);
+  const items = (await zeynep.get("/api/notifications")).body.data;
+  assert.ok(items.every((n) => n.post_id !== postId));
 });

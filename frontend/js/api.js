@@ -100,6 +100,7 @@ export const cancelFriendRequest = (requestId) => del(`/api/friends/requests/${r
 export const removeFriend = (userId) => del(`/api/friends/${userId}`);
 
 export const getNotificationDot = () => get("/api/notifications/dot");
+export const getNotifications = () => get("/api/notifications");
 export const markNotificationsSeen = () => post("/api/notifications/seen");
 
 /* Kişi 2: gönderi, akış, tepki, yorum, şikayet */
