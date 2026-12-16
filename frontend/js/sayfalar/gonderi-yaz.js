@@ -10,6 +10,8 @@
 import { createPost, getMe, getPost, getQuota, updatePost } from "../api.js";
 import { h, replaceChildren } from "../ortak/dom.js";
 import { renderHeader } from "../ortak/header.js";
+import { icon } from "../ortak/icons.js";
+import { ACCEPTED_TYPES, PhotoError, preparePostPhoto } from "../ortak/photo.js";
 import { promptFor } from "../ortak/prompts.js";
 import { DAILY_LIMIT_MESSAGE, renderQuota } from "../ortak/quota.js";
 
@@ -74,8 +76,8 @@ async function initCreate(me) {
     content: "",
     submitLabel: "Paylaş",
     quota,
-    onSubmit: async ({ content, hobbyId }) => {
-      const post = await createPost({ content, hobby_id: hobbyId });
+    onSubmit: async ({ content, hobbyId, imageUrl }) => {
+      const post = await createPost({ content, hobby_id: hobbyId, ...(imageUrl ? { image_url: imageUrl } : {}) });
       // Kendi gönderisi "Arkadaşlarım"da görünmediği için hobi sekmesine dönülür
       location.href = `akis.html?sekme=${post.hobby.slug}`;
     },
@@ -107,10 +109,11 @@ async function initEdit(me) {
     hobbies: me.hobbies,
     selectedHobbyId: post.hobby.id,
     content: post.content,
+    imageUrl: post.image_url,
     submitLabel: "Kaydet",
     hint: "Kaydettiğinde gönderinde küçük bir “düzenlendi” etiketi görünür. Paylaşım zamanı ve sırası değişmez.",
-    onSubmit: async ({ content, hobbyId }) => {
-      await updatePost(editId, { content, hobby_id: hobbyId });
+    onSubmit: async ({ content, hobbyId, imageUrl }) => {
+      await updatePost(editId, { content, hobby_id: hobbyId, image_url: imageUrl ?? null });
       location.href = `gonderi.html?id=${editId}`;
     },
   });
@@ -118,7 +121,9 @@ async function initEdit(me) {
 
 /* Form ---------------------------------------------------------------------- */
 
-function renderForm({ hobbies, selectedHobbyId, content, submitLabel, quota, hint, onSubmit }) {
+function renderForm({ hobbies, selectedHobbyId, content, imageUrl = null, submitLabel, quota, hint, onSubmit }) {
+  const photo = createPhotoField(imageUrl);
+
   const textarea = h("textarea", {
     class: "textarea",
     id: "post-content",
@@ -151,6 +156,7 @@ function renderForm({ hobbies, selectedHobbyId, content, submitLabel, quota, hin
       textarea,
       h("div", { class: "form-actions" }, contentError, counter),
     ),
+    photo.field,
     h("fieldset", { class: "field fieldset" },
       h("legend", { class: "field__label" }, "Hangi hobi?"),
       h("ul", { class: "chip-list", role: "list" }, hobbyOptions),
@@ -206,7 +212,7 @@ function renderForm({ hobbies, selectedHobbyId, content, submitLabel, quota, hin
     submit.disabled = true;
     submit.textContent = "Gönderiliyor…";
     try {
-      await onSubmit({ content: textarea.value.trim(), hobbyId: Number(hobbyInput.value) });
+      await onSubmit({ content: textarea.value.trim(), hobbyId: Number(hobbyInput.value), imageUrl: photo.value() });
     } catch (err) {
       submit.textContent = submitLabel;
       if (err.code === "VALIDATION" && err.fields) {
@@ -216,6 +222,7 @@ function renderForm({ hobbies, selectedHobbyId, content, submitLabel, quota, hin
           textarea.setAttribute("aria-invalid", "true");
         }
         if (err.fields.hobby_id) hobbyError.textContent = err.fields.hobby_id;
+        if (err.fields.image_url) photo.setError(err.fields.image_url);
       } else {
         replaceChildren(formError, errorNotice(err.message, err.code === "DAILY_LIMIT" ? "notice" : "notice notice--error"));
       }
@@ -227,6 +234,57 @@ function renderForm({ hobbies, selectedHobbyId, content, submitLabel, quota, hin
   updateCounter();
   textarea.focus();
   textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+}
+
+/* Fotoğraf (isteğe bağlı) -------------------------------------------------------- */
+
+// Görsel tarayıcıda küçültülür (en uzun kenar 1280 px JPEG) ve image_url alanında metin olarak gönderilir.
+function createPhotoField(initial) {
+  let imageUrl = initial ?? null;
+  const fileInput = h("input", { class: "visually-hidden", type: "file", id: "post-photo-file", accept: ACCEPTED_TYPES.join(",") });
+  const preview = h("div", { class: "post-photo__preview" });
+  const chooseLabel = h("label", { class: "btn btn--small", for: "post-photo-file" });
+  const removeButton = h("button", { class: "btn btn--ghost btn--small", type: "button" }, "Fotoğrafı kaldır");
+  const error = h("span", { class: "field__error", role: "alert" });
+  const status = h("span", { class: "field__hint", role: "status" });
+
+  const render = () => {
+    replaceChildren(preview, imageUrl ? h("img", { src: imageUrl, alt: "Seçtiğin fotoğrafın önizlemesi" }) : null);
+    preview.hidden = !imageUrl;
+    removeButton.hidden = !imageUrl;
+    replaceChildren(chooseLabel, icon("image", { size: 16 }), imageUrl ? "Fotoğrafı değiştir" : "Fotoğraf ekle");
+  };
+
+  fileInput.addEventListener("change", async () => {
+    const [file] = fileInput.files;
+    fileInput.value = "";
+    if (!file) return;
+    error.textContent = "";
+    status.textContent = "Fotoğraf hazırlanıyor…";
+    try {
+      imageUrl = await preparePostPhoto(file);
+      render();
+      status.textContent = "";
+    } catch (err) {
+      status.textContent = "";
+      error.textContent = err instanceof PhotoError ? err.message : "Bu görsel açılamadı. Başka bir görsel deneyebilirsin.";
+    }
+  });
+  removeButton.addEventListener("click", () => {
+    imageUrl = null;
+    error.textContent = "";
+    render();
+  });
+
+  render();
+  const field = h("div", { class: "field post-photo" },
+    h("span", { class: "field__label" }, "Fotoğraf ", h("span", { class: "field__optional" }, "(isteğe bağlı)")),
+    preview,
+    h("div", { class: "post-photo__actions" }, chooseLabel, removeButton, fileInput),
+    status,
+    error,
+  );
+  return { field, value: () => imageUrl, setError: (message) => { error.textContent = message; } };
 }
 
 function notFound() {

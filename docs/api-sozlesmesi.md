@@ -72,6 +72,7 @@ Quota        { "limit": 2, "used": 1, "left": 1 }
 - `reaction_counts` **yalnızca `is_mine` true ise dolu, aksi hâlde `null`** gelir. Sayıların gizliliği sunucuda sağlanır, ön yüzde gizlemek yetmez.
 - `can_comment`: gönderi sahibi ise veya sahibiyle arkadaşsa `true`.
 - `is_edited`: JSON'da `true/false`; veritabanındaki 0/1 dönüştürülür.
+- `image_url`: gönderinin isteğe bağlı fotoğrafı ya da `null`. `photo_url` ile aynı biçim kuralları geçerlidir (aşağıya bak); sınır 700 000 karakter. Ön yüz görseli en uzun kenarı 1280 px JPEG'e küçültür.
 - Yorum sayısı gönderi nesnesinde yoktur (bilinçli karar).
 - `is_saved`: gönderiyi görüntüleyen kişi kaydettiyse `true` ("sonra okuyacağım"). Kimin kaydettiği hiç kimseye gösterilmez.
 - `has_new_comments`: yalnızca `is_mine` true iken, gönderiye sahibinin `last_seen_at` zamanından sonra **başkası** yorum yazdıysa `true`; diğer her durumda `false`. Menüdeki "yeni yorum" noktasıyla aynı hesap, gönderi bazında. Ön yüz bunu kendi profilinde gönderinin üstünde küçük bir "Yeni yorum" etiketi olarak gösterir; sayı dönmez.
@@ -111,7 +112,7 @@ ReactionEntry { "user": UserSummary, "type": "ilham_aldim", "created_at": "2026-
 | `GET /api/posts/quota` | — | `200` Quota | — |
 | `POST /api/posts` | `hobby_id, content, image_url?` (hobi kullanıcının kendi hobilerinden biri) | `201` Post | VALIDATION, DAILY_LIMIT, INAPPROPRIATE_CONTENT |
 | `GET /api/posts/:id` | — | `200` Post | NOT_FOUND |
-| `PATCH /api/posts/:id` | `content?, hobby_id?` | `200` Post, `is_edited` true olur | VALIDATION, FORBIDDEN, NOT_FOUND, INAPPROPRIATE_CONTENT |
+| `PATCH /api/posts/:id` | `content?, hobby_id?, image_url?` (`null` fotoğrafı kaldırır) | `200` Post, `is_edited` true olur | VALIDATION, FORBIDDEN, NOT_FOUND, INAPPROPRIATE_CONTENT |
 | `DELETE /api/posts/:id` | — | `204` | FORBIDDEN, NOT_FOUND |
 | `GET /api/feed/friends` | `?page=` | `200` sayfalı [Post], yalnızca arkadaşların gönderileri | — |
 | `GET /api/feed/hobby/:slug` | `?page=` | `200` sayfalı [Post], o hobideki herkesin gönderileri (kendisininki dahil) | NOT_FOUND |

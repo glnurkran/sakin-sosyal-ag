@@ -13,6 +13,7 @@ export const TIMEZONE_OFFSET    = '+3 hours';
 export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_NAME_LENGTH     = 50;
 export const MAX_PHOTO_CHARS     = 300000;
+export const MAX_POST_IMAGE_CHARS = 700000; // gönderi fotoğrafı: en uzun kenarı 1280 px JPEG, genelde 150–400 KB
 
 // Oturum çerezi
 export const SESSION_COOKIE = 'sakin.sid';

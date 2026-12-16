@@ -27,6 +27,7 @@ const CONFIG = {
   SEARCH_LIMIT: 20,
   TIMEZONE_OFFSET_HOURS: 3,
   MAX_PHOTO_CHARS: 300000, // ~220 KB görsel; 256×256 JPEG genelde 15–40 KB tutar
+  MAX_POST_IMAGE_CHARS: 700000, // gönderi fotoğrafı: en uzun kenarı 1280 px JPEG
 };
 
 // Örnek kötü kelime listesi; gerçeği Kişi 2'nin utils/badwords.js dosyasındadır.
@@ -541,20 +542,31 @@ function checkPostFields(me, body, { partial }) {
     hobbyId = Number(body.hobby_id);
     if (!hobbyIdsOf(me.id).includes(hobbyId)) fields.hobby_id = "Gönderi için kendi hobilerinden birini seçmelisin.";
   }
+  let imageUrl;
+  if (body.image_url !== undefined) {
+    const image = body.image_url ? String(body.image_url) : null;
+    if (image && !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image) && !/^https?:\/\/\S+$/i.test(image)) {
+      fields.image_url = "Bu fotoğraf kaydedilemedi. Başka bir görsel seçebilirsin.";
+    } else if (image && image.length > CONFIG.MAX_POST_IMAGE_CHARS) {
+      fields.image_url = "Fotoğraf çok büyük. Daha küçük bir görsel seçebilirsin.";
+    } else {
+      imageUrl = image;
+    }
+  }
   if (Object.keys(fields).length) throw validation(fields);
   if (content !== undefined) assertClean(content);
-  return { content, hobbyId };
+  return { content, hobbyId, imageUrl };
 }
 
 route("POST", "/api/posts", ({ me, body }) => {
-  const { content, hobbyId } = checkPostFields(me, body, { partial: false });
+  const { content, hobbyId, imageUrl } = checkPostFields(me, body, { partial: false });
   if (quotaFor(me.id).left === 0) throw new MockError(429, "DAILY_LIMIT", "Bugünkü hakların doldu, yarın görüşürüz.");
   const post = {
     id: nextId(db.posts),
     user_id: me.id,
     hobby_id: hobbyId,
     content,
-    image_url: null,
+    image_url: imageUrl ?? null,
     is_edited: false,
     created_at: nowIso(),
     updated_at: null,
@@ -574,9 +586,10 @@ route("PATCH", "/api/posts/:id", ({ me, params, body }) => {
   const post = findPost(Number(params.id));
   if (!post) throw notFound("Bu gönderi bulunamadı.");
   if (post.user_id !== me.id) throw forbidden();
-  const { content, hobbyId } = checkPostFields(me, body, { partial: true });
+  const { content, hobbyId, imageUrl } = checkPostFields(me, body, { partial: true });
   if (content !== undefined) post.content = content;
   if (hobbyId !== undefined) post.hobby_id = hobbyId;
+  if (imageUrl !== undefined) post.image_url = imageUrl;
   post.is_edited = true;
   post.updated_at = nowIso();
   saveDb();

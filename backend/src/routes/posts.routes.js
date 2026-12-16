@@ -5,14 +5,15 @@ import { AppError, forbiddenError, notFoundError, validationError } from "../mid
 import { getPost, quotaFor, REACTION_TYPES } from "../services/posts.service.js";
 import { containsBadWord } from "../utils/badwords.js";
 import { toUserSummary } from "../utils/serialize.js";
-import { MAX_POST_LENGTH } from "../config.js";
+import { MAX_POST_LENGTH, MAX_POST_IMAGE_CHARS } from "../config.js";
+import { checkImage } from "../utils/validate.js";
 
 const router = Router();
 router.use(requireAuth);
 
 const ownsHobby = stmt("SELECT 1 FROM user_hobbies WHERE user_id = ? AND hobby_id = ?");
 const postOwner = stmt("SELECT id, user_id FROM posts WHERE id = ?");
-const insertPost = stmt("INSERT INTO posts (user_id, hobby_id, content) VALUES (?, ?, ?)");
+const insertPost = stmt("INSERT INTO posts (user_id, hobby_id, content, image_url) VALUES (?, ?, ?, ?)");
 const deletePost = stmt("DELETE FROM posts WHERE id = ?");
 
 const postNotFound = () => notFoundError("Bu gönderi bulunamadı.");
@@ -26,6 +27,12 @@ function checkPostFields(userId, body, { partial }) {
   const fields = {};
   let content;
   let hobbyId;
+  let imageUrl;
+  if (body.image_url !== undefined) {
+    const { value, error } = checkImage(body.image_url, MAX_POST_IMAGE_CHARS);
+    if (error) fields.image_url = error;
+    else imageUrl = value;
+  }
   if (!partial || body.content !== undefined) {
     content = String(body.content ?? "").trim();
     if (content.length < 1) fields.content = "Paylaşmak için bir şeyler yazmalısın.";
@@ -35,12 +42,12 @@ function checkPostFields(userId, body, { partial }) {
     hobbyId = parseId(body.hobby_id);
     if (!hobbyId || !ownsHobby.get(userId, hobbyId)) fields.hobby_id = "Gönderi için kendi hobilerinden birini seçmelisin.";
   }
-  if (partial && content === undefined && hobbyId === undefined) {
-    fields.content = "Değiştirmek için gönderinin metnini ya da hobisini göndermelisin.";
+  if (partial && content === undefined && hobbyId === undefined && body.image_url === undefined) {
+    fields.content = "Değiştirmek için gönderinin metnini, hobisini ya da fotoğrafını göndermelisin.";
   }
   if (Object.keys(fields).length) throw validationError(fields);
   if (content !== undefined && containsBadWord(content)) throw inappropriate();
-  return { content, hobbyId };
+  return { content, hobbyId, imageUrl };
 }
 
 /** Gönderiyi bulur; sahibi değilse 403. */
@@ -57,13 +64,13 @@ router.get("/quota", (req, res) => {
   res.json({ data: quotaFor(req.user.id) });
 });
 
-// POST /api/posts — { hobby_id, content } → 201 Post
+// POST /api/posts — { hobby_id, content, image_url? } → 201 Post
 router.post("/", (req, res) => {
-  const { content, hobbyId } = checkPostFields(req.user.id, req.body ?? {}, { partial: false });
+  const { content, hobbyId, imageUrl } = checkPostFields(req.user.id, req.body ?? {}, { partial: false });
   if (quotaFor(req.user.id).left === 0) {
     throw new AppError(429, "DAILY_LIMIT", "Bugünkü hakların doldu, yarın görüşürüz.");
   }
-  const { lastInsertRowid } = insertPost.run(req.user.id, hobbyId, content);
+  const { lastInsertRowid } = insertPost.run(req.user.id, hobbyId, content, imageUrl ?? null);
   res.status(201).json({ data: getPost(Number(lastInsertRowid), req.user.id) });
 });
 
@@ -75,14 +82,16 @@ router.get("/:id", (req, res) => {
   res.json({ data: post });
 });
 
-// PATCH /api/posts/:id — { content?, hobby_id? }; yalnızca sahibi; is_edited true olur, created_at değişmez
+// PATCH /api/posts/:id — { content?, hobby_id?, image_url? }; yalnızca sahibi; is_edited true olur, created_at değişmez.
+// image_url: null fotoğrafı kaldırır.
 router.patch("/:id", (req, res) => {
   const post = findOwnPost(req);
-  const { content, hobbyId } = checkPostFields(req.user.id, req.body ?? {}, { partial: true });
+  const { content, hobbyId, imageUrl } = checkPostFields(req.user.id, req.body ?? {}, { partial: true });
   const sets = ["is_edited = 1", `updated_at = ${NOW_SQL}`];
   const params = { id: post.id };
   if (content !== undefined) { sets.push("content = @content"); params.content = content; }
   if (hobbyId !== undefined) { sets.push("hobby_id = @hobby_id"); params.hobby_id = hobbyId; }
+  if (imageUrl !== undefined) { sets.push("image_url = @image_url"); params.image_url = imageUrl; }
   // Sütun adları yukarıdaki sabit listeden gelir; kullanıcı girdisi yalnızca parametre olarak geçer.
   db.prepare(`UPDATE posts SET ${sets.join(", ")} WHERE id = @id`).run(params);
   res.json({ data: getPost(post.id, req.user.id) });
