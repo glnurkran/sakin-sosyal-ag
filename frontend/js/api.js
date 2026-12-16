@@ -3,18 +3,27 @@
   Ön yüzün sunucuyla konuştuğu TEK yer burasıdır. Her fonksiyon
   docs/api-sozlesmesi.md'deki bir adrese karşılık gelir.
 
+  USE_MOCK = false → istekler gerçek arka yüze gider (varsayılan; sunucu: npm run dev)
   USE_MOCK = true  → istekler tarayıcı içindeki sahte sunucuya gider (mock-server.js)
-  USE_MOCK = false → istekler gerçek arka yüze gider (aynı adres, aynı biçim)
-  Arka yüz hazır olduğunda yalnızca bu sabit değişir; sayfa kodu değişmez.
 
-  Geliştirme anahtarı: arka yüz parça parça yazılırken gerçek sunucuyu denemek için
-  tarayıcı konsolunda  localStorage.setItem("sakin-api", "gercek")  yazıp sayfayı yenile;
-  sahte sunucuya dönmek için  localStorage.removeItem("sakin-api").
+  Sahte veri modu, arka yüz çalışmadan ön yüzü göstermek içindir (ör. yalnızca statik
+  bir sunucuyla). Açmak için herhangi bir sayfayı  ?veri=sahte  ile aç; tarayıcı bunu
+  hatırlar. Gerçek sunucuya dönmek için  ?veri=gercek  ile aç. Sayfa kodu değişmez.
 */
 
-const API_OVERRIDE = globalThis.localStorage?.getItem("sakin-api");
+const MODE_KEY = "sakin-veri";
 
-export const USE_MOCK = API_OVERRIDE ? API_OVERRIDE !== "gercek" : true;
+function readMode() {
+  const storage = globalThis.localStorage;
+  if (!storage) return "gercek";
+  const fromUrl = new URLSearchParams(globalThis.location?.search ?? "").get("veri");
+  if (fromUrl === "sahte") storage.setItem(MODE_KEY, "sahte");
+  if (fromUrl === "gercek") storage.removeItem(MODE_KEY);
+  storage.removeItem("sakin-api"); // geliştirme sırasında kullanılan eski anahtar
+  return storage.getItem(MODE_KEY) === "sahte" ? "sahte" : "gercek";
+}
+
+export const USE_MOCK = readMode() === "sahte";
 
 /** Sunucunun döndürdüğü hata. code: api-sozlesmesi.md "Hata kodları" */
 export class ApiError extends Error {
