@@ -29,7 +29,8 @@ test("oturumsuz 401", async () => {
 
 test("bekleyen gelen istek varsa requests true, yoksa false", async () => {
   const deniz = await as(DEMO.email);
-  assert.deepEqual((await deniz.get("/api/notifications/dot")).body.data, { requests: true, comments: false });
+  // Demo verisinde Mert, Deniz'in bugünkü gönderisine 30 dk önce yorum yazmış
+  assert.deepEqual((await deniz.get("/api/notifications/dot")).body.data, { requests: true, comments: true });
   const elif = await as("elif@ornek.com");
   assert.deepEqual((await elif.get("/api/notifications/dot")).body.data, { requests: false, comments: false });
 });
