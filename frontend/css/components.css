@@ -130,6 +130,19 @@
   gap: 6px;
 }
 
+/* Bildirim zili: yazısız simge bağlantısı (adı ekran okuyucuya söylenir) */
+.app-nav__link--icon {
+  display: inline-flex;
+  align-items: center;
+}
+
+.app-nav__link--icon .icon {
+  display: block;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+}
+
 .avatar--nav {
   --avatar-size: 22px;
   font-size: 9px;
@@ -1097,6 +1110,68 @@
   resize: vertical;
 }
 
+/* Bildirim listesi: sayı yok; yeni olanlar hafif adaçayı zeminle ve küçük noktayla */
+.notification-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notification {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+}
+
+.notification + .notification {
+  border-top: var(--border-width) solid var(--color-border-soft);
+}
+
+.notification--new {
+  background: var(--color-accent-soft);
+}
+
+.notification__avatar {
+  flex-shrink: 0;
+  text-decoration: none;
+}
+
+.notification__avatar .avatar {
+  --avatar-size: 36px;
+  font-size: var(--text-xs);
+}
+
+.notification__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.notification__text {
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.notification__excerpt {
+  color: var(--color-text-muted);
+  font-family: var(--font-reading);
+}
+
+.notification__meta {
+  margin-top: 2px;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.dot--inline {
+  position: static;
+  flex-shrink: 0;
+  margin-top: 6px;
+}
+
 /* 11. Kullanıcı satırı (arama, istekler, arkadaşlar) ------------------------- */
 
 .user-list {
@@ -1547,6 +1622,36 @@
 }
 
 /* Dar ekranlar (telefon) ---------------------------------------------------- */
+
+/* Üst menü 5 bağlantı ve tema düğmesiyle dar ekranlarda sığmaz: 680 px altında "Sakin" yazısı
+   ve "Profil" yazısı gizlenir (ekran okuyucu okumaya devam eder), bağlantı boşlukları daralır. */
+@media (max-width: 680px) {
+  .app-header__inner {
+    gap: var(--space-2);
+  }
+
+  .app-nav {
+    gap: 0;
+  }
+
+  .app-header__end {
+    gap: 0;
+  }
+
+  .app-nav__link {
+    padding: var(--space-2);
+  }
+
+  .app-logo__text,
+  .app-nav__link--profile .avatar--nav + .app-nav__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+}
 
 @media (max-width: 480px) {
   .app-header__inner {

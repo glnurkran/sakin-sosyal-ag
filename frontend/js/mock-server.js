@@ -516,7 +516,41 @@ route("GET", "/api/notifications/dot", ({ me }) => {
   const comments = db.comments.some(
     (c) => myPostIds.has(c.post_id) && c.user_id !== me.id && (!me.last_seen_at || c.created_at > me.last_seen_at),
   );
-  return { status: 200, data: { requests, comments } };
+  const accepted = db.friendships.some(
+    (f) => f.sender_id === me.id && f.status === "kabul" && f.updated_at && (!me.last_seen_at || f.updated_at > me.last_seen_at),
+  );
+  return { status: 200, data: { requests, comments, accepted } };
+});
+
+// Bildirimler: gelen istekler, kabul edilen isteklerim, gönderilerime yazılan yorumlar (son 30 gün, en fazla 50)
+route("GET", "/api/notifications", ({ me }) => {
+  const since = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString();
+  const isNew = (at) => !me.last_seen_at || at > me.last_seen_at;
+  const myPostIds = new Set(db.posts.filter((p) => p.user_id === me.id).map((p) => p.id));
+  const items = [
+    ...db.friendships
+      .filter((f) => f.receiver_id === me.id && f.status === "bekliyor")
+      .map((f) => ({ type: "istek", ref: f.id, at: f.created_at, userId: f.sender_id, post_id: null, excerpt: null })),
+    ...db.friendships
+      .filter((f) => f.sender_id === me.id && f.status === "kabul" && f.updated_at)
+      .map((f) => ({ type: "kabul", ref: f.id, at: f.updated_at, userId: f.receiver_id, post_id: null, excerpt: null })),
+    ...db.comments
+      .filter((c) => myPostIds.has(c.post_id) && c.user_id !== me.id)
+      .map((c) => ({ type: "yorum", ref: c.id, at: c.created_at, userId: c.user_id, post_id: c.post_id, excerpt: c.content.slice(0, 80) })),
+  ]
+    .filter((n) => n.at >= since)
+    .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : b.ref - a.ref))
+    .slice(0, 50)
+    .map((n) => ({
+      id: `${n.type}-${n.ref}`,
+      type: n.type,
+      user: serializeUserSummary(findUser(n.userId)),
+      created_at: n.at,
+      is_new: isNew(n.at),
+      post_id: n.post_id,
+      excerpt: n.excerpt,
+    }));
+  return { status: 200, data: items };
 });
 
 route("POST", "/api/notifications/seen", ({ me }) => {

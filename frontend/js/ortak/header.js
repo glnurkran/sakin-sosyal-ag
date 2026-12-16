@@ -1,7 +1,7 @@
 /*
   Üst menü: 8 ekranın hepsinde aynı.
   Sayfada <div id="app-header"></div> olmalı; renderHeader("akis") ile doldurulur.
-  Yeni istek veya yorum varsa ilgili bağlantıda küçük bir nokta çıkar (sayı yok).
+  Bekleyen istek varsa "Arkadaşlar"da, görülmemiş yorum ya da kabul varsa zilde küçük bir nokta çıkar (sayı yok).
   Nokta yalnızca sayfa açılırken hesaplanır; canlı güncellenmez (bilinçli karar).
   "Profil" bağlantısının yanında kullanıcının küçük fotoğrafı (yoksa baş harfleri) durur.
 */
@@ -9,13 +9,15 @@
 import { getMe, getNotificationDot } from "../api.js";
 import { renderAvatar } from "./avatar.js";
 import { h } from "./dom.js";
+import { icon } from "./icons.js";
 import { renderThemeToggle } from "./theme.js";
 
 const LINKS = [
   { key: "akis", label: "Akış", href: "akis.html" },
   { key: "arama", label: "Arama", href: "arama.html" },
   { key: "arkadaslar", label: "Arkadaşlar", href: "arkadaslar.html", dot: "requests", dotText: "yeni istek var" },
-  { key: "profil", label: "Profil", href: "profil.html", dot: "comments", dotText: "yeni yorum var" },
+  { key: "bildirimler", label: "Bildirimler", href: "bildirimler.html", iconOnly: "bell", dot: "any", dotText: "yeni bildirim var" },
+  { key: "profil", label: "Profil", href: "profil.html" },
 ];
 
 export async function renderHeader(current) {
@@ -24,21 +26,28 @@ export async function renderHeader(current) {
 
   // Nokta ve kullanıcı bilgisi birlikte istenir; biri gelmezse menü yine çizilir
   const [dotResult, meResult] = await Promise.allSettled([getNotificationDot(), getMe()]);
-  const dots = dotResult.status === "fulfilled" ? dotResult.value : { requests: false, comments: false };
+  const dot = dotResult.status === "fulfilled" ? dotResult.value : {};
+  // Zil, görülmemiş yorum ve kabulde yanar; bekleyen istek "Arkadaşlar"daki noktayla gösterilir
+  // (bekleyen istek yanıtlanana kadar durduğu için zilde olsaydı nokta hiç sönmezdi).
+  const dots = { requests: Boolean(dot.requests), any: Boolean(dot.comments || dot.accepted) };
   const me = meResult.status === "fulfilled" ? meResult.value : null;
 
   const nav = h("nav", { "aria-label": "Ana menü" },
     h("ul", { class: "app-nav" },
       LINKS.map((link) => {
         const isProfile = link.key === "profil";
+        const className = isProfile ? "app-nav__link app-nav__link--profile"
+          : link.iconOnly ? "app-nav__link app-nav__link--icon" : "app-nav__link";
         return h("li", {},
           h("a", {
-            class: isProfile ? "app-nav__link app-nav__link--profile" : "app-nav__link",
+            class: className,
             href: link.href,
             "aria-current": link.key === current ? "page" : null,
+            title: link.iconOnly ? link.label : null,
           },
             isProfile && me ? renderAvatar(me, { size: "nav" }) : null,
-            h("span", { class: isProfile ? "app-nav__label" : null }, link.label),
+            link.iconOnly ? icon(link.iconOnly, { size: 18 }) : null,
+            h("span", { class: isProfile ? "app-nav__label" : link.iconOnly ? "visually-hidden" : null }, link.label),
             link.dot && dots[link.dot] ? [h("span", { class: "dot", "aria-hidden": "true" }), h("span", { class: "visually-hidden" }, ` (${link.dotText})`)] : null,
           ),
         );

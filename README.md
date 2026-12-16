@@ -53,7 +53,7 @@ Tarayıcıda `http://localhost:5500/?veri=sahte` adresini aç; tarayıcı bu mod
 | Klasör | İçerik |
 | --- | --- |
 | `backend/` | Express sunucusu, veritabanı şeması, demo verisi, testler |
-| `frontend/` | 8 ekranın HTML, CSS ve JavaScript dosyaları |
+| `frontend/` | Ekranların (8 ana ekran, Kaydettiklerin ve Bildirimler) HTML, CSS ve JavaScript dosyaları |
 | `docs/` | Ekip rehberi, API sözleşmesi, wireframe, test senaryoları, rapor |
 
 ## Dal (branch) kuralı
