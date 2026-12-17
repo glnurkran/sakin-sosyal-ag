@@ -119,6 +119,37 @@ test("kabul ettiğim istek bildirim listesinden düşmez, durumu kabul olur", as
   assert.equal((await deniz.get("/api/notifications/dot")).body.data.requests, false);
 });
 
+test("yorumuma yanıt gelince yanıtlanan kişiye 'yanit' bildirimi gider; gönderi sahibine çift bildirim gitmez", async () => {
+  const deniz = await as(DEMO.email);
+  const ayse = await as("ayse@ornek.com");
+  await ayse.post("/api/notifications/seen");
+  ctx.db.prepare("UPDATE users SET last_seen_at = strftime('%Y-%m-%dT%H:%M:%SZ','now','-1 second') WHERE id = 2").run();
+
+  // Ayşe, Deniz'in gönderisine yorum yazar; Deniz yanıtlar
+  const top = (await ayse.post("/api/posts/2/comments", { content: "Bildirim için yorum" })).body.data;
+  const reply = (await deniz.post("/api/posts/2/comments", { content: "Bildirim için yanıt", parent_id: top.id })).body.data;
+
+  const ayseItems = (await ayse.get("/api/notifications")).body.data;
+  const note = ayseItems.find((n) => n.id === `yanit-${reply.id}`);
+  assert.ok(note, "Ayşe yanıt bildirimini görür");
+  assert.equal(note.type, "yanit");
+  assert.equal(note.user.username, "deniz");
+  assert.equal(note.post_id, 2);
+  assert.equal(note.excerpt, "Bildirim için yanıt");
+  assert.equal(note.is_new, true);
+  assert.equal((await ayse.get("/api/notifications/dot")).body.data.comments, true);
+
+  // Deniz kendi yanıtı için bildirim almaz
+  const denizItems = (await deniz.get("/api/notifications")).body.data;
+  assert.ok(!denizItems.some((n) => n.id === `yanit-${reply.id}` || n.id === `yorum-${reply.id}`));
+
+  // Ayşe, Deniz'in yanıtına karşılık verirse Deniz (gönderi sahibi) yalnızca 'yanit' alır, 'yorum' almaz
+  const back = (await ayse.post("/api/posts/2/comments", { content: "Karşılık", parent_id: reply.id })).body.data;
+  const again = (await deniz.get("/api/notifications")).body.data;
+  assert.ok(again.some((n) => n.id === `yanit-${back.id}`));
+  assert.ok(!again.some((n) => n.id === `yorum-${back.id}`));
+});
+
 test("30 günden eski bildirimler listelenmez", async () => {
   const zeynep = await as("zeynep@ornek.com");
   const postId = Number(ctx.db.prepare("INSERT INTO posts (user_id, hobby_id, content, created_at) VALUES (5, 1, 'Eski', '2020-01-01T00:00:00Z')").run().lastInsertRowid);

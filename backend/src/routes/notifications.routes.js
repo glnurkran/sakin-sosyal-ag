@@ -15,14 +15,14 @@ const hasIncomingRequest = stmt(`
   SELECT 1 FROM friendships WHERE receiver_id = ? AND status = 'bekliyor' LIMIT 1
 `);
 
-// Kullanıcının gönderilerine, son "görüldü" zamanından sonra başkasının yazdığı yorum var mı?
-// (Gönderi nesnesindeki has_new_comments ile aynı hesap, gönderi bazında değil toplamda.)
+// Son "görüldü" zamanından sonra, kullanıcının gönderilerine başkasının yazdığı yorum ya da
+// kullanıcının bir yorumuna verilen yanıt var mı? (Gönderilerdeki has_new_comments toplamda.)
 const hasNewComment = stmt(`
   SELECT 1
   FROM comments c
   JOIN posts p ON p.id = c.post_id
-  JOIN users me ON me.id = p.user_id
-  WHERE p.user_id = @me
+  JOIN users me ON me.id = @me
+  WHERE (p.user_id = @me OR c.reply_to_user_id = @me)
     AND c.user_id <> @me
     AND (me.last_seen_at IS NULL OR c.created_at > me.last_seen_at)
   LIMIT 1
@@ -43,7 +43,8 @@ const markSeen = stmt(`UPDATE users SET last_seen_at = ${NOW_SQL} WHERE id = ?`)
 // Bildirimler ayrı bir tabloda tutulmaz; var olan kayıtlardan üretilir:
 //  istek: bana gelen arkadaşlık istekleri (bekleyen ve kabul ettiklerim; kabul edince listeden düşmez)
 //  kabul: gönderdiğim ve kabul edilen istekler (kabul zamanıyla)
-//  yorum: başkalarının benim gönderilerime yazdığı yorumlar
+//  yorum: başkalarının benim gönderilerime yazdığı yorumlar (bana verilen yanıtlar hariç; onlar "yanit")
+//  yanit: başkalarının benim yorumlarıma verdiği yanıtlar (kimin gönderisinde olursa olsun)
 const notificationsStmt = stmt(`
   SELECT * FROM (
     SELECT 'istek' AS type, f.id AS ref_id, f.created_at AS created_at,
@@ -65,6 +66,14 @@ const notificationsStmt = stmt(`
     JOIN posts p ON p.id = c.post_id
     JOIN users u ON u.id = c.user_id
     WHERE p.user_id = @me AND c.user_id <> @me
+      AND (c.reply_to_user_id IS NULL OR c.reply_to_user_id <> @me)
+
+    UNION ALL
+    SELECT 'yanit', c.id, c.created_at,
+           u.id, u.name, u.username, u.photo_url, c.post_id, substr(c.content, 1, @excerpt), NULL
+    FROM comments c
+    JOIN users u ON u.id = c.user_id
+    WHERE c.reply_to_user_id = @me AND c.user_id <> @me
   )
   WHERE created_at >= strftime('%Y-%m-%dT%H:%M:%SZ', 'now', @since)
   ORDER BY created_at DESC, ref_id DESC

@@ -17,7 +17,7 @@ import { fullDate, REACTIONS, relativeTime } from "./format.js";
 import { hobbyIcon, icon } from "./icons.js";
 import { createMenu } from "./menu.js";
 
-const REACTION_ICONS = { onerdim: "thumb-up", ilham_aldim: "bulb", denemek_istiyorum: "bookmark" };
+export const REACTION_ICONS = { onerdim: "thumb-up", ilham_aldim: "bulb", denemek_istiyorum: "bookmark" };
 // Yalnızca http(s) bağlantıları ve tarayıcıda hazırlanan görsel verisi gösterilir (avatar.js ile aynı kural)
 const SAFE_IMAGE = /^(https?:\/\/|data:image\/(jpeg|png|webp);base64,|\/uploads\/[a-f0-9]{32}\.(jpg|png|webp)$)/i;
 

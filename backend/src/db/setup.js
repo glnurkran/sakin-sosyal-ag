@@ -81,6 +81,23 @@ export function migrateDatabase(db) {
       )`);
       applied.push("saved_posts");
     }
+    if (!hasColumn(db, "comments", "parent_id")) {
+      db.exec("ALTER TABLE comments ADD COLUMN parent_id INTEGER REFERENCES comments(id) ON DELETE CASCADE");
+      applied.push("comments.parent_id");
+    }
+    if (!hasColumn(db, "comments", "reply_to_user_id")) {
+      db.exec("ALTER TABLE comments ADD COLUMN reply_to_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL");
+      applied.push("comments.reply_to_user_id");
+    }
+    if (!hasTable(db, "comment_likes")) {
+      db.exec(`CREATE TABLE comment_likes (
+        user_id    INTEGER NOT NULL REFERENCES users(id)    ON DELETE CASCADE,
+        comment_id INTEGER NOT NULL REFERENCES comments(id) ON DELETE CASCADE,
+        created_at TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+        PRIMARY KEY (user_id, comment_id)
+      )`);
+      applied.push("comment_likes");
+    }
   })();
   return applied;
 }

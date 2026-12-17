@@ -256,7 +256,16 @@ CREATE TABLE comments (
   user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   content    TEXT    NOT NULL CHECK (length(content) BETWEEN 1 AND 300),
   created_at TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
-  updated_at TEXT
+  updated_at TEXT,
+  parent_id        INTEGER REFERENCES comments(id) ON DELETE CASCADE, -- yanıtsa en üstteki yorum
+  reply_to_user_id INTEGER REFERENCES users(id)    ON DELETE SET NULL -- yanıtlanan kişi
+);
+
+CREATE TABLE comment_likes (
+  user_id    INTEGER NOT NULL REFERENCES users(id)    ON DELETE CASCADE,
+  comment_id INTEGER NOT NULL REFERENCES comments(id) ON DELETE CASCADE,
+  created_at TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+  PRIMARY KEY (user_id, comment_id)
 );
 
 CREATE TABLE saved_posts (

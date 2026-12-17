@@ -1060,14 +1060,36 @@
   overflow-wrap: anywhere;
 }
 
+.comment__main {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Yorumun altındaki satır: Beğen · Yanıtla · (kendi yorumunsa) Düzenle · Sil */
+.comment__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  margin-top: var(--space-1);
+  margin-left: calc(-1 * var(--space-2));
+}
+
+.comment__footer[hidden] {
+  display: none;
+}
+
 .comment__action {
-  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   padding: var(--space-1) var(--space-2);
   border: 0;
   border-radius: var(--radius-sm);
   background: none;
   color: var(--color-text-muted);
   font-size: var(--text-xs);
+  cursor: pointer;
 }
 
 .comment__action:hover {
@@ -1075,14 +1097,82 @@
   color: var(--color-text);
 }
 
-.comment__actions {
-  display: flex;
-  align-self: flex-start;
-  gap: 2px;
+.comment__like.is-liked {
+  color: var(--color-accent-strong);
+  font-weight: var(--weight-medium);
 }
 
-.comment__actions[hidden] {
+.comment__like.is-liked svg path {
+  fill: currentColor;
+}
+
+.comment__like-count {
+  font-weight: var(--weight-semibold);
+}
+
+.comment__reply-to {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+/* Yorum dizisi: yanıtlar biraz içeride, ince bir çizginin yanında */
+.comment-thread {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.comment-replies {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0 0 0 calc(32px + var(--space-3));
+  padding: 0 0 0 var(--space-3);
+  border-left: 2px solid var(--color-border-soft);
+  list-style: none;
+}
+
+.comment-replies:empty {
   display: none;
+}
+
+.comment-replies .avatar {
+  --avatar-size: 26px;
+}
+
+.comment-reply-slot {
+  margin-left: calc(32px + var(--space-3));
+}
+
+.comment-reply-slot:empty {
+  display: none;
+}
+
+.comment-reply-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.comment-reply-form__to {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.comment-reply-form__to strong {
+  color: var(--color-text);
+}
+
+/* Bildirimden gelinen yorum birkaç saniye hafifçe vurgulanır */
+.comment.is-highlighted {
+  margin: calc(-1 * var(--space-2));
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-accent-soft);
 }
 
 /* Yorum yerinde düzenlenirken */
@@ -1108,6 +1198,21 @@
 .comment-form__input {
   min-height: 64px;
   resize: vertical;
+}
+
+/* Kimler tepki verdi: tepki türü belirgin bir etiketle */
+.reaction-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-width) solid var(--color-accent-soft-border);
+  border-radius: var(--radius-full);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
 }
 
 /* Bildirim listesi: sayı yok; yeni olanlar hafif adaçayı zeminle ve küçük noktayla */
