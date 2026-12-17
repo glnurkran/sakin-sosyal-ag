@@ -58,7 +58,12 @@ function renderNotification(item) {
   let href;
   let action;
 
-  if (item.type === "istek") {
+  if (item.type === "istek" && item.request_status === "kabul") {
+    // Kabul edilen istek listeden düşmez; artık arkadaş olunduğu söylenir
+    text = [name, " sana arkadaşlık isteği gönderdi. Artık arkadaşsınız."];
+    href = profileHref;
+    action = "Profili gör";
+  } else if (item.type === "istek") {
     text = [name, " sana arkadaşlık isteği gönderdi."];
     href = "arkadaslar.html";
     action = "İsteklere git";

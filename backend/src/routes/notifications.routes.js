@@ -41,25 +41,26 @@ const hasNewAccept = stmt(`
 const markSeen = stmt(`UPDATE users SET last_seen_at = ${NOW_SQL} WHERE id = ?`);
 
 // Bildirimler ayrı bir tabloda tutulmaz; var olan kayıtlardan üretilir:
-//  istek: bana gelen ve bekleyen arkadaşlık istekleri
+//  istek: bana gelen arkadaşlık istekleri (bekleyen ve kabul ettiklerim; kabul edince listeden düşmez)
 //  kabul: gönderdiğim ve kabul edilen istekler (kabul zamanıyla)
 //  yorum: başkalarının benim gönderilerime yazdığı yorumlar
 const notificationsStmt = stmt(`
   SELECT * FROM (
     SELECT 'istek' AS type, f.id AS ref_id, f.created_at AS created_at,
-           u.id AS user_id, u.name, u.username, u.photo_url, NULL AS post_id, NULL AS excerpt
+           u.id AS user_id, u.name, u.username, u.photo_url, NULL AS post_id, NULL AS excerpt,
+           f.status AS request_status
     FROM friendships f JOIN users u ON u.id = f.sender_id
-    WHERE f.receiver_id = @me AND f.status = 'bekliyor'
+    WHERE f.receiver_id = @me AND f.status IN ('bekliyor', 'kabul')
 
     UNION ALL
     SELECT 'kabul', f.id, f.updated_at,
-           u.id, u.name, u.username, u.photo_url, NULL, NULL
+           u.id, u.name, u.username, u.photo_url, NULL, NULL, NULL
     FROM friendships f JOIN users u ON u.id = f.receiver_id
     WHERE f.sender_id = @me AND f.status = 'kabul' AND f.updated_at IS NOT NULL
 
     UNION ALL
     SELECT 'yorum', c.id, c.created_at,
-           u.id, u.name, u.username, u.photo_url, p.id, substr(c.content, 1, @excerpt)
+           u.id, u.name, u.username, u.photo_url, p.id, substr(c.content, 1, @excerpt), NULL
     FROM comments c
     JOIN posts p ON p.id = c.post_id
     JOIN users u ON u.id = c.user_id
@@ -101,6 +102,7 @@ router.get("/", (req, res) => {
       is_new: lastSeen === null || row.created_at > lastSeen,
       post_id: row.post_id ?? null,
       excerpt: row.excerpt ?? null,
+      request_status: row.request_status ?? null,
     })),
   });
 });
