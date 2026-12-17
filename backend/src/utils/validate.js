@@ -56,9 +56,9 @@ const COMMON_PASSWORDS = new Set([
 
 /**
  * Şifre kuralları: 8–64 karakter (en fazla 72 bayt), en az bir küçük harf, bir büyük harf ve bir rakam;
- * kullanıcı adını ya da e-postanın @ öncesini içermez; yaygın şifrelerden biri değildir.
+ * yaygın şifrelerden biri değildir.
  */
-export function checkPassword(password, { username = "", email = "" } = {}) {
+export function checkPassword(password) {
   if (typeof password !== "string" || !password) return "Şifreni yazmalısın.";
   if (password.length < MIN_PASSWORD_LENGTH) return `Şifren en az ${MIN_PASSWORD_LENGTH} karakter olmalı.`;
   if (password.length > MAX_PASSWORD_LENGTH || Buffer.byteLength(password) > 72) {
@@ -67,11 +67,6 @@ export function checkPassword(password, { username = "", email = "" } = {}) {
   if (!/\p{Ll}/u.test(password)) return "Şifrende en az bir küçük harf olmalı.";
   if (!/\p{Lu}/u.test(password)) return "Şifrende en az bir büyük harf olmalı.";
   if (!/\p{Nd}/u.test(password)) return "Şifrende en az bir rakam olmalı.";
-  const lower = password.toLocaleLowerCase("tr-TR");
-  const personal = [username, String(email).split("@")[0]]
-    .map((part) => String(part ?? "").toLocaleLowerCase("tr-TR"))
-    .filter((part) => part.length >= 3);
-  if (personal.some((part) => lower.includes(part))) return "Şifren kullanıcı adını ya da e-postanı içermemeli.";
   if (COMMON_PASSWORDS.has(password.toLowerCase())) return "Bu şifre çok yaygın, kolay tahmin edilir. Başka bir şifre seçebilirsin.";
   return null;
 }

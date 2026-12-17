@@ -160,7 +160,7 @@ async function renderRegister(focus) {
     type: "password",
     autocomplete: "new-password",
     after: checklist.element,
-    validate: (value) => checkPassword(value, { username: username.input.value, email: email.input.value.trim() }),
+    validate: checkPassword,
   });
   addPasswordToggle(password);
   const passwordAgain = createField({
@@ -198,10 +198,6 @@ async function renderRegister(focus) {
     const upper = invite.input.value.toLocaleUpperCase("en-US");
     if (upper !== invite.input.value) invite.input.value = upper;
   }, { capture: true });
-  // Kullanıcı adı ya da e-posta değişince şifrenin "bunları içermemeli" kuralı yeniden denenir
-  for (const f of [username, email]) {
-    f.input.addEventListener("input", () => { if (password.input.getAttribute("aria-invalid")) password.validate(); });
-  }
 
   const form = h("form", { class: "stack", novalidate: true },
     name.field,
