@@ -1,4 +1,6 @@
 import bcrypt from "bcryptjs";
+import { timingSafeEqual } from "node:crypto";
+import { INVITE_CODE } from "../config.js";
 import { db, stmt } from "../db/connection.js";
 import { AppError, validationError } from "../middleware/errors.js";
 import {
@@ -22,6 +24,13 @@ const DUMMY_HASH = bcrypt.hashSync("sakin-olmayan-hesap", BCRYPT_ROUNDS);
 
 export const getUserById = (id) => findById.get(id);
 
+/** Davet kodu karşılaştırması (büyük/küçük harf ve baştaki/sondaki boşluk önemsiz, sabit süreli). */
+function inviteMatches(value) {
+  const given = Buffer.from(String(value ?? "").trim().toUpperCase());
+  const expected = Buffer.from(INVITE_CODE.toUpperCase());
+  return given.length === expected.length && timingSafeEqual(given, expected);
+}
+
 /** POST /api/auth/register gövdesini doğrular, kullanıcıyı ve hobilerini kaydeder. */
 export async function registerUser(body) {
   const name = String(body.name ?? "").trim();
@@ -39,6 +48,9 @@ export async function registerUser(body) {
   if (passwordError) fields.password = passwordError;
   const hobbyError = checkHobbyIds(body.hobby_ids);
   if (hobbyError) fields.hobby_ids = hobbyError;
+  if (INVITE_CODE && !inviteMatches(body.invite_code)) {
+    fields.invite_code = "Davet kodu hatalı. Kodu seni davet eden kişiden alabilirsin.";
+  }
   if (Object.keys(fields).length) throw validationError(fields);
 
   if (findByEmail.get(email)) throw emailTaken();

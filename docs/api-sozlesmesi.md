@@ -29,6 +29,7 @@
 | 422 | `SELF_REQUEST` | kendine arkadaşlık isteği |
 | 422 | `INAPPROPRIATE_CONTENT` | kötü kelime filtresine takılan metin |
 | 429 | `DAILY_LIMIT` | günlük 2 gönderi hakkı dolu |
+| 429 | `TOO_MANY_REQUESTS` | aynı IP'den çok fazla hatalı giriş (15 dakikada 10) ya da kayıt denemesi (saatte 10); `Retry-After` başlığı kaç saniye beklemesi gerektiğini söyler |
 | 500 | `SERVER_ERROR` | beklenmeyen hata (ayrıntı kullanıcıya gösterilmez) |
 
 ## Ortak nesneler
@@ -96,8 +97,9 @@ ReactionEntry { "user": UserSummary, "type": "ilham_aldim", "created_at": "2026-
 
 | Yöntem ve adres | Gövde / sorgu | Başarılı yanıt | Hatalar |
 | --- | --- | --- | --- |
-| `POST /api/auth/register` | `name, username, email, password, hobby_ids` (1–3 id) | `201` Me, oturum açılır | VALIDATION, EMAIL_TAKEN, USERNAME_TAKEN |
-| `POST /api/auth/login` | `email, password` | `200` Me | VALIDATION, INVALID_CREDENTIALS |
+| `POST /api/auth/register` | `name, username, email, password, hobby_ids` (1–3 id), sunucuda davet kodu tanımlıysa `invite_code` | `201` Me, oturum açılır | VALIDATION, EMAIL_TAKEN, USERNAME_TAKEN, TOO_MANY_REQUESTS |
+| `POST /api/auth/login` | `email, password` | `200` Me | VALIDATION, INVALID_CREDENTIALS, TOO_MANY_REQUESTS |
+| `GET /api/auth/options` | — (oturum gerekmez) | `200` `{ "invite_required": false, "demo": true }`: kayıtta davet kodu gerekiyor mu, giriş ekranında demo hesap notu gösterilsin mi | — |
 | `POST /api/auth/logout` | — | `204` | — |
 | `GET /api/auth/me` | — | `200` Me | UNAUTHORIZED |
 | `GET /api/hobbies` | — | `200` [Hobby] (oturum gerekmez) | — |

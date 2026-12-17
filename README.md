@@ -38,6 +38,27 @@ Tarayıcıda `http://localhost:3000` adresini aç. Ön yüz ve API aynı sunucud
 - Testler: `npm test`.
 - Kod değiştikten sonra sayfa eski görünürse `Ctrl + F5` ile önbelleği atlayarak yenile.
 
+### Canlı test ortamı (arkadaşlarla gerçek kullanım)
+
+Geliştirme ortamından tamamen ayrıdır: ayrı port (3100), ayrı veritabanı (`backend/data/canli.db`), demo verisi yok, kayıt davet koduyla. Sahte sunucu dosyaları ve stil rehberi dağıtılmaz; güvenlik başlıkları, giriş deneme sınırı ve HTTPS'te güvenli çerez açıktır.
+
+```
+cd backend
+npm run canli:kur
+npm run canli
+```
+
+`canli:kur` bir kez çalıştırılır: `backend/.env.canli` dosyasını (rastgele oturum anahtarı ve davet kodu) oluşturur ve davet kodunu yazar. Bu dosya depoya girmez.
+
+İnternete açmak için ikinci bir terminalde (bilgisayarda `cloudflared` kurulu olmalı):
+
+```
+cd backend
+npm run canli:tunel
+```
+
+Çıkan `https://….trycloudflare.com` adresini ve davet kodunu arkadaşlarına gönder. Adres yalnızca bilgisayar ve iki komut açıkken çalışır; tünel her yeniden açıldığında adres değişir.
+
 ### Ön yüzü arka yüz olmadan açmak
 
 Ön yüz, tarayıcı içindeki sahte sunucuyla (`frontend/js/mock-server.js`) arka yüz olmadan da tam çalışır. Depo klasöründe:

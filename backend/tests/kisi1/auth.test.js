@@ -137,3 +137,16 @@ test("kayıt: hobi kuralları (1–3, tekrar yok, var olan hobi)", async () => {
     assert.equal(res.body.error.fields.hobby_ids, message);
   }
 });
+
+test("geliştirme ortamı: davet kodu gerekmez, demo verisi açık", async () => {
+  const res = await ctx.client().get("/api/auth/options");
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body.data, { invite_required: false, demo: true });
+});
+
+test("güvenlik başlıkları her yanıtta var; geliştirmede geliştirme dosyaları açık", async () => {
+  const res = await ctx.client().get("/");
+  assert.equal(res.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(res.headers.get("x-frame-options"), "DENY");
+  assert.equal((await ctx.client().get("/js/mock-server.js")).status, 200);
+});

@@ -7,10 +7,11 @@ import { join } from "node:path";
  * Her test dosyası kendi geçici veritabanıyla çalışır; gerçek data/sakin.db'ye dokunulmaz.
  * Uygulama modülleri DB_PATH ayarlandıktan sonra yüklenir.
  */
-export async function startTestServer() {
+export async function startTestServer({ env = {} } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "sakin-test-"));
   process.env.DB_PATH = join(dir, "test.db");
   process.env.SESSION_SECRET = "test-anahtari";
+  Object.assign(process.env, env); // ör. canlı mod: SEED_DEMO, PUBLIC_MODE, INVITE_CODE
 
   const { db } = await import("../src/db/connection.js");
   const { resetDatabase } = await import("../src/db/setup.js");
@@ -29,15 +30,15 @@ export async function startTestServer() {
     rmSync(dir, { recursive: true, force: true });
   }
 
-  return { baseUrl, db, close, client: () => createClient(baseUrl) };
+  return { baseUrl, db, close, client: (headers) => createClient(baseUrl, headers) };
 }
 
-/** Çerezi hatırlayan basit istemci: her çağrı ayrı bir "tarayıcı" gibidir. */
-export function createClient(baseUrl) {
+/** Çerezi hatırlayan basit istemci: her çağrı ayrı bir "tarayıcı" gibidir. extraHeaders her isteğe eklenir. */
+export function createClient(baseUrl, extraHeaders = {}) {
   let cookie = "";
 
   async function request(method, path, body) {
-    const headers = {};
+    const headers = { ...extraHeaders };
     if (cookie) headers.cookie = cookie;
     let payload;
     if (body !== undefined) {

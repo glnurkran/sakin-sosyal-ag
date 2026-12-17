@@ -3,7 +3,8 @@ import session from "express-session";
 import { fileURLToPath } from "node:url";
 import { SqliteSessionStore } from "./db/session-store.js";
 import { apiNotFound, errorHandler } from "./middleware/errors.js";
-import { SESSION_COOKIE, SESSION_MAX_AGE_MS } from "./config.js";
+import { hideDevFiles, securityHeaders } from "./middleware/security.js";
+import { PUBLIC_MODE, SESSION_COOKIE, SESSION_MAX_AGE_MS } from "./config.js";
 
 import authRoutes from "./routes/auth.routes.js";
 import usersRoutes from "./routes/users.routes.js";
@@ -23,6 +24,12 @@ export const app = express();
 
 app.disable("x-powered-by");
 
+// Herkese açık modda uygulama bir tünel/ters vekil (HTTPS) arkasında çalışır:
+// gerçek istemci IP'si ve https bilgisi X-Forwarded-* başlıklarından okunur.
+if (PUBLIC_MODE) app.set("trust proxy", 1);
+
+app.use(securityHeaders);
+
 // Profil fotoğrafı data URL olarak geldiği için varsayılan 100 KB yetmez (api-sozlesmesi.md, photo_url).
 app.use("/api", express.json({ limit: "1mb" }));
 
@@ -33,7 +40,8 @@ app.use(session({
   resave: false,
   saveUninitialized: false,
   rolling: true,
-  cookie: { httpOnly: true, sameSite: "lax", maxAge: SESSION_MAX_AGE_MS },
+  // "auto": HTTPS üzerinden gelen istekte çerez Secure olur (tünel), yerel http'de olmaz
+  cookie: { httpOnly: true, sameSite: "lax", maxAge: SESSION_MAX_AGE_MS, secure: PUBLIC_MODE ? "auto" : false },
 }));
 
 // API yanıtları önbelleğe alınmaz; her istek güncel veriyi görür.
@@ -56,6 +64,7 @@ app.use("/api", commentsRoutes);
 app.use("/api", apiNotFound);
 
 // Ön yüz aynı adresten dağıtılır; CORS gerekmez.
+app.use(hideDevFiles);
 app.use(express.static(FRONTEND_DIR));
 
 app.use(errorHandler);
