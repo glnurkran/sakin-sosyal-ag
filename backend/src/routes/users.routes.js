@@ -61,14 +61,16 @@ router.patch("/me", (req, res) => {
   const fields = {};
   const changes = {};
 
+  // Değişmeyen ad ve kullanıcı adı yeniden denetlenmez (eski kurallarla alınmış olabilir)
   if (body.name !== undefined) {
-    const error = checkName(body.name);
+    const name = String(body.name ?? "").trim();
+    const error = name === me.name ? null : checkName(name);
     if (error) fields.name = error;
-    else changes.name = String(body.name).trim();
+    else changes.name = name;
   }
   if (body.username !== undefined) {
     const username = normalizeUsername(body.username);
-    const error = checkUsername(username);
+    const error = username === me.username ? null : checkUsername(username);
     if (error) fields.username = error;
     else changes.username = username;
   }

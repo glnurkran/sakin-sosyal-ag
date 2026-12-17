@@ -1721,3 +1721,56 @@
     margin: 0 calc(-1 * var(--space-4));
   }
 }
+
+/* Şifre kutusu: göster/gizle düğmesi ve kural listesi ------------------------ */
+
+.input-wrap {
+  position: relative;
+}
+
+.input-wrap .input {
+  padding-right: calc(var(--space-3) + 2.25rem);
+}
+
+.input-action {
+  position: absolute;
+  top: 50%;
+  right: var(--space-2);
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.input-action:hover {
+  color: var(--color-text);
+}
+
+.pw-rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.pw-rules__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.pw-rules__item.is-ok {
+  color: var(--color-accent-strong);
+}

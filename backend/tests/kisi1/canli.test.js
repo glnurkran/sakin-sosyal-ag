@@ -19,7 +19,7 @@ const newUser = (over = {}) => ({
   name: "Gerçek Kişi",
   username: `gercek${ipCounter}`,
   email: `gercek${ipCounter}@ornek.com`,
-  password: "gizli1234",
+  password: "Gizli1234",
   hobby_ids: [1],
   ...over,
 });
@@ -86,21 +86,21 @@ test("10 hatalı girişten sonra aynı IP'den giriş 429 TOO_MANY_REQUESTS; baş
     const res = await attacker.post("/api/auth/login", { email: "https@ornek.com", password: "yanlis-sifre" });
     assert.equal(res.status, 401);
   }
-  const blocked = await attacker.post("/api/auth/login", { email: "https@ornek.com", password: "gizli1234" });
+  const blocked = await attacker.post("/api/auth/login", { email: "https@ornek.com", password: "Gizli1234" });
   assert.equal(blocked.status, 429);
   assert.equal(blocked.body.error.code, "TOO_MANY_REQUESTS");
   assert.ok(Number(blocked.headers.get("retry-after")) > 0);
 
   const friend = fromNewIp();
-  assert.equal((await friend.post("/api/auth/login", { email: "https@ornek.com", password: "gizli1234" })).status, 200);
+  assert.equal((await friend.post("/api/auth/login", { email: "https@ornek.com", password: "Gizli1234" })).status, 200);
 });
 
 test("başarılı giriş hatalı deneme sayacını sıfırlar", async () => {
   const c = fromNewIp();
   for (let i = 0; i < 9; i += 1) await c.post("/api/auth/login", { email: "https@ornek.com", password: "yanlis-sifre" });
-  assert.equal((await c.post("/api/auth/login", { email: "https@ornek.com", password: "gizli1234" })).status, 200);
+  assert.equal((await c.post("/api/auth/login", { email: "https@ornek.com", password: "Gizli1234" })).status, 200);
   for (let i = 0; i < 9; i += 1) await c.post("/api/auth/login", { email: "https@ornek.com", password: "yanlis-sifre" });
-  assert.equal((await c.post("/api/auth/login", { email: "https@ornek.com", password: "gizli1234" })).status, 200);
+  assert.equal((await c.post("/api/auth/login", { email: "https@ornek.com", password: "Gizli1234" })).status, 200);
 });
 
 test("bir IP'den saatte en fazla 10 kayıt denemesi", async () => {

@@ -8,6 +8,7 @@ import { getHobbies, getMe, updateMe } from "../api.js";
 import { renderAvatar } from "../ortak/avatar.js";
 import { h, replaceChildren } from "../ortak/dom.js";
 import { createField, createHobbyPicker, showFieldErrors } from "../ortak/form.js";
+import { checkName, checkUsername } from "../ortak/validators.js";
 import { renderHeader } from "../ortak/header.js";
 import { ACCEPTED_TYPES, PhotoError, prepareProfilePhoto } from "../ortak/photo.js";
 
@@ -33,19 +34,26 @@ async function init() {
 }
 
 function renderForm(me, hobbies) {
-  const name = createField({ name: "name", label: "Adın", value: me.name, autocomplete: "name", maxlength: 50 });
+  // Değişmeyen ad ve kullanıcı adı denetlenmez (sunucu da denetlemez; eski kurallarla alınmış olabilir)
+  const name = createField({
+    name: "name", label: "Adın", value: me.name, autocomplete: "name", maxlength: 50,
+    validate: (value) => (value.trim() === me.name ? null : checkName(value)),
+  });
   const username = createField({
     name: "username",
     label: "Kullanıcı adı",
     value: me.username,
     autocomplete: "username",
     maxlength: 20,
-    hint: "3–20 karakter; küçük harf, rakam ve _ kullanabilirsin. Değişirse profil bağlantın da değişir.",
+    autocapitalize: "none",
+    spellcheck: "false",
+    hint: "3–20 karakter; harfle başlar. Küçük harf (Türkçe karakter olmadan), rakam ve _ kullanabilirsin. Değişirse profil bağlantın da değişir.",
+    validate: (value) => (value === me.username ? null : checkUsername(value)),
   });
   username.input.addEventListener("input", () => {
     const cleaned = username.input.value.toLocaleLowerCase("tr-TR").replace(/\s+/g, "");
     if (cleaned !== username.input.value) username.input.value = cleaned;
-  });
+  }, { capture: true });
 
   // Hakkında: çok satırlı alan + 160 karakter sayacı
   const bioInput = h("textarea", { class: "input bio-input", id: "bio", name: "bio", rows: "3", "aria-describedby": "bio-counter bio-error", placeholder: "Kendinden kısaca bahset (isteğe bağlı)" });
@@ -140,9 +148,7 @@ function renderForm(me, hobbies) {
     event.preventDefault();
     replaceChildren(formError);
 
-    let ok = true;
-    if (!name.input.value.trim()) { name.setError("Adını yazmalısın."); ok = false; }
-    if (!/^[a-z0-9_]{3,20}$/.test(username.input.value)) { username.setError("Bu kullanıcı adı yukarıdaki kurala uymuyor."); ok = false; }
+    let ok = [name.validate(), username.validate()].every(Boolean);
     if (bioInput.value.length > MAX_BIO) ok = false;
     if (!picker.validate()) ok = false;
     if (!ok) {

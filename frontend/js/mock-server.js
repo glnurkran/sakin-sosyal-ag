@@ -10,6 +10,7 @@
 */
 
 import { createSeedData } from "./mock-data.js";
+import { checkEmail, checkName, checkPassword, checkUsername } from "./ortak/validators.js";
 
 const STORAGE_KEY = "sakin-mock-v1";
 const SESSION_KEY = "sakin-mock-session";
@@ -286,15 +287,6 @@ function checkHobbyIds(hobbyIds) {
   return null;
 }
 
-function checkUsername(username) {
-  return /^[a-z0-9_]{3,20}$/.test(username) ? null : "Kullanıcı adı 3–20 karakter olmalı; küçük harf, rakam ve _ kullanabilirsin.";
-}
-
-function checkName(name) {
-  const n = String(name ?? "").trim();
-  return n.length >= 1 && n.length <= 50 ? null : "Adın 1–50 karakter olmalı.";
-}
-
 function quotaFor(meId) {
   const today = turkeyDay(nowIso());
   const used = db.posts.filter((p) => p.user_id === meId && turkeyDay(p.created_at) === today).length;
@@ -317,8 +309,10 @@ route("POST", "/api/auth/register", async ({ body }) => {
   if (nameError) fields.name = nameError;
   const usernameError = checkUsername(username);
   if (usernameError) fields.username = usernameError;
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fields.email = "Geçerli bir e-posta adresi yazmalısın.";
-  if (String(body.password ?? "").length < 8) fields.password = "Şifren en az 8 karakter olmalı.";
+  const emailError = checkEmail(email);
+  if (emailError) fields.email = emailError;
+  const passwordError = checkPassword(body.password, { username, email });
+  if (passwordError) fields.password = passwordError;
   const hobbyError = checkHobbyIds(body.hobby_ids);
   if (hobbyError) fields.hobby_ids = hobbyError;
   if (Object.keys(fields).length) throw validation(fields);
@@ -388,14 +382,15 @@ route("GET", "/api/users/suggestions", ({ me }) => {
 
 route("PATCH", "/api/users/me", ({ me, body }) => {
   const fields = {};
-  if (body.name !== undefined) {
+  // Değişmeyen ad ve kullanıcı adı yeniden denetlenmez (sunucudaki gibi)
+  if (body.name !== undefined && String(body.name).trim() !== me.name) {
     const e = checkName(body.name);
     if (e) fields.name = e;
   }
   let username;
   if (body.username !== undefined) {
     username = lower(body.username).trim();
-    const e = checkUsername(username);
+    const e = username === me.username ? null : checkUsername(username);
     if (e) fields.username = e;
   }
   if (body.bio !== undefined && String(body.bio).length > CONFIG.MAX_BIO_LENGTH) fields.bio = "Hakkında yazısı en fazla 160 karakter olabilir.";
