@@ -1,16 +1,20 @@
 /*
   Giriş / Kayıt ekranı (index.html)
   index.html        → Giriş yap
-  index.html?kayit  → Kayıt ol (ad, kullanıcı adı, e-posta, şifre, 1–3 hobi)
+  index.html?kayit  → Kayıt ol (ad, kullanıcı adı, e-posta, şifre, 1–3 hobi; gerekiyorsa davet kodu)
   Zaten giriş yapılmışsa doğrudan akışa gider.
+  Demo hesap notu yalnızca sunucuda demo verisi varken, davet kodu alanı yalnızca gerektiğinde gösterilir.
 */
 
-import { getHobbies, getMe, login, register, USE_MOCK } from "../api.js";
+import { getAuthOptions, getHobbies, getMe, login, register, USE_MOCK } from "../api.js";
 import { h, replaceChildren } from "../ortak/dom.js";
 import { createField, createHobbyPicker, showFieldErrors } from "../ortak/form.js";
 import { renderThemeToggle } from "../ortak/theme.js";
 
 const panel = document.getElementById("auth-panel");
+// Sunucudan gelir; alınamazsa davet alanı ve demo notu gösterilmez
+let options = { invite_required: false, demo: false };
+
 const tabs = {
   giris: document.getElementById("tab-giris"),
   kayit: document.getElementById("tab-kayit"),
@@ -25,6 +29,12 @@ async function init() {
     return;
   } catch {
     /* giriş yapılmamış: formu göster */
+  }
+
+  try {
+    options = await getAuthOptions();
+  } catch {
+    /* seçenekler alınamazsa varsayılanlarla devam */
   }
 
   document.body.prepend(renderThemeToggle({ className: "theme-toggle--corner" }));
@@ -70,11 +80,13 @@ function renderLogin(focus) {
     password.field,
     formError,
     submit,
-    // Demo hesapları hem sahte veride hem de gerçek sunucunun demo verisinde (npm run db:reset) vardır.
-    h("p", { class: "notice notice--info auth-demo" },
-      "Demo hesabı: ", h("strong", {}, "deniz@ornek.com"), " · şifre ", h("strong", {}, "sakin1234"),
-      ". Diğer demo hesapları: ayse, mert, can, zeynep, elif (@ornek.com, aynı şifre).",
-      USE_MOCK ? " Şu an sahte veriyle çalışıyorsun." : ""),
+    // Demo hesapları yalnızca demo verisi kurulu sunucuda (geliştirme) ve sahte veride vardır
+    options.demo
+      ? h("p", { class: "notice notice--info auth-demo" },
+          "Demo hesabı: ", h("strong", {}, "deniz@ornek.com"), " · şifre ", h("strong", {}, "sakin1234"),
+          ". Diğer demo hesapları: ayse, mert, can, zeynep, elif (@ornek.com, aynı şifre).",
+          USE_MOCK ? " Şu an sahte veriyle çalışıyorsun." : "")
+      : null,
   );
 
   form.addEventListener("submit", async (event) => {
@@ -125,6 +137,9 @@ async function renderRegister(focus) {
   const email = createField({ name: "email", label: "E-posta", type: "email", autocomplete: "email", placeholder: "ornek@posta.com" });
   const password = createField({ name: "password", label: "Şifre", type: "password", autocomplete: "new-password", hint: "En az 8 karakter." });
   const picker = createHobbyPicker(hobbies, { legend: "Hangi hobilerle ilgileniyorsun?" });
+  const invite = options.invite_required
+    ? createField({ name: "invite_code", label: "Davet kodu", autocomplete: "off", hint: "Seni davet eden kişiden aldığın kod." })
+    : null;
   const formError = h("div", { role: "alert" });
   const submit = h("button", { class: "btn btn--primary btn--block", type: "submit" }, "Kayıt ol");
 
@@ -139,6 +154,7 @@ async function renderRegister(focus) {
     username.field,
     email.field,
     password.field,
+    invite?.field,
     picker.element,
     h("p", { class: "field__hint" }, "Akışında Arkadaşlarım sekmesinin yanında seçtiğin hobilerin sekmeleri olur. Hobilerini sonradan profilinden değiştirebilirsin."),
     formError,
@@ -155,6 +171,7 @@ async function renderRegister(focus) {
     if (!/^[a-z0-9_]{3,20}$/.test(username.input.value)) { username.setError("Bu kullanıcı adı yukarıdaki kurala uymuyor."); ok = false; }
     if (!email.input.value.includes("@")) { email.setError("Geçerli bir e-posta adresi yazmalısın."); ok = false; }
     if (password.input.value.length < 8) { password.setError("Şifren en az 8 karakter olmalı."); ok = false; }
+    if (invite && !invite.input.value.trim()) { invite.setError("Davet kodunu yazmalısın."); ok = false; }
     if (!picker.validate()) ok = false;
     if (!ok) {
       form.querySelector('[aria-invalid="true"]')?.focus();
@@ -169,11 +186,13 @@ async function renderRegister(focus) {
         email: email.input.value.trim(),
         password: password.input.value,
         hobby_ids: picker.getSelected(),
+        ...(invite ? { invite_code: invite.input.value.trim() } : {}),
       });
       location.href = "akis.html";
     } catch (err) {
       setBusy(submit, false, "Kayıt ol");
       const setters = { name: name.setError, username: username.setError, email: email.setError, password: password.setError, hobby_ids: picker.setError };
+      if (invite) setters.invite_code = invite.setError;
       if (err.code === "VALIDATION" && showFieldErrors(err.fields, setters)) return;
       if (err.code === "EMAIL_TAKEN") { email.setError(err.message); email.input.focus(); return; }
       if (err.code === "USERNAME_TAKEN") { username.setError(err.message); username.input.focus(); return; }

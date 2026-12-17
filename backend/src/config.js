@@ -20,3 +20,15 @@ export const MAX_POST_IMAGE_CHARS = 700000; // gönderi fotoğrafı: en uzun ken
 // Oturum çerezi
 export const SESSION_COOKIE = 'sakin.sid';
 export const SESSION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 gün
+
+// Ortam ayarları (.env). Geliştirmede varsayılanlar: demo verisi açık, herkese açık mod kapalı.
+// Canlı test ortamı (.env.canli, npm run canli:kur ile oluşur): SEED_DEMO=false, PUBLIC_MODE=true, INVITE_CODE=...
+export const SEED_DEMO = process.env.SEED_DEMO !== 'false';     // demo kişileri ve gönderileri kurulsun mu
+export const PUBLIC_MODE = process.env.PUBLIC_MODE === 'true';  // internete açık: güvenli çerez, geliştirme dosyaları kapalı
+export const INVITE_CODE = (process.env.INVITE_CODE ?? '').trim(); // boş değilse kayıt için gerekir
+
+// Deneme sınırları (IP başına)
+export const LOGIN_FAIL_LIMIT = 10;              // 15 dakikada en fazla 10 hatalı giriş
+export const LOGIN_FAIL_WINDOW_MS = 15 * 60 * 1000;
+export const REGISTER_LIMIT = 10;                // saatte en fazla 10 kayıt denemesi
+export const REGISTER_WINDOW_MS = 60 * 60 * 1000;

@@ -8,4 +8,5 @@ db.close();
 
 console.log(`Veritabanı hazır: ${DB_FILE}`);
 console.log(`Demo verisi: ${seeded.join(", ")}`);
-console.log("Demo hesabı: deniz@ornek.com / sakin1234");
+if (seeded.includes("02-kullanicilar.js")) console.log("Demo hesabı: deniz@ornek.com / sakin1234");
+else console.log("Demo verisi kurulmadı (SEED_DEMO=false): veritabanı boş.");

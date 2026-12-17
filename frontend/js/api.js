@@ -83,6 +83,7 @@ export const register = (data) => post("/api/auth/register", data);
 export const login = (email, password) => post("/api/auth/login", { email, password });
 export const logout = () => post("/api/auth/logout");
 export const getMe = () => get("/api/auth/me");
+export const getAuthOptions = () => get("/api/auth/options"); // { invite_required, demo }
 
 export const getHobbies = () => get("/api/hobbies");
 

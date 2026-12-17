@@ -360,6 +360,9 @@ route("POST", "/api/auth/logout", () => {
 
 route("GET", "/api/auth/me", ({ me }) => ({ status: 200, data: serializeMe(me) }));
 
+// Sahte veride davet kodu yok, demo hesapları var
+route("GET", "/api/auth/options", () => ({ status: 200, data: { invite_required: false, demo: true } }), { auth: false });
+
 route("GET", "/api/hobbies", () => ({ status: 200, data: db.hobbies.map(serializeHobby) }), { auth: false });
 
 route("GET", "/api/users/search", ({ me, query }) => {

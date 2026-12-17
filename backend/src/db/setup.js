@@ -1,18 +1,23 @@
 import { readFileSync, readdirSync } from "node:fs";
+import { SEED_DEMO } from "../config.js";
 
 const SCHEMA_FILE = new URL("./schema.sql", import.meta.url);
 const SEED_DIR = new URL("./seed/", import.meta.url);
 
 // seed/ altındaki "01-...js", "02-...js" dosyaları ada göre sırayla çalışır.
-// Yeni demo verisi eklemek için bu klasöre "03-...js" gibi bir dosya koymak yeterlidir.
-function seedFiles() {
+// Yeni demo verisi eklemek için bu klasöre "05-...js" gibi bir dosya koymak yeterlidir.
+// 01 (hobiler) her ortamda gerekir; diğerleri demo kişileri ve gönderileridir, demo kapalıyken kurulmaz.
+const REQUIRED_SEEDS = new Set(["01-hobiler.js"]);
+
+function seedFiles(demo) {
   return readdirSync(SEED_DIR)
     .filter((name) => /^\d{2}-.+\.js$/.test(name))
+    .filter((name) => demo || REQUIRED_SEEDS.has(name))
     .sort();
 }
 
-/** Tüm tabloları silip şemayı ve demo verisini baştan kurar. */
-export async function resetDatabase(db) {
+/** Tüm tabloları silip şemayı ve (demo açıksa) demo verisini baştan kurar. */
+export async function resetDatabase(db, { demo = SEED_DEMO } = {}) {
   const tables = db
     .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
     .all()
@@ -26,7 +31,7 @@ export async function resetDatabase(db) {
   db.pragma("foreign_keys = ON");
 
   const seeded = [];
-  for (const name of seedFiles()) {
+  for (const name of seedFiles(demo)) {
     const { seed } = await import(new URL(name, SEED_DIR).href);
     db.transaction(() => seed(db))();
     seeded.push(name);
