@@ -9,6 +9,7 @@ import { renderAvatar } from "../ortak/avatar.js";
 import { h, replaceChildren } from "../ortak/dom.js";
 import { createField, createHobbyPicker, showFieldErrors } from "../ortak/form.js";
 import { checkName, checkUsername } from "../ortak/validators.js";
+import { emojiButton } from "../ortak/emoji-picker.js";
 import { renderHeader } from "../ortak/header.js";
 import { ACCEPTED_TYPES, PhotoError, prepareProfilePhoto } from "../ortak/photo.js";
 
@@ -131,7 +132,7 @@ function renderForm(me, hobbies) {
     h("div", { class: "field" },
       h("label", { class: "field__label", for: "bio" }, "Hakkında"),
       bioInput,
-      h("div", { class: "form-actions" }, bioError, bioCounter),
+      h("div", { class: "form-actions" }, bioError, h("div", { class: "form-actions__buttons" }, emojiButton(bioInput), bioCounter)),
     ),
     picker.element,
     h("p", { class: "field__hint" }, "Bir hobiyi kaldırırsan o hobinin sekmesi akışından kalkar; o hobide paylaştığın gönderiler silinmez."),
