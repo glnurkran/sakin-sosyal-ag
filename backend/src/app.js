@@ -2,6 +2,7 @@ import express from "express";
 import session from "express-session";
 import { fileURLToPath } from "node:url";
 import { SqliteSessionStore } from "./db/session-store.js";
+import { UPLOADS_DIR } from "./services/images.service.js";
 import { apiNotFound, errorHandler } from "./middleware/errors.js";
 import { hideDevFiles, securityHeaders } from "./middleware/security.js";
 import { PUBLIC_MODE, SESSION_COOKIE, SESSION_MAX_AGE_MS } from "./config.js";
@@ -62,6 +63,16 @@ app.use("/api", feedRoutes);
 app.use("/api", commentsRoutes);
 
 app.use("/api", apiNotFound);
+
+// Yüklenen fotoğraflar: adları rastgele ve içerikleri değişmez, bu yüzden tarayıcı bir yıl saklayabilir.
+// Klasörde olmayan dosya 404 döner (ön yüz klasörüne düşmez).
+app.use("/uploads", express.static(UPLOADS_DIR, {
+  immutable: true,
+  maxAge: "365d",
+  index: false,
+  dotfiles: "deny",
+  fallthrough: false,
+}));
 
 // Ön yüz aynı adresten dağıtılır; CORS gerekmez.
 app.use(hideDevFiles);

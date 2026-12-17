@@ -7,12 +7,13 @@ import { containsBadWord } from "../utils/badwords.js";
 import { toUserSummary } from "../utils/serialize.js";
 import { MAX_POST_LENGTH, MAX_POST_IMAGE_CHARS } from "../config.js";
 import { checkImage } from "../utils/validate.js";
+import { isStoredUrl, persistImage, removeStored } from "../services/images.service.js";
 
 const router = Router();
 router.use(requireAuth);
 
 const ownsHobby = stmt("SELECT 1 FROM user_hobbies WHERE user_id = ? AND hobby_id = ?");
-const postOwner = stmt("SELECT id, user_id FROM posts WHERE id = ?");
+const postOwner = stmt("SELECT id, user_id, image_url FROM posts WHERE id = ?");
 const insertPost = stmt("INSERT INTO posts (user_id, hobby_id, content, image_url) VALUES (?, ?, ?, ?)");
 const deletePost = stmt("DELETE FROM posts WHERE id = ?");
 
@@ -23,15 +24,19 @@ const inappropriate = () => new AppError(422, "INAPPROPRIATE_CONTENT",
 const parseId = (value) => (/^\d+$/.test(String(value)) ? Number(value) : null);
 
 /** Gönderi alanlarını doğrular. partial: düzenlemede yalnızca gönderilen alanlar kontrol edilir. */
-function checkPostFields(userId, body, { partial }) {
+function checkPostFields(userId, body, { partial, currentImage = null }) {
   const fields = {};
   let content;
   let hobbyId;
   let imageUrl;
+  // Fotoğraf yalnızca değiştiyse işlenir; kayıtlı bir yol ancak bu gönderinin kendi fotoğrafıysa kabul edilir
   if (body.image_url !== undefined) {
     const { value, error } = checkImage(body.image_url, MAX_POST_IMAGE_CHARS);
     if (error) fields.image_url = error;
-    else imageUrl = value;
+    else if (value !== currentImage) {
+      if (isStoredUrl(value)) fields.image_url = "Bu fotoğraf kaydedilemedi. Başka bir görsel seçebilirsin.";
+      else imageUrl = value;
+    }
   }
   if (!partial || body.content !== undefined) {
     content = String(body.content ?? "").trim();
@@ -70,7 +75,9 @@ router.post("/", (req, res) => {
   if (quotaFor(req.user.id).left === 0) {
     throw new AppError(429, "DAILY_LIMIT", "Bugünkü hakların doldu, yarın görüşürüz.");
   }
-  const { lastInsertRowid } = insertPost.run(req.user.id, hobbyId, content, imageUrl ?? null);
+  const image = persistImage(imageUrl ?? null);
+  if (image.error) throw validationError({ image_url: image.error });
+  const { lastInsertRowid } = insertPost.run(req.user.id, hobbyId, content, image.value);
   res.status(201).json({ data: getPost(Number(lastInsertRowid), req.user.id) });
 });
 
@@ -86,14 +93,20 @@ router.get("/:id", (req, res) => {
 // image_url: null fotoğrafı kaldırır.
 router.patch("/:id", (req, res) => {
   const post = findOwnPost(req);
-  const { content, hobbyId, imageUrl } = checkPostFields(req.user.id, req.body ?? {}, { partial: true });
+  const { content, hobbyId, imageUrl } = checkPostFields(req.user.id, req.body ?? {}, { partial: true, currentImage: post.image_url ?? null });
   const sets = ["is_edited = 1", `updated_at = ${NOW_SQL}`];
   const params = { id: post.id };
   if (content !== undefined) { sets.push("content = @content"); params.content = content; }
   if (hobbyId !== undefined) { sets.push("hobby_id = @hobby_id"); params.hobby_id = hobbyId; }
-  if (imageUrl !== undefined) { sets.push("image_url = @image_url"); params.image_url = imageUrl; }
+  if (imageUrl !== undefined) {
+    const image = persistImage(imageUrl);
+    if (image.error) throw validationError({ image_url: image.error });
+    sets.push("image_url = @image_url");
+    params.image_url = image.value;
+  }
   // Sütun adları yukarıdaki sabit listeden gelir; kullanıcı girdisi yalnızca parametre olarak geçer.
   db.prepare(`UPDATE posts SET ${sets.join(", ")} WHERE id = @id`).run(params);
+  if (imageUrl !== undefined) removeStored(post.image_url); // eski fotoğraf dosyası artık kullanılmıyor
   res.json({ data: getPost(post.id, req.user.id) });
 });
 
@@ -172,6 +185,7 @@ router.delete("/:id/save", (req, res) => {
 router.delete("/:id", (req, res) => {
   const post = findOwnPost(req);
   deletePost.run(post.id);
+  removeStored(post.image_url);
   res.status(204).end();
 });
 

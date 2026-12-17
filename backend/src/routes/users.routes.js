@@ -4,6 +4,7 @@ import { requireAuth } from "../middleware/auth.js";
 import { AppError, notFoundError, validationError } from "../middleware/errors.js";
 import { findUserById, findUserByUsername, toProfile, toUserCard } from "../services/users.service.js";
 import { toMe } from "../utils/serialize.js";
+import { isStoredUrl, persistImage, removeStored } from "../services/images.service.js";
 import { checkName, checkUsername, checkHobbyIds, checkImage, normalizeUsername } from "../utils/validate.js";
 import { MAX_BIO_LENGTH, MAX_PHOTO_CHARS, SEARCH_LIMIT, SUGGESTION_LIMIT } from "../config.js";
 
@@ -76,10 +77,15 @@ router.patch("/me", (req, res) => {
     if (bio.length > MAX_BIO_LENGTH) fields.bio = `Hakkında yazısı en fazla ${MAX_BIO_LENGTH} karakter olabilir.`;
     else changes.bio = bio;
   }
+  // Fotoğraf: yalnızca değiştiyse işlenir. Kayıtlı bir yol ancak kişinin kendi fotoğrafıysa kabul edilir.
+  let photo;
   if (body.photo_url !== undefined) {
     const { value, error } = checkImage(body.photo_url, MAX_PHOTO_CHARS);
     if (error) fields.photo_url = error;
-    else changes.photo_url = value;
+    else if (value !== (me.photo_url ?? null)) {
+      if (isStoredUrl(value)) fields.photo_url = "Bu fotoğraf kaydedilemedi. Başka bir görsel seçebilirsin.";
+      else photo = value;
+    }
   }
   let hobbyIds;
   if (body.hobby_ids !== undefined) {
@@ -96,6 +102,13 @@ router.patch("/me", (req, res) => {
     }
   }
 
+  // Bütün kontroller geçtikten sonra yeni fotoğraf dosyaya yazılır
+  if (photo !== undefined) {
+    const { value, error } = persistImage(photo);
+    if (error) throw validationError({ photo_url: error });
+    changes.photo_url = value;
+  }
+
   db.transaction(() => {
     const columns = Object.keys(changes);
     if (columns.length) {
@@ -108,6 +121,9 @@ router.patch("/me", (req, res) => {
       for (const hobbyId of hobbyIds) insertHobby.run(me.id, hobbyId);
     }
   })();
+
+  // Eski fotoğraf dosyası artık kullanılmıyor
+  if (changes.photo_url !== undefined) removeStored(me.photo_url);
 
   res.json({ data: toMe(findUserById(me.id)) });
 });

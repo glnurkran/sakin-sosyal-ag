@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { SEED_DEMO } from "../config.js";
+import { clearUploads, moveInlineImages } from "../services/images.service.js";
 
 const SCHEMA_FILE = new URL("./schema.sql", import.meta.url);
 const SEED_DIR = new URL("./seed/", import.meta.url);
@@ -29,6 +30,7 @@ export async function resetDatabase(db, { demo = SEED_DEMO } = {}) {
   })();
   db.exec(readFileSync(SCHEMA_FILE, "utf8"));
   db.pragma("foreign_keys = ON");
+  clearUploads(); // silinen kayıtların fotoğraf dosyaları da gider
 
   const seeded = [];
   for (const name of seedFiles(demo)) {
@@ -47,6 +49,8 @@ export async function ensureDatabase(db) {
   const hasUsers = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'users'").get();
   if (hasUsers) {
     migrateDatabase(db);
+    const moved = moveInlineImages(db);
+    if (moved) console.log(`Veritabanındaki ${moved} fotoğraf dosyaya taşındı.`);
     return false;
   }
   await resetDatabase(db);

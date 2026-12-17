@@ -14,13 +14,14 @@ before(async () => {
 });
 after(async () => { await ctx.close(); });
 
+const STORED = /^\/uploads\/[a-f0-9]{32}\.jpg$/;
 const IMAGE = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8U";
 
 test("fotoğraflı gönderi: image_url saklanır ve döner", async () => {
   const res = await writer.post("/api/posts", { hobby_id: 1, content: "Kitabın kapağı", image_url: IMAGE });
   assert.equal(res.status, 201);
-  assert.equal(res.body.data.image_url, IMAGE);
-  assert.equal((await writer.get(`/api/posts/${res.body.data.id}`)).body.data.image_url, IMAGE);
+  assert.match(res.body.data.image_url, STORED);
+  assert.equal((await writer.get(`/api/posts/${res.body.data.id}`)).body.data.image_url, res.body.data.image_url);
 });
 
 test("fotoğrafsız gönderide image_url null", async () => {
@@ -33,7 +34,7 @@ test("düzenlemede fotoğraf eklenir, değişir ve null ile kaldırılır", asyn
   const [post] = (await writer.get("/api/users/fotoyazar/posts")).body.data.items;
   const added = await writer.patch(`/api/posts/${post.id}`, { image_url: IMAGE });
   assert.equal(added.status, 200);
-  assert.equal(added.body.data.image_url, IMAGE);
+  assert.match(added.body.data.image_url, STORED);
   assert.equal(added.body.data.is_edited, true);
   const removed = await writer.patch(`/api/posts/${post.id}`, { image_url: null });
   assert.equal(removed.body.data.image_url, null);
