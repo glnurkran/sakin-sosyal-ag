@@ -62,7 +62,7 @@ test("bildirim listesi: istek, yorum ve kabul; yeniden eskiye; yeni olanlar işa
   assert.equal(res.status, 200);
   const items = res.body.data;
   for (const n of items) {
-    assert.deepEqual(Object.keys(n).sort(), ["created_at", "excerpt", "id", "is_new", "post_id", "type", "user"]);
+    assert.deepEqual(Object.keys(n).sort(), ["created_at", "excerpt", "id", "is_new", "post_id", "request_status", "type", "user"]);
   }
   for (let i = 1; i < items.length; i += 1) assert.ok(items[i - 1].created_at >= items[i].created_at);
 
@@ -71,6 +71,8 @@ test("bildirim listesi: istek, yorum ve kabul; yeniden eskiye; yeni olanlar işa
   assert.equal(request.user.username, "can");
   assert.equal(request.is_new, true);
   assert.equal(request.post_id, null);
+  assert.equal(request.request_status, "bekliyor");
+  assert.ok(items.filter((n) => n.type !== "istek").every((n) => n.request_status === null));
 
   // Mert'in bugünkü gönderiye yorumu: yeni, gönderiye bağlı, kısa alıntı
   const comment = items.find((n) => n.type === "yorum" && n.user.username === "mert");
@@ -100,6 +102,21 @@ test("kabul edilen istek isteği gönderene bildirim olur ve noktayı yakar", as
   ctx.db.prepare("UPDATE users SET last_seen_at = strftime('%Y-%m-%dT%H:%M:%SZ','now','+1 second') WHERE id = 6").run();
   assert.equal((await elif.get("/api/notifications/dot")).body.data.accepted, false);
   assert.equal((await elif.get("/api/notifications")).body.data.find((n) => n.type === "kabul").is_new, false);
+});
+
+test("kabul ettiğim istek bildirim listesinden düşmez, durumu kabul olur", async () => {
+  const deniz = await as(DEMO.email);
+  const before = (await deniz.get("/api/notifications")).body.data.find((n) => n.type === "istek" && n.user.username === "can");
+  assert.equal(before.request_status, "bekliyor");
+  const requestId = Number(before.id.replace("istek-", ""));
+  assert.equal((await deniz.post(`/api/friends/requests/${requestId}/accept`)).status, 204);
+
+  const after = (await deniz.get("/api/notifications")).body.data.find((n) => n.id === before.id);
+  assert.ok(after, "kabul edilen istek listede kalmalı");
+  assert.equal(after.request_status, "kabul");
+  assert.equal(after.created_at, before.created_at);
+  // Bekleyen istek kalmadığı için "Arkadaşlar" noktası söner
+  assert.equal((await deniz.get("/api/notifications/dot")).body.data.requests, false);
 });
 
 test("30 günden eski bildirimler listelenmez", async () => {

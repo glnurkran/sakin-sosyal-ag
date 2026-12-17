@@ -527,8 +527,8 @@ route("GET", "/api/notifications", ({ me }) => {
   const myPostIds = new Set(db.posts.filter((p) => p.user_id === me.id).map((p) => p.id));
   const items = [
     ...db.friendships
-      .filter((f) => f.receiver_id === me.id && f.status === "bekliyor")
-      .map((f) => ({ type: "istek", ref: f.id, at: f.created_at, userId: f.sender_id, post_id: null, excerpt: null })),
+      .filter((f) => f.receiver_id === me.id && (f.status === "bekliyor" || f.status === "kabul"))
+      .map((f) => ({ type: "istek", ref: f.id, at: f.created_at, userId: f.sender_id, post_id: null, excerpt: null, request_status: f.status })),
     ...db.friendships
       .filter((f) => f.sender_id === me.id && f.status === "kabul" && f.updated_at)
       .map((f) => ({ type: "kabul", ref: f.id, at: f.updated_at, userId: f.receiver_id, post_id: null, excerpt: null })),
@@ -547,6 +547,7 @@ route("GET", "/api/notifications", ({ me }) => {
       is_new: isNew(n.at),
       post_id: n.post_id,
       excerpt: n.excerpt,
+      request_status: n.request_status ?? null,
     }));
   return { status: 200, data: items };
 });

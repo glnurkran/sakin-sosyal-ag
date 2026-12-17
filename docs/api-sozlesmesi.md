@@ -82,10 +82,11 @@ Quota        { "limit": 2, "used": 1, "left": 1 }
 ```
 Notification { "id": "yorum-9", "type": "istek" | "kabul" | "yorum", "user": UserSummary,
                "created_at": "2026-12-12T10:00:00Z", "is_new": true,
-               "post_id": 42 | null, "excerpt": "yorumun ilk 80 karakteri" | null }
+               "post_id": 42 | null, "excerpt": "yorumun ilk 80 karakteri" | null,
+               "request_status": "bekliyor" | "kabul" | null }
 ```
 
-- Bildirimler ayrı bir tabloda tutulmaz; var olan kayıtlardan üretilir. `istek`: bana gelen ve bekleyen istek (zamanı isteğin zamanı). `kabul`: gönderdiğim ve kabul edilen istek (zamanı kabul zamanı, `updated_at`). `yorum`: başkasının benim gönderime yazdığı yorum (`post_id` ve `excerpt` dolu).
+- Bildirimler ayrı bir tabloda tutulmaz; var olan kayıtlardan üretilir. `istek`: bana gelen istek; bekleyen ve kabul ettiğim istekler listede kalır, durumu `request_status` alanındadır (zamanı isteğin zamanı; diğer türlerde `request_status` `null`). `kabul`: gönderdiğim ve kabul edilen istek (zamanı kabul zamanı, `updated_at`). `yorum`: başkasının benim gönderime yazdığı yorum (`post_id` ve `excerpt` dolu).
 - `is_new`: bildirim, kişinin `last_seen_at` zamanından sonraysa `true`. Ön yüz listeyi çizdikten sonra `POST /api/notifications/seen` çağırır.
 - Nokta (`dot`): `accepted`, son bakıştan sonra kabul edilen bir isteğim varsa `true`. Üst menüdeki zil `comments` ya da `accepted` doğruysa nokta gösterir; bekleyen istek (`requests`) "Arkadaşlar" bağlantısındaki noktayla gösterilir.
 

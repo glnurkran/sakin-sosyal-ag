@@ -92,6 +92,13 @@ async function poll() {
 
 function describe(item) {
   const name = h("strong", {}, item.user.name);
+  if (item.type === "istek" && item.request_status === "kabul") {
+    return {
+      text: [name, " sana arkadaşlık isteği gönderdi. Artık arkadaşsınız."],
+      href: `profil.html?u=${encodeURIComponent(item.user.username)}`,
+      label: "Profili gör",
+    };
+  }
   if (item.type === "istek") {
     return { text: [name, " sana arkadaşlık isteği gönderdi."], href: "arkadaslar.html", label: "İsteklere git" };
   }
