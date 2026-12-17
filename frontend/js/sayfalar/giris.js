@@ -8,7 +8,8 @@
 
 import { getAuthOptions, getHobbies, getMe, login, register, USE_MOCK } from "../api.js";
 import { h, replaceChildren } from "../ortak/dom.js";
-import { createField, createHobbyPicker, showFieldErrors } from "../ortak/form.js";
+import { addPasswordToggle, createField, createHobbyPicker, createPasswordChecklist, showFieldErrors } from "../ortak/form.js";
+import { checkName, checkPassword, checkUsername, describeEmailProblem, passwordChecklist } from "../ortak/validators.js";
 import { renderThemeToggle } from "../ortak/theme.js";
 
 const panel = document.getElementById("auth-panel");
@@ -70,8 +71,15 @@ function onTabKeydown(event) {
 /* Giriş ------------------------------------------------------------------- */
 
 function renderLogin(focus) {
-  const email = createField({ name: "email", label: "E-posta", type: "email", autocomplete: "email", placeholder: "ornek@posta.com" });
-  const password = createField({ name: "password", label: "Şifre", type: "password", autocomplete: "current-password" });
+  const email = createField({
+    name: "email", label: "E-posta", type: "email", autocomplete: "email", placeholder: "ornek@posta.com", spellcheck: "false",
+    validate: (value) => describeEmailProblem(value),
+  });
+  const password = createField({
+    name: "password", label: "Şifre", type: "password", autocomplete: "current-password",
+    validate: (value) => (value ? null : "Şifreni yazmalısın."),
+  });
+  addPasswordToggle(password);
   const formError = h("div", { role: "alert" });
   const submit = h("button", { class: "btn btn--primary btn--block", type: "submit" }, "Giriş yap");
 
@@ -92,10 +100,11 @@ function renderLogin(focus) {
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     replaceChildren(formError);
-    let missing = false;
-    if (!email.input.value.trim()) { email.setError("E-posta adresini yazmalısın."); missing = true; }
-    if (!password.input.value) { password.setError("Şifreni yazmalısın."); missing = true; }
-    if (missing) return;
+    const ok = [email.validate(), password.validate()].every(Boolean);
+    if (!ok) {
+      form.querySelector('[aria-invalid="true"]')?.focus();
+      return;
+    }
 
     setBusy(submit, true, "Giriş yapılıyor…");
     try {
@@ -126,34 +135,80 @@ async function renderRegister(focus) {
     return;
   }
 
-  const name = createField({ name: "name", label: "Adın", autocomplete: "name", maxlength: 50, placeholder: "Ad Soyad" });
+  const name = createField({
+    name: "name", label: "Adın", autocomplete: "name", maxlength: 50, placeholder: "Ad Soyad",
+    validate: checkName,
+  });
   const username = createField({
     name: "username",
     label: "Kullanıcı adı",
     autocomplete: "username",
     maxlength: 20,
-    hint: "3–20 karakter; küçük harf, rakam ve _ kullanabilirsin.",
+    autocapitalize: "none",
+    spellcheck: "false",
+    hint: "3–20 karakter; harfle başlar. Küçük harf (Türkçe karakter olmadan), rakam ve _ kullanabilirsin.",
+    validate: checkUsername,
   });
-  const email = createField({ name: "email", label: "E-posta", type: "email", autocomplete: "email", placeholder: "ornek@posta.com" });
-  const password = createField({ name: "password", label: "Şifre", type: "password", autocomplete: "new-password", hint: "En az 8 karakter." });
+  const email = createField({
+    name: "email", label: "E-posta", type: "email", autocomplete: "email", placeholder: "ornek@posta.com", spellcheck: "false",
+    validate: (value) => describeEmailProblem(value),
+  });
+  const checklist = createPasswordChecklist(passwordChecklist);
+  const password = createField({
+    name: "password",
+    label: "Şifre",
+    type: "password",
+    autocomplete: "new-password",
+    after: checklist.element,
+    validate: (value) => checkPassword(value, { username: username.input.value, email: email.input.value.trim() }),
+  });
+  addPasswordToggle(password);
+  const passwordAgain = createField({
+    name: "password_again",
+    label: "Şifre (tekrar)",
+    type: "password",
+    autocomplete: "new-password",
+    validate: (value) => {
+      if (!value) return "Şifreni bir kez daha yazmalısın.";
+      return value === password.input.value ? null : "Şifreler birbirini tutmuyor.";
+    },
+  });
+  password.input.addEventListener("input", () => {
+    checklist.update(password.input.value);
+    if (passwordAgain.input.value) passwordAgain.validate();
+  });
   const picker = createHobbyPicker(hobbies, { legend: "Hangi hobilerle ilgileniyorsun?" });
   const invite = options.invite_required
-    ? createField({ name: "invite_code", label: "Davet kodu", autocomplete: "off", hint: "Seni davet eden kişiden aldığın kod." })
+    ? createField({
+        name: "invite_code", label: "Davet kodu", autocomplete: "off", autocapitalize: "characters", spellcheck: "false",
+        placeholder: "SAKIN-XXXXXX", hint: "Seni davet eden kişiden aldığın kod.",
+        validate: (value) => (value.trim() ? null : "Davet kodunu yazmalısın."),
+      })
     : null;
   const formError = h("div", { role: "alert" });
   const submit = h("button", { class: "btn btn--primary btn--block", type: "submit" }, "Kayıt ol");
 
-  // Kullanıcı adı yazılırken küçük harfe çevrilir, boşluk silinir
+  // Kullanıcı adı yazılırken küçük harfe çevrilir, boşluk silinir (Türkçe harfler kalır, uyarıyla söylenir)
   username.input.addEventListener("input", () => {
     const cleaned = username.input.value.toLocaleLowerCase("tr-TR").replace(/\s+/g, "");
     if (cleaned !== username.input.value) username.input.value = cleaned;
-  });
+  }, { capture: true });
+  // Davet kodu büyük harfe çevrilir
+  invite?.input.addEventListener("input", () => {
+    const upper = invite.input.value.toLocaleUpperCase("en-US");
+    if (upper !== invite.input.value) invite.input.value = upper;
+  }, { capture: true });
+  // Kullanıcı adı ya da e-posta değişince şifrenin "bunları içermemeli" kuralı yeniden denenir
+  for (const f of [username, email]) {
+    f.input.addEventListener("input", () => { if (password.input.getAttribute("aria-invalid")) password.validate(); });
+  }
 
   const form = h("form", { class: "stack", novalidate: true },
     name.field,
     username.field,
     email.field,
     password.field,
+    passwordAgain.field,
     invite?.field,
     picker.element,
     h("p", { class: "field__hint" }, "Akışında Arkadaşlarım sekmesinin yanında seçtiğin hobilerin sekmeleri olur. Hobilerini sonradan profilinden değiştirebilirsin."),
@@ -165,15 +220,10 @@ async function renderRegister(focus) {
     event.preventDefault();
     replaceChildren(formError);
 
-    // Sunucu da kontrol eder; burada yalnızca açık eksikler yakalanır
-    let ok = true;
-    if (!name.input.value.trim()) { name.setError("Adını yazmalısın."); ok = false; }
-    if (!/^[a-z0-9_]{3,20}$/.test(username.input.value)) { username.setError("Bu kullanıcı adı yukarıdaki kurala uymuyor."); ok = false; }
-    if (!email.input.value.includes("@")) { email.setError("Geçerli bir e-posta adresi yazmalısın."); ok = false; }
-    if (password.input.value.length < 8) { password.setError("Şifren en az 8 karakter olmalı."); ok = false; }
-    if (invite && !invite.input.value.trim()) { invite.setError("Davet kodunu yazmalısın."); ok = false; }
-    if (!picker.validate()) ok = false;
-    if (!ok) {
+    // Sunucu aynı kuralları yeniden denetler; burada kişi göndermeden önce uyarılır
+    const results = [name, username, email, password, passwordAgain, invite].filter(Boolean).map((f) => f.validate());
+    results.push(picker.validate());
+    if (!results.every(Boolean)) {
       form.querySelector('[aria-invalid="true"]')?.focus();
       return;
     }

@@ -8,7 +8,7 @@ before(async () => {
   ctx = await startTestServer();
   writer = ctx.client();
   const res = await writer.post("/api/auth/register", {
-    name: "Foto Yazar", username: "fotoyazar", email: "foto@ornek.com", password: "gizli1234", hobby_ids: [1, 3],
+    name: "Foto Yazar", username: "fotoyazar", email: "foto@ornek.com", password: "Gizli1234", hobby_ids: [1, 3],
   });
   assert.equal(res.status, 201);
 });

@@ -20,10 +20,10 @@ async function newWriter(hobby_ids = [2, 3]) {
   newUserCount += 1;
   const c = ctx.client();
   const res = await c.post("/api/auth/register", {
-    name: `Yazar ${newUserCount}`,
+    name: `Yazar ${"abcdefghij"[newUserCount % 10]}`,
     username: `yazar${newUserCount}`,
     email: `yazar${newUserCount}@ornek.com`,
-    password: "gizli1234",
+    password: "Gizli1234",
     hobby_ids,
   });
   assert.equal(res.status, 201);

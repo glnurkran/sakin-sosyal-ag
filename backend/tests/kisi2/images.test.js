@@ -81,7 +81,7 @@ test("başkasının fotoğraf yoluna bağlanılamaz; imzası tutmayan görsel re
 test("gönderi fotoğrafı: akışta yol döner, düzenlemede değişmeyen yol korunur, silinince dosya gider", async () => {
   const c = ctx.client();
   await c.post("/api/auth/register", {
-    name: "Foto Kişi", username: "fotokisi", email: "fotokisi@ornek.com", password: "gizli1234", hobby_ids: [1],
+    name: "Foto Kişi", username: "fotokisi", email: "fotokisi@ornek.com", password: "Gizli1234", hobby_ids: [1],
   });
   const post = (await c.post("/api/posts", { hobby_id: 1, content: "Kapak", image_url: dataUrl("jpeg", JPEG) })).body.data;
   assert.match(post.image_url, STORED);

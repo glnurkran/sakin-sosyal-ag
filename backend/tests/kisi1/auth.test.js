@@ -10,7 +10,7 @@ const newUser = (over = {}) => ({
   name: "Deneme Kişi",
   username: "deneme",
   email: "deneme@ornek.com",
-  password: "gizli1234",
+  password: "Gizli1234",
   hobby_ids: [1, 3],
   ...over,
 });
@@ -97,10 +97,10 @@ test("kayıt: 201 Me, oturum açılır, şifre özetlenir, ad/e-posta düzenleni
   assert.equal(me.body.data.id, res.body.data.id);
 
   const row = ctx.db.prepare("SELECT password_hash, created_at FROM users WHERE username = 'deneme'").get();
-  assert.notEqual(row.password_hash, "gizli1234");
+  assert.notEqual(row.password_hash, "Gizli1234");
   assert.match(row.created_at, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
 
-  const login = await ctx.client().post("/api/auth/login", { email: "deneme@ornek.com", password: "gizli1234" });
+  const login = await ctx.client().post("/api/auth/login", { email: "deneme@ornek.com", password: "Gizli1234" });
   assert.equal(login.status, 200);
 });
 
@@ -122,6 +122,17 @@ test("kayıt: geçersiz alanlar VALIDATION ve her alan için mesaj", async () =>
   assert.equal(res.body.error.code, "VALIDATION");
   assert.deepEqual(Object.keys(res.body.error.fields).sort(), ["email", "hobby_ids", "name", "password", "username"]);
   assert.equal(res.body.error.message, res.body.error.fields.name);
+});
+
+test("kayıt: şifre ve alan kuralları sunucuda da uygulanır", async () => {
+  const res = await ctx.client().post("/api/auth/register", newUser({ name: "Ali123", username: "1ali", email: "ali@posta", password: "sadecekucuk1" }));
+  assert.equal(res.status, 400);
+  assert.deepEqual(res.body.error.fields, {
+    name: "Adında yalnızca harf, boşluk ve . ' - kullanabilirsin.",
+    username: "Kullanıcı adı bir harfle başlamalı.",
+    email: "Geçerli bir e-posta adresi yazmalısın.",
+    password: "Şifrende en az bir büyük harf olmalı.",
+  });
 });
 
 test("kayıt: hobi kuralları (1–3, tekrar yok, var olan hobi)", async () => {

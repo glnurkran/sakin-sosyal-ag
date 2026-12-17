@@ -292,8 +292,8 @@ Hobi id'leri ve slug'ları değişmez; ön yüz ve demo verisi bunlara güvenir.
 
 - Tüm zamanlar UTC olarak ISO 8601 biçiminde saklanır ve döner: `2026-12-12T09:30:00Z`. Yerel saate çevirmeyi ön yüz yapar.
 - **Günlük sınır Türkiye saatine göre hesaplanır** (00:00'da sıfırlanır, UTC+3). Örnek sorgu: `WHERE user_id = ? AND date(created_at, '+3 hours') = date('now', '+3 hours')`.
-- `username`: 3–20 karakter, yalnızca küçük harf, rakam ve `_`; kayıtta küçük harfe çevrilir. `email` da küçük harfe çevrilerek saklanır.
-- `name`: 1–50 karakter. `bio`: en fazla 160 karakter. Şifre: en az 8 karakter.
+- `username`: 3–20 karakter, harfle başlar; yalnızca küçük harf (Türkçe karakter olmadan), rakam ve `_`; kayıtta küçük harfe çevrilir. `email` da küçük harfe çevrilerek saklanır; `ad@alan.uzantı` biçiminde, Türkçe karakter ve boşluk olmadan, en fazla 254 karakter.
+- `name`: 2–50 karakter; harfle başlar, yalnızca harf, boşluk, `.`, `'` ve `-`. `bio`: en fazla 160 karakter. Şifre: 8–64 karakter; en az bir büyük harf, bir küçük harf ve bir rakam; kullanıcı adını ya da e-postanın `@` öncesini içermez, yaygın şifrelerden biri olamaz. Profil düzenlemede değişmeyen ad ve kullanıcı adı yeniden denetlenmez. Kurallar sunucuda `utils/validate.js`, ön yüzde `js/ortak/validators.js` içindedir; ikisi aynı mesajları verir.
 - Her bağlantı açıldığında `PRAGMA foreign_keys = ON` çalıştırılır (`connection.js`); SQLite bunu varsayılan olarak kapalı tutar.
 - Arkadaşlık tek satırdır: A→B isteği kabul edilince A ile B arkadaştır; ters yönde ikinci satır açılmaz. İstek geri çekilince veya arkadaşlıktan çıkılınca satır silinir.
 

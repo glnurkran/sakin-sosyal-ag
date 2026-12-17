@@ -13,7 +13,12 @@ export const TIMEZONE_OFFSET    = '+3 hours';
 
 // Alan sınırları (rehber 5. bölüm, "Zaman ve alan kuralları"; api-sozlesmesi.md photo_url notu)
 export const MIN_PASSWORD_LENGTH = 8;
+export const MAX_PASSWORD_LENGTH = 64;  // bcrypt en fazla 72 bayt okur; Türkçe harfler 2 bayt
+export const MIN_NAME_LENGTH     = 2;
 export const MAX_NAME_LENGTH     = 50;
+export const MIN_USERNAME_LENGTH = 3;
+export const MAX_USERNAME_LENGTH = 20;
+export const MAX_EMAIL_LENGTH    = 254;
 export const MAX_PHOTO_CHARS     = 300000;
 export const MAX_POST_IMAGE_CHARS = 700000; // gönderi fotoğrafı: en uzun kenarı 1280 px JPEG, genelde 150–400 KB
 

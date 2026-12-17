@@ -44,7 +44,7 @@ export async function registerUser(body) {
   if (usernameError) fields.username = usernameError;
   const emailError = checkEmail(email);
   if (emailError) fields.email = emailError;
-  const passwordError = checkPassword(body.password);
+  const passwordError = checkPassword(body.password, { username, email });
   if (passwordError) fields.password = passwordError;
   const hobbyError = checkHobbyIds(body.hobby_ids);
   if (hobbyError) fields.hobby_ids = hobbyError;
