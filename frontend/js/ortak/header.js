@@ -2,7 +2,8 @@
   Üst menü: 8 ekranın hepsinde aynı.
   Sayfada <div id="app-header"></div> olmalı; renderHeader("akis") ile doldurulur.
   Bekleyen istek varsa "Arkadaşlar"da, görülmemiş yorum ya da kabul varsa zilde küçük bir nokta çıkar (sayı yok).
-  Nokta yalnızca sayfa açılırken hesaplanır; canlı güncellenmez (bilinçli karar).
+  Nokta sayfa açılırken hesaplanır; yeni bir bildirim gelince (live-notify.js, 20 sn'de bir) menü yeniden çizilir
+  ve ekranın köşesinde türüne özel simgeli küçük bir bildirim kutusu belirir.
   "Profil" bağlantısının yanında kullanıcının küçük fotoğrafı (yoksa baş harfleri) durur.
 */
 
@@ -10,6 +11,7 @@ import { getMe, getNotificationDot } from "../api.js";
 import { renderAvatar } from "./avatar.js";
 import { h } from "./dom.js";
 import { icon } from "./icons.js";
+import { startLiveNotifications } from "./live-notify.js";
 import { renderThemeToggle } from "./theme.js";
 
 const LINKS = [
@@ -67,4 +69,7 @@ export async function renderHeader(current) {
       ),
     ),
   );
+
+  // Giriş yapılmışsa anlık bildirimleri başlat (bir kez); yeni bildirim gelince menü noktaları yenilenir
+  if (me) startLiveNotifications(me, () => renderHeader(current));
 }
