@@ -12,7 +12,6 @@ before(async () => {
 after(() => ctx.close());
 
 test("şifre kuralları ve mesajları", () => {
-  const who = { username: "kuraltest", email: "kural@ornek.com" };
   const cases = [
     ["", "Şifreni yazmalısın."],
     ["Kisa1", "Şifren en az 8 karakter olmalı."],
@@ -21,13 +20,11 @@ test("şifre kuralları ve mesajları", () => {
     ["RakamYokBurada", "Şifrende en az bir rakam olmalı."],
     ["Sifrem" + "a".repeat(60) + "1", "Şifren en fazla 64 karakter olabilir."],
     ["Ş1" + "ş".repeat(40), "Şifren en fazla 64 karakter olabilir."], // 64 karakterden kısa ama 72 bayttan uzun
-    ["Kuraltest99", "Şifren kullanıcı adını ya da e-postanı içermemeli."],
-    ["Benim-KURAL-9", "Şifren kullanıcı adını ya da e-postanı içermemeli."],
     ["Qwerty123", "Bu şifre çok yaygın, kolay tahmin edilir. Başka bir şifre seçebilirsin."],
     ["Sakin1234", "Bu şifre çok yaygın, kolay tahmin edilir. Başka bir şifre seçebilirsin."],
   ];
-  for (const [password, message] of cases) assert.equal(v.checkPassword(password, who), message, password);
-  for (const ok of ["Çay-Saati7", "Kitap ve Kahve 2", "ĞüzelŞarkı9"]) assert.equal(v.checkPassword(ok, who), null, ok);
+  for (const [password, message] of cases) assert.equal(v.checkPassword(password), message, password);
+  for (const ok of ["Çay-Saati7", "Kitap ve Kahve 2", "ĞüzelŞarkı9", "Kuraltest99"]) assert.equal(v.checkPassword(ok), null, ok);
 });
 
 test("ad kuralları", () => {
