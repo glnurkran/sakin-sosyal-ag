@@ -65,10 +65,15 @@ Post         { "id": 42, "author": UserSummary, "hobby": Hobby,
                "is_saved": false }
 
 Comment      { "id": 9, "author": UserSummary, "content": "...",
-               "created_at": "2026-12-12T10:00:00Z", "is_edited": false, "is_mine": false }
+               "created_at": "2026-12-12T10:00:00Z", "is_edited": false, "is_mine": false,
+               "parent_id": 7 | null, "reply_to": UserSummary | null,
+               "liked_by_me": false, "like_count": 3 | null }
 
 Quota        { "limit": 2, "used": 1, "left": 1 }
 ```
+
+- Yanıtlar tek seviyedir: `parent_id` en üstteki yorumun id'si, `reply_to` yanıtlanan kişi. Bir yanıta yanıt verilirse yeni yorum yine en üstteki yoruma bağlanır, `reply_to` yanıtlanan yanıtın yazarı olur. `parent_id` aynı gönderinin bir yorumu değilse `VALIDATION` (`fields.parent_id`).
+- `liked_by_me`: isteyen kişi bu yorumu beğendi mi. `like_count`: yalnızca yorumun sahibine sayı, başkalarına `null` (tepki sayılarıyla aynı ilke).
 
 - `reaction_counts` **yalnızca `is_mine` true ise dolu, aksi hâlde `null`** gelir. Sayıların gizliliği sunucuda sağlanır, ön yüzde gizlemek yetmez.
 - `can_comment`: gönderi sahibi ise veya sahibiyle arkadaşsa `true`.
@@ -80,15 +85,15 @@ Quota        { "limit": 2, "used": 1, "left": 1 }
 - `photo_url`: ya `null`, ya `https://…` bağlantısı, ya da sunucuda kayıtlı bir dosyanın yolu: `"/uploads/<32 hex>.jpg"` (ya da `.png`, `.webp`). Yeni fotoğraf yüklerken ön yüz, tarayıcıda 256×256 JPEG'e küçülttüğü görseli `data:image/jpeg;base64,…` olarak gönderir; sunucu yalnızca `data:image/(jpeg|png|webp);base64,` ile başlayan ve dosya imzası türüyle tutan verileri kabul eder (en fazla 300 000 karakter), dosyaya yazar ve yanıtta yolu döndürür. Değişmeyen fotoğrafın yolu geri gönderilebilir; başkasının dosya yolu kabul edilmez. Eski fotoğraf değiştirilince ya da silinince dosyası da silinir. Bu yüzden `app.js`'te `express.json({ limit: "1mb" })` kullanılır (varsayılan 100 KB yetmez).
 
 ```
-Notification { "id": "yorum-9", "type": "istek" | "kabul" | "yorum", "user": UserSummary,
+Notification { "id": "yorum-9", "type": "istek" | "kabul" | "yorum" | "yanit", "user": UserSummary,
                "created_at": "2026-12-12T10:00:00Z", "is_new": true,
                "post_id": 42 | null, "excerpt": "yorumun ilk 80 karakteri" | null,
                "request_status": "bekliyor" | "kabul" | null }
 ```
 
-- Bildirimler ayrı bir tabloda tutulmaz; var olan kayıtlardan üretilir. `istek`: bana gelen istek; bekleyen ve kabul ettiğim istekler listede kalır, durumu `request_status` alanındadır (zamanı isteğin zamanı; diğer türlerde `request_status` `null`). `kabul`: gönderdiğim ve kabul edilen istek (zamanı kabul zamanı, `updated_at`). `yorum`: başkasının benim gönderime yazdığı yorum (`post_id` ve `excerpt` dolu).
+- Bildirimler ayrı bir tabloda tutulmaz; var olan kayıtlardan üretilir. `istek`: bana gelen istek; bekleyen ve kabul ettiğim istekler listede kalır, durumu `request_status` alanındadır (zamanı isteğin zamanı; diğer türlerde `request_status` `null`). `kabul`: gönderdiğim ve kabul edilen istek (zamanı kabul zamanı, `updated_at`). `yorum`: başkasının benim gönderime yazdığı yorum (`post_id` ve `excerpt` dolu; bana verilen yanıtlar burada değil `yanit` olarak gelir). `yanit`: başkasının benim bir yorumuma verdiği yanıt (`post_id` ve `excerpt` dolu). `id`'deki sayı yorumun id'sidir; ön yüz `gonderi.html?id=<post_id>#comment-<id>` ile o yoruma gider.
 - `is_new`: bildirim, kişinin `last_seen_at` zamanından sonraysa `true`. Ön yüz listeyi çizdikten sonra `POST /api/notifications/seen` çağırır.
-- Nokta (`dot`): `accepted`, son bakıştan sonra kabul edilen bir isteğim varsa `true`. Üst menüdeki zil `comments` ya da `accepted` doğruysa nokta gösterir; bekleyen istek (`requests`) "Arkadaşlar" bağlantısındaki noktayla gösterilir.
+- Nokta (`dot`): `comments`, son bakıştan sonra gönderilerime başkasının yorumu ya da yorumlarıma başkasının yanıtı varsa `true`. `accepted`, son bakıştan sonra kabul edilen bir isteğim varsa `true`. Üst menüdeki zil `comments` ya da `accepted` doğruysa nokta gösterir; bekleyen istek (`requests`) "Arkadaşlar" bağlantısındaki noktayla gösterilir.
 
 ```
 ReactionEntry { "user": UserSummary, "type": "ilham_aldim", "created_at": "2026-12-12T10:00:00Z" }
@@ -138,9 +143,11 @@ ReactionEntry { "user": UserSummary, "type": "ilham_aldim", "created_at": "2026-
 | `DELETE /api/posts/:id/save` | — (kaydedilenlerden çıkarır) | `204` | NOT_FOUND |
 | `GET /api/saved` | `?page=` | `200` sayfalı [Post], yalnızca kendi kaydettiklerim; **kaydetme zamanına göre** yeniden eskiye | — |
 | `GET /api/posts/:id/comments` | — | `200` [Comment], eskiden yeniye; `can_comment` false ise boş liste | NOT_FOUND |
-| `POST /api/posts/:id/comments` | `content` (1–300) | `201` Comment | VALIDATION, NOT_FRIEND, INAPPROPRIATE_CONTENT |
+| `POST /api/posts/:id/comments` | `content` (1–300), isteğe bağlı `parent_id` (yanıt) | `201` Comment | VALIDATION, NOT_FRIEND, INAPPROPRIATE_CONTENT |
 | `PATCH /api/comments/:id` | `content` (1–300; yalnızca yorumun sahibi, gönderiyi hâlâ görebiliyorsa) | `200` Comment, `is_edited` true olur | VALIDATION, FORBIDDEN, NOT_FRIEND, NOT_FOUND, INAPPROPRIATE_CONTENT |
-| `DELETE /api/comments/:id` | — (yalnızca yorumun sahibi) | `204` | FORBIDDEN, NOT_FOUND |
+| `DELETE /api/comments/:id` | — (yalnızca yorumun sahibi; en üstteki yorum silinince yanıtları da silinir) | `204` | FORBIDDEN, NOT_FOUND |
+| `PUT /api/comments/:id/like` | — (yorumları görebilen herkes; tekrar basmak bir şey değiştirmez) | `200` Comment | NOT_FRIEND, NOT_FOUND |
+| `DELETE /api/comments/:id/like` | — | `200` Comment | NOT_FRIEND, NOT_FOUND |
 | `POST /api/reports` | `post_id` veya `comment_id`, `reason?` | `201` `{ "id": 5 }` | VALIDATION, NOT_FOUND |
 
 ## Ön yüz tarafı (Kişi 3)

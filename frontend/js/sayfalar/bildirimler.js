@@ -1,6 +1,6 @@
 /*
   Bildirimler ekranı: bildirimler.html
-  - Bana gelen istekler, kabul edilen isteklerim ve gönderilerime gelen yorumlar; yeniden eskiye
+  - Bana gelen istekler, kabul edilen isteklerim, gönderilerime gelen yorumlar ve yorumlarıma gelen yanıtlar; yeniden eskiye
   - Sayı yok; son bakıştan sonra gelenler yalnızca hafifçe vurgulanır ("yeni")
   - Liste çizildikten SONRA "görüldü" kaydedilir; menüdeki nokta o anda söner
   - Kullanıcı metni (yorum alıntısı) textContent ile basılır
@@ -71,9 +71,13 @@ function renderNotification(item) {
     text = [name, " arkadaşlık isteğini kabul etti."];
     href = profileHref;
     action = "Profili gör";
+  } else if (item.type === "yanit") {
+    text = [name, " yorumuna yanıt verdi: ", h("span", { class: "notification__excerpt" }, `“${item.excerpt ?? ""}”`)];
+    href = `gonderi.html?id=${item.post_id}#comment-${item.id.split("-")[1]}`;
+    action = "Yanıtı gör";
   } else {
     text = [name, " gönderine yorum yazdı: ", h("span", { class: "notification__excerpt" }, `“${item.excerpt ?? ""}”`)];
-    href = `gonderi.html?id=${item.post_id}#comments-root`;
+    href = `gonderi.html?id=${item.post_id}#comment-${item.id.split("-")[1]}`;
     action = "Yorumu gör";
   }
 

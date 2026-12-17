@@ -69,7 +69,8 @@ function loadDb() {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
       const stored = JSON.parse(saved);
-      stored.saved_posts ??= []; // sonradan eklenen tablo: eski kayıtlarda yok
+      stored.saved_posts ??= []; // sonradan eklenen tablolar: eski kayıtlarda yok
+      stored.comment_likes ??= [];
       return stored;
     }
   } catch {
@@ -267,14 +268,22 @@ function serializePost(p, meId) {
   };
 }
 
-const serializeComment = (c, meId) => ({
-  id: c.id,
-  author: serializeUserSummary(findUser(c.user_id)),
-  content: c.content,
-  created_at: c.created_at,
-  is_edited: Boolean(c.updated_at),
-  is_mine: c.user_id === meId,
-});
+const serializeComment = (c, meId) => {
+  const likes = db.comment_likes.filter((l) => l.comment_id === c.id);
+  const replyTo = c.reply_to_user_id ? findUser(c.reply_to_user_id) : null;
+  return {
+    id: c.id,
+    author: serializeUserSummary(findUser(c.user_id)),
+    content: c.content,
+    created_at: c.created_at,
+    is_edited: Boolean(c.updated_at),
+    is_mine: c.user_id === meId,
+    parent_id: c.parent_id ?? null,
+    reply_to: replyTo ? serializeUserSummary(replyTo) : null,
+    liked_by_me: likes.some((l) => l.user_id === meId),
+    like_count: c.user_id === meId ? likes.length : null,
+  };
+};
 
 /* Doğrulama --------------------------------------------------------------- */
 
@@ -512,7 +521,8 @@ route("GET", "/api/notifications/dot", ({ me }) => {
   const requests = db.friendships.some((f) => f.receiver_id === me.id && f.status === "bekliyor");
   const myPostIds = new Set(db.posts.filter((p) => p.user_id === me.id).map((p) => p.id));
   const comments = db.comments.some(
-    (c) => myPostIds.has(c.post_id) && c.user_id !== me.id && (!me.last_seen_at || c.created_at > me.last_seen_at),
+    (c) => (myPostIds.has(c.post_id) || c.reply_to_user_id === me.id) && c.user_id !== me.id
+      && (!me.last_seen_at || c.created_at > me.last_seen_at),
   );
   const accepted = db.friendships.some(
     (f) => f.sender_id === me.id && f.status === "kabul" && f.updated_at && (!me.last_seen_at || f.updated_at > me.last_seen_at),
@@ -520,7 +530,7 @@ route("GET", "/api/notifications/dot", ({ me }) => {
   return { status: 200, data: { requests, comments, accepted } };
 });
 
-// Bildirimler: gelen istekler, kabul edilen isteklerim, gönderilerime yazılan yorumlar (son 30 gün, en fazla 50)
+// Bildirimler: gelen istekler, kabul edilen isteklerim, gönderilerime yazılan yorumlar, yorumlarıma yanıtlar (son 30 gün, en fazla 50)
 route("GET", "/api/notifications", ({ me }) => {
   const since = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString();
   const isNew = (at) => !me.last_seen_at || at > me.last_seen_at;
@@ -533,8 +543,11 @@ route("GET", "/api/notifications", ({ me }) => {
       .filter((f) => f.sender_id === me.id && f.status === "kabul" && f.updated_at)
       .map((f) => ({ type: "kabul", ref: f.id, at: f.updated_at, userId: f.receiver_id, post_id: null, excerpt: null })),
     ...db.comments
-      .filter((c) => myPostIds.has(c.post_id) && c.user_id !== me.id)
+      .filter((c) => myPostIds.has(c.post_id) && c.user_id !== me.id && c.reply_to_user_id !== me.id)
       .map((c) => ({ type: "yorum", ref: c.id, at: c.created_at, userId: c.user_id, post_id: c.post_id, excerpt: c.content.slice(0, 80) })),
+    ...db.comments
+      .filter((c) => c.reply_to_user_id === me.id && c.user_id !== me.id)
+      .map((c) => ({ type: "yanit", ref: c.id, at: c.created_at, userId: c.user_id, post_id: c.post_id, excerpt: c.content.slice(0, 80) })),
   ]
     .filter((n) => n.at >= since)
     .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : b.ref - a.ref))
@@ -639,6 +652,7 @@ route("DELETE", "/api/posts/:id", ({ me, params }) => {
   db.comments = db.comments.filter((c) => c.post_id !== post.id);
   db.reports = db.reports.filter((r) => r.post_id !== post.id && !commentIds.has(r.comment_id));
   db.saved_posts = db.saved_posts.filter((s) => s.post_id !== post.id);
+  db.comment_likes = db.comment_likes.filter((l) => !commentIds.has(l.comment_id));
   saveDb();
   return { status: 204 };
 });
@@ -737,7 +751,19 @@ route("POST", "/api/posts/:id/comments", ({ me, params, body }) => {
   if (content.length < 1) throw validation({ content: "Yorum yazmak için bir şeyler yazmalısın." });
   if (content.length > CONFIG.MAX_COMMENT_LENGTH) throw validation({ content: "Yorum en fazla 300 karakter olabilir." });
   assertClean(content);
-  const comment = { id: nextId(db.comments), post_id: post.id, user_id: me.id, content, created_at: nowIso() };
+  // Yanıt: tek seviye; yanıta yanıt da en üstteki yoruma bağlanır, bildirim yanıtlanan kişiye gider
+  let parentId = null;
+  let replyTo = null;
+  if (body.parent_id !== undefined && body.parent_id !== null) {
+    const parent = db.comments.find((c) => c.id === Number(body.parent_id));
+    if (!parent || parent.post_id !== post.id) throw validation({ parent_id: "Yanıtlamak istediğin yorum bulunamadı; silinmiş olabilir." });
+    parentId = parent.parent_id ?? parent.id;
+    replyTo = parent.user_id;
+  }
+  const comment = {
+    id: nextId(db.comments), post_id: post.id, user_id: me.id, content, created_at: nowIso(),
+    parent_id: parentId, reply_to_user_id: replyTo,
+  };
   db.comments.push(comment);
   saveDb();
   return { status: 201, data: serializeComment(comment, me.id) };
@@ -762,9 +788,35 @@ route("DELETE", "/api/comments/:id", ({ me, params }) => {
   const comment = db.comments.find((c) => c.id === Number(params.id));
   if (!comment) throw notFound("Bu yorum bulunamadı.");
   if (comment.user_id !== me.id) throw forbidden();
-  db.comments = db.comments.filter((c) => c !== comment);
+  // En üstteki yorum silinince yanıtları ve beğenileri de silinir
+  const removed = new Set(db.comments.filter((c) => c === comment || c.parent_id === comment.id).map((c) => c.id));
+  db.comments = db.comments.filter((c) => !removed.has(c.id));
+  db.comment_likes = db.comment_likes.filter((l) => !removed.has(l.comment_id));
   saveDb();
   return { status: 204 };
+});
+
+function visibleComment(me, id) {
+  const comment = db.comments.find((c) => c.id === Number(id));
+  if (!comment) throw notFound("Bu yorum bulunamadı.");
+  if (!canComment(findPost(comment.post_id), me.id)) throw new MockError(403, "NOT_FRIEND", "Yorumlar yalnızca arkadaşlara açık.");
+  return comment;
+}
+
+route("PUT", "/api/comments/:id/like", ({ me, params }) => {
+  const comment = visibleComment(me, params.id);
+  if (!db.comment_likes.some((l) => l.comment_id === comment.id && l.user_id === me.id)) {
+    db.comment_likes.push({ user_id: me.id, comment_id: comment.id, created_at: nowIso() });
+    saveDb();
+  }
+  return { status: 200, data: serializeComment(comment, me.id) };
+});
+
+route("DELETE", "/api/comments/:id/like", ({ me, params }) => {
+  const comment = visibleComment(me, params.id);
+  db.comment_likes = db.comment_likes.filter((l) => !(l.comment_id === comment.id && l.user_id === me.id));
+  saveDb();
+  return { status: 200, data: serializeComment(comment, me.id) };
 });
 
 route("POST", "/api/reports", ({ me, body }) => {

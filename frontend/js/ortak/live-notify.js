@@ -1,6 +1,6 @@
 /*
-  Anlık bildirim kutuları: hangi sayfada olursan ol, yeni bir arkadaşlık isteği, kabul ya da gönderine
-  yorum gelince ekranın üst köşesinde türüne özel simgeli küçük bir kutu belirir (birkaç saniye sonra kaybolur).
+  Anlık bildirim kutuları: hangi sayfada olursan ol, yeni bir arkadaşlık isteği, kabul, gönderine yorum
+  ya da yorumuna yanıt gelince ekranın üst köşesinde türüne özel simgeli küçük bir kutu belirir (birkaç saniye sonra kaybolur).
   - Bildirimler 20 saniyede bir sorulur (yalnızca sekme açıkken); sekmeye dönülünce hemen sorulur.
   - Hangi bildirimlerin gösterildiği tarayıcıda kişi başına saklanır; aynı bildirim iki kez çıkmaz.
   - İlk açılışta var olan bildirimler sessizce "gösterildi" sayılır; yalnızca bundan sonra gelenler çıkar.
@@ -20,7 +20,7 @@ const MAX_TOASTS = 3;
 const MAX_REMEMBERED = 300;
 const STORAGE_KEY = "sakin-gosterilen-bildirimler";
 
-const BADGE_ICON = { istek: "user-plus", kabul: "user-check", yorum: "message" };
+const BADGE_ICON = { istek: "user-plus", kabul: "user-check", yorum: "message", yanit: "reply" };
 
 let started = false;
 let userId = null;
@@ -109,9 +109,17 @@ function describe(item) {
       label: "Profili gör",
     };
   }
+  const commentHref = `gonderi.html?id=${item.post_id}#comment-${item.id.split("-")[1]}`;
+  if (item.type === "yanit") {
+    return {
+      text: [name, " yorumuna yanıt verdi: ", h("span", { class: "toast__excerpt" }, `“${item.excerpt ?? ""}”`)],
+      href: commentHref,
+      label: "Yanıtı gör",
+    };
+  }
   return {
     text: [name, " gönderine yorum yazdı: ", h("span", { class: "toast__excerpt" }, `“${item.excerpt ?? ""}”`)],
-    href: `gonderi.html?id=${item.post_id}#comments-root`,
+    href: commentHref,
     label: "Yorumu gör",
   };
 }

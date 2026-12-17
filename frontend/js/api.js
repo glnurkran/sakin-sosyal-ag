@@ -125,7 +125,11 @@ export const unsavePost = (postId) => del(`/api/posts/${postId}/save`);
 export const getSaved = (page = 1) => get(`/api/saved${q({ page })}`); // yalnızca kendi kaydettiklerim
 
 export const getComments = (postId) => get(`/api/posts/${postId}/comments`);
-export const createComment = (postId, content) => post(`/api/posts/${postId}/comments`, { content });
+// parentId verilirse yanıt olur (tek seviye; yanıta yanıt da en üstteki yoruma bağlanır)
+export const createComment = (postId, content, parentId = null) =>
+  post(`/api/posts/${postId}/comments`, parentId ? { content, parent_id: parentId } : { content });
+export const likeComment = (commentId) => put(`/api/comments/${commentId}/like`);
+export const unlikeComment = (commentId) => del(`/api/comments/${commentId}/like`);
 export const updateComment = (commentId, content) => patch(`/api/comments/${commentId}`, { content });
 export const deleteComment = (commentId) => del(`/api/comments/${commentId}`);
 

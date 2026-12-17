@@ -25,7 +25,11 @@ test("sahibi yorumları eskiden yeniye görür; Comment biçimi", async () => {
   assert.equal(res.status, 200);
   assert.equal(res.body.data.length, 2);
   const [first, second] = res.body.data;
-  assert.deepEqual(Object.keys(first).sort(), ["author", "content", "created_at", "id", "is_edited", "is_mine"]);
+  assert.deepEqual(Object.keys(first).sort(), [
+    "author", "content", "created_at", "id", "is_edited", "is_mine", "like_count", "liked_by_me", "parent_id", "reply_to",
+  ]);
+  assert.equal(first.parent_id, null);
+  assert.equal(first.reply_to, null);
   assert.equal(first.author.username, "ayse");
   assert.equal(first.is_mine, false);
   assert.equal(second.author.username, "deniz");
@@ -118,4 +122,79 @@ test("yorum düzenleme: arkadaşlık bittiyse NOT_FRIEND", async () => {
   const res = await mert.patch(`/api/comments/${created.body.data.id}`, { content: "Düzeltilmiş" });
   assert.equal(res.status, 403);
   assert.equal(res.body.error.code, "NOT_FRIEND");
+});
+
+/* Yanıtlar ve beğeniler ------------------------------------------------------ */
+
+test("yanıt: en üstteki yoruma bağlanır, yanıtlanan kişi reply_to'da; yanıta yanıt yine en üste bağlanır", async () => {
+  const deniz = await as(DEMO.email);
+  const ayse = await as("ayse@ornek.com");
+  const top = (await ayse.post("/api/posts/2/comments", { content: "Yanıtlanacak yorum" })).body.data;
+
+  const reply = await deniz.post("/api/posts/2/comments", { content: "Teşekkürler!", parent_id: top.id });
+  assert.equal(reply.status, 201);
+  assert.equal(reply.body.data.parent_id, top.id);
+  assert.equal(reply.body.data.reply_to.username, "ayse");
+
+  const nested = await ayse.post("/api/posts/2/comments", { content: "Rica ederim", parent_id: reply.body.data.id });
+  assert.equal(nested.status, 201);
+  assert.equal(nested.body.data.parent_id, top.id, "yanıta yanıt yine en üstteki yoruma bağlanır");
+  assert.equal(nested.body.data.reply_to.username, "deniz");
+
+  const list = (await deniz.get("/api/posts/2/comments")).body.data;
+  assert.ok(list.some((c) => c.id === nested.body.data.id && c.parent_id === top.id));
+});
+
+test("yanıt: başka gönderinin ya da olmayan yorumun altına yazılamaz", async () => {
+  const deniz = await as(DEMO.email);
+  const otherPostComment = Number(ctx.db.prepare("SELECT id FROM comments WHERE post_id <> 2 LIMIT 1").get().id);
+  for (const parent_id of [otherPostComment, 999999, "abc"]) {
+    const res = await deniz.post("/api/posts/2/comments", { content: "Yanıt", parent_id });
+    assert.equal(res.status, 400, String(parent_id));
+    assert.equal(res.body.error.code, "VALIDATION");
+    assert.ok(res.body.error.fields.parent_id);
+  }
+});
+
+test("en üstteki yorum silinince yanıtları da silinir", async () => {
+  const deniz = await as(DEMO.email);
+  const ayse = await as("ayse@ornek.com");
+  const top = (await ayse.post("/api/posts/2/comments", { content: "Silinecek yorum" })).body.data;
+  const reply = (await deniz.post("/api/posts/2/comments", { content: "Buna yanıt", parent_id: top.id })).body.data;
+  assert.equal((await ayse.del(`/api/comments/${top.id}`)).status, 204);
+  const ids = (await deniz.get("/api/posts/2/comments")).body.data.map((c) => c.id);
+  assert.ok(!ids.includes(top.id) && !ids.includes(reply.id));
+});
+
+test("yorum beğenisi: beğen/geri al; sayıyı yalnızca yorumun sahibi görür", async () => {
+  const deniz = await as(DEMO.email);
+  const ayse = await as("ayse@ornek.com");
+  const mine = (await ayse.post("/api/posts/2/comments", { content: "Beğenilecek yorum" })).body.data;
+  assert.equal(mine.like_count, 0);
+  assert.equal(mine.liked_by_me, false);
+
+  const liked = await deniz.put(`/api/comments/${mine.id}/like`);
+  assert.equal(liked.status, 200);
+  assert.equal(liked.body.data.liked_by_me, true);
+  assert.equal(liked.body.data.like_count, null, "başkası sayıyı görmez");
+  assert.equal((await deniz.put(`/api/comments/${mine.id}/like`)).status, 200, "ikinci kez beğenmek bir şey değiştirmez");
+
+  const seenByOwner = (await ayse.get("/api/posts/2/comments")).body.data.find((c) => c.id === mine.id);
+  assert.equal(seenByOwner.like_count, 1);
+  assert.equal(seenByOwner.liked_by_me, false);
+
+  const unliked = await deniz.del(`/api/comments/${mine.id}/like`);
+  assert.equal(unliked.status, 200);
+  assert.equal(unliked.body.data.liked_by_me, false);
+  assert.equal((await ayse.get("/api/posts/2/comments")).body.data.find((c) => c.id === mine.id).like_count, 0);
+});
+
+test("yorum beğenisi: yorumları göremeyen beğenemez; olmayan yorum 404; oturumsuz 401", async () => {
+  const elif = await as("elif@ornek.com");
+  const commentId = (await (await as(DEMO.email)).get("/api/posts/2/comments")).body.data[0].id;
+  const res = await elif.put(`/api/comments/${commentId}/like`);
+  assert.equal(res.status, 403);
+  assert.equal(res.body.error.code, "NOT_FRIEND");
+  assert.equal((await elif.put("/api/comments/999999/like")).status, 404);
+  assert.equal((await ctx.client().put(`/api/comments/${commentId}/like`)).status, 401);
 });
