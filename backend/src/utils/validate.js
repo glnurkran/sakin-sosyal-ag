@@ -1,6 +1,7 @@
 // Alan doğrulamaları. Mesajlar ön yüzdeki sahte sunucuyla (frontend/js/mock-server.js) aynıdır;
 // her fonksiyon hata varsa mesajı, yoksa null döndürür.
 import { stmt } from "../db/connection.js";
+import { isStoredUrl } from "../services/images.service.js";
 import {
   MIN_HOBBIES, MAX_HOBBIES, MIN_PASSWORD_LENGTH, MAX_NAME_LENGTH,
 } from "../config.js";
@@ -50,12 +51,14 @@ const IMAGE_LINK = /^https?:\/\/\S+$/i;
 
 /**
  * Görsel alanı (profil fotoğrafı, gönderi fotoğrafı): null/boş → kaldır; aksi hâlde
- * yalnızca data:image/(jpeg|png|webp);base64,… ya da http(s) bağlantısı, en fazla maxChars karakter.
- * { value } ya da { error } döner.
+ * data:image/(jpeg|png|webp);base64,… (yeni yükleme), http(s) bağlantısı ya da bu sunucuda kayıtlı
+ * "/uploads/…" yolu (ön yüz değişmemiş fotoğrafı geri gönderir), en fazla maxChars karakter.
+ * { value } ya da { error } döner. Kayıtlı yolun kişinin kendi fotoğrafı olduğunu çağıran kontrol eder.
  */
 export function checkImage(raw, maxChars) {
   const value = raw ? String(raw) : null;
   if (!value) return { value: null };
+  if (isStoredUrl(value)) return { value };
   if (!IMAGE_DATA_URL.test(value) && !IMAGE_LINK.test(value)) {
     return { error: "Bu fotoğraf kaydedilemedi. Başka bir görsel seçebilirsin." };
   }

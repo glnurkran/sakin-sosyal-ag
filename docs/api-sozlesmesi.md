@@ -73,11 +73,11 @@ Quota        { "limit": 2, "used": 1, "left": 1 }
 - `reaction_counts` **yalnızca `is_mine` true ise dolu, aksi hâlde `null`** gelir. Sayıların gizliliği sunucuda sağlanır, ön yüzde gizlemek yetmez.
 - `can_comment`: gönderi sahibi ise veya sahibiyle arkadaşsa `true`.
 - `is_edited`: JSON'da `true/false`; veritabanındaki 0/1 dönüştürülür.
-- `image_url`: gönderinin isteğe bağlı fotoğrafı ya da `null`. `photo_url` ile aynı biçim kuralları geçerlidir (aşağıya bak); sınır 700 000 karakter. Ön yüz görseli en uzun kenarı 1280 px JPEG'e küçültür.
+- `image_url`: gönderinin isteğe bağlı fotoğrafı ya da `null`. `photo_url` ile aynı kurallar geçerlidir (aşağıya bak): yüklemede data URL gönderilir, yanıtta `/uploads/…` yolu döner; sınır 700 000 karakter. Gönderi silinince dosyası da silinir. Ön yüz görseli en uzun kenarı 1280 px JPEG'e küçültür.
 - Yorum sayısı gönderi nesnesinde yoktur (bilinçli karar).
 - `is_saved`: gönderiyi görüntüleyen kişi kaydettiyse `true` ("sonra okuyacağım"). Kimin kaydettiği hiç kimseye gösterilmez.
 - `has_new_comments`: yalnızca `is_mine` true iken, gönderiye sahibinin `last_seen_at` zamanından sonra **başkası** yorum yazdıysa `true`; diğer her durumda `false`. Menüdeki "yeni yorum" noktasıyla aynı hesap, gönderi bazında. Ön yüz bunu kendi profilinde gönderinin üstünde küçük bir "Yeni yorum" etiketi olarak gösterir; sayı dönmez.
-- `photo_url`: ya `null`, ya `https://…` bağlantısı, ya da ön yüzün tarayıcıda 256×256 JPEG'e küçülttüğü görsel verisi: `data:image/jpeg;base64,…`. Sunucu yalnızca `data:image/(jpeg|png|webp);base64,` ile başlayan veya `http(s)://` bağlantılarını kabul eder, en fazla 300 000 karakter. Ayrı bir dosya yükleme adresi yoktur; değer `users.photo_url` sütununda olduğu gibi saklanır. Bu yüzden `app.js`'te `express.json({ limit: "1mb" })` kullanılır (varsayılan 100 KB yetmez).
+- `photo_url`: ya `null`, ya `https://…` bağlantısı, ya da sunucuda kayıtlı bir dosyanın yolu: `"/uploads/<32 hex>.jpg"` (ya da `.png`, `.webp`). Yeni fotoğraf yüklerken ön yüz, tarayıcıda 256×256 JPEG'e küçülttüğü görseli `data:image/jpeg;base64,…` olarak gönderir; sunucu yalnızca `data:image/(jpeg|png|webp);base64,` ile başlayan ve dosya imzası türüyle tutan verileri kabul eder (en fazla 300 000 karakter), dosyaya yazar ve yanıtta yolu döndürür. Değişmeyen fotoğrafın yolu geri gönderilebilir; başkasının dosya yolu kabul edilmez. Eski fotoğraf değiştirilince ya da silinince dosyası da silinir. Bu yüzden `app.js`'te `express.json({ limit: "1mb" })` kullanılır (varsayılan 100 KB yetmez).
 
 ```
 Notification { "id": "yorum-9", "type": "istek" | "kabul" | "yorum", "user": UserSummary,

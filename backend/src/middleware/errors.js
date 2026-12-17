@@ -37,6 +37,10 @@ export function errorHandler(err, req, res, next) {
     if (err.fields) error.fields = err.fields;
     return res.status(err.status).json({ error });
   }
+  // express.static (ör. /uploads) olmayan dosya için 404 hatası iletir
+  if (err.status === 404 || err.statusCode === 404) {
+    return res.status(404).json({ error: { code: "NOT_FOUND", message: "Aradığın şey bulunamadı." } });
+  }
   if (err.type === "entity.too.large") {
     return res.status(400).json({ error: { code: "VALIDATION", message: "Gönderdiğin veri çok büyük. Daha küçük bir görsel seçebilirsin." } });
   }

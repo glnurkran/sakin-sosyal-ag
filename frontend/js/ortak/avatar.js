@@ -1,12 +1,12 @@
 /*
   Avatar: kullanıcının fotoğrafı varsa fotoğraf, yoksa ya da yüklenemezse adının baş harfleri.
-  Yalnızca http/https bağlantıları ve profil düzenlemede hazırlanan görsel verisi (data:image/...) gösterilir.
+  Yalnızca http/https bağlantıları, sunucuda kayıtlı fotoğraflar (/uploads/...) ve profil düzenlemede hazırlanan görsel verisi (data:image/...) gösterilir.
 */
 
 import { h } from "./dom.js";
 import { initials } from "./format.js";
 
-const SAFE_PHOTO = /^(https?:\/\/|data:image\/(jpeg|png|webp);base64,)/i;
+const SAFE_PHOTO = /^(https?:\/\/|data:image\/(jpeg|png|webp);base64,|\/uploads\/[a-f0-9]{32}\.(jpg|png|webp)$)/i;
 
 const TONE_COUNT = 6;
 

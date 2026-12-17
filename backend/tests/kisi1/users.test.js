@@ -111,7 +111,7 @@ test("profil düzenleme: ad, bio, hobiler ve fotoğraf değişir; Me döner", as
   assert.equal(res.body.data.name, "Zeynep A.");
   assert.equal(res.body.data.bio, "Caz ve şiir.");
   assert.deepEqual(res.body.data.hobbies, [MUZIK]);
-  assert.equal(res.body.data.photo_url, photo);
+  assert.match(res.body.data.photo_url, /^\/uploads\/[a-f0-9]{32}\.jpg$/);
   assert.equal(res.body.data.email, "zeynep@ornek.com");
 
   const removed = await c.patch("/api/users/me", { photo_url: null });
