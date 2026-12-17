@@ -17,6 +17,7 @@ import { h, replaceChildren } from "../ortak/dom.js";
 import { renderAvatar } from "../ortak/avatar.js";
 import { fullDate, REACTIONS, relativeTime } from "../ortak/format.js";
 import { renderHeader } from "../ortak/header.js";
+import { emojiButton } from "../ortak/emoji-picker.js";
 import { icon } from "../ortak/icons.js";
 import { REACTION_ICONS, renderPostCard } from "../ortak/post-card.js";
 
@@ -267,7 +268,7 @@ function openReplyForm(post, target, thread) {
       h("label", { for: inputId }, "Yanıtladığın: ", h("strong", {}, target.author.name)),
     ),
     input,
-    h("div", { class: "form-actions" }, error, h("div", { class: "form-actions__buttons" }, counter, cancel, send)),
+    h("div", { class: "form-actions" }, error, h("div", { class: "form-actions__buttons" }, emojiButton(input), counter, cancel, send)),
   );
 
   input.addEventListener("input", () => { error.textContent = ""; update(); });
@@ -314,7 +315,7 @@ function openCommentEditor(comment, body, footer) {
   const form = h("form", { class: "comment-edit", novalidate: true },
     h("label", { class: "visually-hidden", for: inputId }, "Yorumunu düzenle"),
     input,
-    h("div", { class: "form-actions" }, error, h("div", { class: "form-actions__buttons" }, counter, cancel, save)),
+    h("div", { class: "form-actions" }, error, h("div", { class: "form-actions__buttons" }, emojiButton(input), counter, cancel, save)),
   );
 
   const close = () => {
@@ -375,7 +376,7 @@ function commentForm(post, list) {
   const form = h("form", { class: "comment-form", novalidate: true },
     h("label", { class: "visually-hidden", for: "comment-input" }, "Yorumun"),
     input,
-    h("div", { class: "form-actions" }, error, h("div", { class: "form-actions__buttons" }, counter, submit)),
+    h("div", { class: "form-actions" }, error, h("div", { class: "form-actions__buttons" }, emojiButton(input), counter, submit)),
   );
 
   input.addEventListener("keydown", (event) => {

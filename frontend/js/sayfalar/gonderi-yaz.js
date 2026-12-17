@@ -7,6 +7,7 @@
   Kurallar sunucuda da uygulanır; burada kullanıcıya erken bilgi vermek için tekrarlanır.
 */
 
+import { emojiButton } from "../ortak/emoji-picker.js";
 import { createPost, getMe, getPost, getQuota, updatePost } from "../api.js";
 import { h, replaceChildren } from "../ortak/dom.js";
 import { renderHeader } from "../ortak/header.js";
@@ -154,7 +155,7 @@ function renderForm({ hobbies, selectedHobbyId, content, imageUrl = null, submit
     h("div", { class: "field" },
       h("label", { class: "field__label", for: "post-content" }, "Ne paylaşmak istersin?"),
       textarea,
-      h("div", { class: "form-actions" }, contentError, counter),
+      h("div", { class: "form-actions" }, contentError, h("div", { class: "form-actions__buttons" }, emojiButton(textarea), counter)),
     ),
     photo.field,
     h("fieldset", { class: "field fieldset" },
