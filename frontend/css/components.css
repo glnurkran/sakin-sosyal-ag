@@ -2240,18 +2240,20 @@
   }
 }
 
-/* Ana sayfa: yalnızca 640 px'lik yazı sütununun iki yanındaki boşlukta, daha soluk */
-.leaves--feed {
+/* Menülü sayfalar: 640 px'lik yazı sütununun iki yanındaki boşlukta, daha soluk */
+.leaves--page {
   --leaf-width: min(270px, calc((100vw - var(--content-width)) / 2 - 24px));
   opacity: calc(var(--leaf-opacity) * 0.7);
 }
 
-.leaves--feed .leaves__corner--end {
+.leaves--page .leaves__corner--end {
   top: calc(var(--header-height) - 20px);
 }
 
+/* Yanlarda boşluk kalmayınca köşelerde küçük ve çok soluk; kartların arkasında kalır */
 @media (max-width: 1000px) {
-  .leaves--feed {
-    display: none;
+  .leaves--page {
+    --leaf-width: clamp(130px, 30vw, 200px);
+    opacity: calc(var(--leaf-opacity) * 0.5);
   }
 }

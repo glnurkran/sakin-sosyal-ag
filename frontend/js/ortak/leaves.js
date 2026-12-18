@@ -1,7 +1,8 @@
 /*
   Arka plan yaprakları: sayfanın köşelerinde soluk, ince çizgili yaprak dalları (tamamen süs).
   renderLeaves("auth") → giriş sayfası; dar ekranda da küçük ve daha soluk görünür
-  renderLeaves("feed") → ana sayfa; yalnızca geniş ekranda, yazı sütununun dışındaki boşluklarda
+  renderLeaves("page") → üst menüsü olan bütün sayfalar (header.js çağırır); geniş ekranda yazı sütununun
+                         dışındaki boşluklarda, dar ekranda köşelerde küçük ve çok soluk
   - İçeriğin arkasında durur, tıklamaları engellemez, ekran okuyucu okumaz.
   - Renk tokens.css'teki --color-leaf'ten gelir; salınım CSS'tedir ve hareket azaltma ayarında durur.
 */
@@ -52,6 +53,7 @@ const corner = (position) =>
   );
 
 export function renderLeaves(variant) {
+  if (document.querySelector(".leaves")) return; // menü yeniden çizilince ikinci kez eklenmesin
   document.body.prepend(
     h("div", { class: `leaves leaves--${variant}`, "aria-hidden": "true" }, corner("start"), corner("end")),
   );
