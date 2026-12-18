@@ -1,6 +1,6 @@
 /*
   Akış ekranı (ana sayfa)
-  - Sekmeler: "Arkadaşlarım" + kullanıcının seçtiği hobiler
+  - Sekmeler: "Arkadaşlarım" + kullanıcının seçtiği hobiler; simge üstte, yazı altta kutucuklar
   - Üstte kullanıcının kendi alanı: selamlama, günlük hak, hobiye göre davet cümlesi, hobi kısayolları
   - Sayfa başına 10 gönderi; "Daha fazla yükle" ile bilinçli devam, sonsuz kaydırma yok
   - Akış bitince "Bugünlük bu kadar" kartı
@@ -162,7 +162,7 @@ function renderTabs() {
         tabindex: tab.key === state.activeKey ? "0" : "-1",
         onClick: () => selectTab(tab.key),
         onKeydown: onTabKeydown,
-      }, tab.label),
+      }, hobbyIcon(tab.key, { size: 26 }), tab.label), // sekme anahtarı simgenin adıyla aynı
     ),
   );
   panelEl.setAttribute("aria-labelledby", `tab-${state.activeKey}`);

@@ -447,6 +447,54 @@
   }
 }
 
+/* Akış sekmeleri: simge üstte, yazı altta, her biri kendi kutusunda */
+.tabs--tiles {
+  gap: var(--space-2);
+  min-height: 72px; /* sekmeler gelmeden de yeri ayrılır */
+  padding: 3px; /* odak çizgisi kesilmesin */
+  margin: -3px;
+  border-bottom: 0;
+}
+
+.tabs--tiles .tab {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+}
+
+.tabs--tiles .tab:hover {
+  border-color: var(--color-accent);
+}
+
+.tabs--tiles .tab[aria-selected="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+}
+
+.tabs--tiles .tab[aria-selected="true"]::after {
+  content: none;
+}
+
+@media (max-width: 480px) {
+  .tabs--tiles {
+    gap: 6px;
+  }
+
+  .tabs--tiles .tab {
+    padding: var(--space-2) 6px;
+    font-size: var(--text-xs);
+  }
+}
+
 /* Sekmenin altında, ne gösterdiğini anlatan tek satır */
 .tab-note {
   color: var(--color-text-muted);
@@ -2303,7 +2351,7 @@
 /* Menülü sayfalar: 640 px'lik yazı sütununun iki yanındaki boşlukta, daha soluk */
 .leaves--page {
   --leaf-width: min(270px, calc((100vw - var(--content-width)) / 2 - 24px));
-  opacity: calc(var(--leaf-opacity) * 0.7);
+  opacity: calc(var(--leaf-opacity) * 0.85);
 }
 
 .leaves--page .leaves__corner--end {
@@ -2314,7 +2362,7 @@
 @media (max-width: 1000px) {
   .leaves--page {
     --leaf-width: clamp(130px, 30vw, 200px);
-    opacity: calc(var(--leaf-opacity) * 0.5);
+    opacity: calc(var(--leaf-opacity) * 0.65);
   }
 }
 
