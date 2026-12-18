@@ -12,14 +12,14 @@
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/components.css">
-  <script type="module" src="js/sayfalar/profil.js"></script>
+  <script type="module" src="js/sayfalar/profil.js" blocking="render"></script>
 </head>
 <body>
   <div id="app-header"></div>
 
   <main class="page stack-lg">
     <!-- Profil kartı ve gönderiler profil.js tarafından kurulur -->
-    <div id="profile-root"><p class="muted">Yükleniyor…</p></div>
+    <div id="profile-root"></div>
     <section id="posts-root" class="stack" aria-labelledby="posts-title"></section>
   </main>
 </body>

@@ -12,6 +12,7 @@ import { checkName, checkUsername } from "../ortak/validators.js";
 import { createCoverPicker } from "../ortak/covers.js";
 import { emojiButton } from "../ortak/emoji-picker.js";
 import { renderHeader } from "../ortak/header.js";
+import { showSkeleton } from "../ortak/skeleton.js";
 import { ACCEPTED_TYPES, PhotoError, prepareProfilePhoto } from "../ortak/photo.js";
 
 const MAX_BIO = 160;
@@ -21,6 +22,7 @@ init();
 
 async function init() {
   renderHeader("profil");
+  showSkeleton(root, "form");
 
   let me;
   let hobbies;

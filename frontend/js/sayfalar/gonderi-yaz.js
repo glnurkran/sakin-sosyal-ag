@@ -11,6 +11,7 @@ import { emojiButton } from "../ortak/emoji-picker.js";
 import { createPost, getMe, getPost, getQuota, updatePost } from "../api.js";
 import { h, replaceChildren } from "../ortak/dom.js";
 import { renderHeader } from "../ortak/header.js";
+import { showSkeleton } from "../ortak/skeleton.js";
 import { icon } from "../ortak/icons.js";
 import { ACCEPTED_TYPES, PhotoError, preparePostPhoto } from "../ortak/photo.js";
 import { promptFor } from "../ortak/prompts.js";
@@ -30,6 +31,7 @@ init();
 
 async function init() {
   renderHeader(editId ? null : "akis");
+  showSkeleton(root, "form");
 
   let me;
   try {

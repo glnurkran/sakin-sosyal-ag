@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/components.css">
-  <script type="module" src="js/sayfalar/arkadaslar.js"></script>
+  <script type="module" src="js/sayfalar/arkadaslar.js" blocking="render"></script>
 </head>
 <body>
   <div id="app-header"></div>
@@ -20,7 +20,7 @@
   <main class="page stack-lg">
     <h1>Arkadaşlar</h1>
     <!-- İki bölüm arkadaslar.js tarafından doldurulur -->
-    <section id="requests" aria-labelledby="requests-title"><p class="muted">Yükleniyor…</p></section>
+    <section id="requests" aria-labelledby="requests-title"></section>
     <section id="friends" aria-labelledby="friends-title"></section>
   </main>
 </body>

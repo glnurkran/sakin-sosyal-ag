@@ -10,6 +10,7 @@
 import { getFriendsFeed, getHobbyFeed, getMe, getQuota } from "../api.js";
 import { h, replaceChildren } from "../ortak/dom.js";
 import { renderHeader } from "../ortak/header.js";
+import { showSkeleton } from "../ortak/skeleton.js";
 import { renderAvatar } from "../ortak/avatar.js";
 import { hobbyIcon } from "../ortak/icons.js";
 import { helpCard } from "../ortak/help.js";
@@ -39,6 +40,8 @@ init();
 
 async function init() {
   renderHeader("akis");
+  showSkeleton(composerEl, "composer");
+  showSkeleton(panelEl, "posts");
   // Günlük hak ve arkadaş akışı, kullanıcı bilgisi beklenmeden aynı anda istenir
   const early = { quota: getQuota(), feed: new URLSearchParams(location.search).has("sekme") ? null : getFriendsFeed(1) };
   early.quota.catch(() => {});
@@ -228,7 +231,7 @@ async function loadFeed({ reset, request }) {
   if (reset) {
     state.page = 1;
     state.firstPage = null;
-    replaceChildren(panelEl, h("p", { class: "muted", "aria-busy": "true" }, "Yükleniyor…"));
+    showSkeleton(panelEl, "posts");
   }
 
   let result;

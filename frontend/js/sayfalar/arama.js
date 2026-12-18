@@ -8,6 +8,7 @@
 import { getMe, getSuggestions, searchUsers } from "../api.js";
 import { h, replaceChildren } from "../ortak/dom.js";
 import { renderHeader } from "../ortak/header.js";
+import { showSkeleton } from "../ortak/skeleton.js";
 import { renderUserCard } from "../ortak/user-row.js";
 
 const MIN_LENGTH = 2;
@@ -23,15 +24,14 @@ let searchToken = 0;
 
 init();
 
-async function init() {
-  try {
-    await getMe();
-  } catch (err) {
+function init() {
+  renderHeader("arama");
+  showSkeleton(suggestionsEl, "rows");
+  // Oturum denetimi ve öneriler aynı anda istenir; sayfa beklemeden kurulur
+  getMe().catch((err) => {
     if (err.status === 401) location.href = "index.html";
     else replaceChildren(resultsEl, errorNotice(err.message));
-    return;
-  }
-  renderHeader("arama");
+  });
 
   input.addEventListener("input", () => {
     clearTimeout(timer);
@@ -101,7 +101,8 @@ async function loadSuggestions() {
   try {
     suggestions = await getSuggestions();
   } catch {
-    return; // öneriler gelmezse arama yine çalışır
+    replaceChildren(suggestionsEl); // öneriler gelmezse arama yine çalışır
+    return;
   }
 
   const title = h("h2", { class: "card__title", id: "suggestions-title" }, "Seninle aynı hobileri seçenler");
