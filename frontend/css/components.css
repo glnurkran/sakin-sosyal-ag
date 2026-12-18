@@ -2307,3 +2307,52 @@
 .help-card .help-list {
   margin-top: var(--space-4);
 }
+
+/* Zil baloncuğu (bell-bubble.js) --------------------------------------------- */
+
+.bell-bubble {
+  position: fixed;
+  z-index: 25;
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  animation: bubble-in 260ms ease-out;
+  transition: opacity 500ms ease;
+}
+
+.bell-bubble:hover {
+  color: var(--color-on-accent);
+}
+
+/* Zili gösteren ok ucu */
+.bell-bubble::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: var(--arrow-left, 50%);
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  background: inherit;
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.bell-bubble.is-leaving {
+  opacity: 0;
+}
+
+@keyframes bubble-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.9); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Orta genişlikte sağ üstteki bildirim kutuları zilin üstüne gelmesin; altta dursun */
+@media (max-width: 1100px) {
+  .toast-stack {
+    top: auto;
+    bottom: var(--space-4);
+  }
+}
