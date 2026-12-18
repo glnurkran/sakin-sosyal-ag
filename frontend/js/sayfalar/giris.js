@@ -1,15 +1,16 @@
 /*
   Giriş / Kayıt ekranı (index.html)
   index.html        → Giriş yap
-  index.html?kayit  → Kayıt ol (ad, kullanıcı adı, e-posta, şifre, 1–3 hobi; gerekiyorsa davet kodu)
+  index.html?kayit  → Kayıt ol (ad, kullanıcı adı, e-posta, şifre, en az 1 hobi; gerekiyorsa davet kodu)
   Zaten giriş yapılmışsa doğrudan akışa gider.
   Demo hesap notu yalnızca sunucuda demo verisi varken, davet kodu alanı yalnızca gerektiğinde gösterilir.
 */
 
 import { getAuthOptions, getHobbies, getMe, login, register, USE_MOCK } from "../api.js";
 import { h, replaceChildren } from "../ortak/dom.js";
-import { addPasswordToggle, createField, createHobbyPicker, createPasswordChecklist, showFieldErrors } from "../ortak/form.js";
-import { checkName, checkPassword, checkUsername, describeEmailProblem, passwordChecklist } from "../ortak/validators.js";
+import { addPasswordToggle, createField, createHobbyPicker, createPasswordStrength, showFieldErrors } from "../ortak/form.js";
+import { checkName, checkPassword, checkUsername, describeEmailProblem, passwordStrength } from "../ortak/validators.js";
+import { renderLeaves } from "../ortak/leaves.js";
 import { renderThemeToggle } from "../ortak/theme.js";
 
 const panel = document.getElementById("auth-panel");
@@ -21,6 +22,7 @@ const tabs = {
   kayit: document.getElementById("tab-kayit"),
 };
 
+renderLeaves("auth");
 init();
 
 async function init() {
@@ -153,30 +155,18 @@ async function renderRegister(focus) {
     name: "email", label: "E-posta", type: "email", autocomplete: "email", placeholder: "ornek@posta.com", spellcheck: "false",
     validate: (value) => describeEmailProblem(value),
   });
-  const checklist = createPasswordChecklist(passwordChecklist);
+  const strength = createPasswordStrength(passwordStrength);
   const password = createField({
     name: "password",
     label: "Şifre",
     type: "password",
     autocomplete: "new-password",
-    after: checklist.element,
+    hint: "En az 8 karakter. Birkaç kelimelik uzun bir şifre hem güçlü hem akılda kalıcıdır.",
+    after: strength.element,
     validate: checkPassword,
   });
   addPasswordToggle(password);
-  const passwordAgain = createField({
-    name: "password_again",
-    label: "Şifre (tekrar)",
-    type: "password",
-    autocomplete: "new-password",
-    validate: (value) => {
-      if (!value) return "Şifreni bir kez daha yazmalısın.";
-      return value === password.input.value ? null : "Şifreler birbirini tutmuyor.";
-    },
-  });
-  password.input.addEventListener("input", () => {
-    checklist.update(password.input.value);
-    if (passwordAgain.input.value) passwordAgain.validate();
-  });
+  password.input.addEventListener("input", () => strength.update(password.input.value));
   const picker = createHobbyPicker(hobbies, { legend: "Hangi hobilerle ilgileniyorsun?" });
   const invite = options.invite_required
     ? createField({
@@ -204,7 +194,6 @@ async function renderRegister(focus) {
     username.field,
     email.field,
     password.field,
-    passwordAgain.field,
     invite?.field,
     picker.element,
     h("p", { class: "field__hint" }, "Akışında Arkadaşlarım sekmesinin yanında seçtiğin hobilerin sekmeleri olur. Hobilerini sonradan profilinden değiştirebilirsin."),
@@ -217,7 +206,7 @@ async function renderRegister(focus) {
     replaceChildren(formError);
 
     // Sunucu aynı kuralları yeniden denetler; burada kişi göndermeden önce uyarılır
-    const results = [name, username, email, password, passwordAgain, invite].filter(Boolean).map((f) => f.validate());
+    const results = [name, username, email, password, invite].filter(Boolean).map((f) => f.validate());
     results.push(picker.validate());
     if (!results.every(Boolean)) {
       form.querySelector('[aria-invalid="true"]')?.focus();

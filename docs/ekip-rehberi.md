@@ -302,7 +302,7 @@ Hobi id'leri ve slug'ları değişmez; ön yüz ve demo verisi bunlara güvenir.
 - Tüm zamanlar UTC olarak ISO 8601 biçiminde saklanır ve döner: `2026-12-12T09:30:00Z`. Yerel saate çevirmeyi ön yüz yapar.
 - **Günlük sınır Türkiye saatine göre hesaplanır** (00:00'da sıfırlanır, UTC+3). Örnek sorgu: `WHERE user_id = ? AND date(created_at, '+3 hours') = date('now', '+3 hours')`.
 - `username`: 3–20 karakter, harfle başlar; yalnızca küçük harf (Türkçe karakter olmadan), rakam ve `_`; kayıtta küçük harfe çevrilir. `email` da küçük harfe çevrilerek saklanır; `ad@alan.uzantı` biçiminde, Türkçe karakter ve boşluk olmadan, en fazla 254 karakter.
-- `name`: 2–50 karakter; harfle başlar, yalnızca harf, boşluk, `.`, `'` ve `-`. `bio`: en fazla 160 karakter. Şifre: 8–64 karakter; en az bir büyük harf, bir küçük harf ve bir rakam; yaygın şifrelerden biri olamaz. Profil düzenlemede değişmeyen ad ve kullanıcı adı yeniden denetlenmez. Kurallar sunucuda `utils/validate.js`, ön yüzde `js/ortak/validators.js` içindedir; ikisi aynı mesajları verir.
+- `name`: 2–50 karakter; harfle başlar, yalnızca harf, boşluk, `.`, `'` ve `-`. `bio`: en fazla 160 karakter. Şifre: 8–64 karakter (en fazla 72 bayt), her karakter serbest, büyük harf ya da rakam zorunlu değil; yaygın ve kolay tahmin edilen şifreler kabul edilmez. Formdaki güç göstergesi yalnızca bilgi verir. Profil düzenlemede değişmeyen ad ve kullanıcı adı yeniden denetlenmez. Kurallar sunucuda `utils/validate.js`, ön yüzde `js/ortak/validators.js` içindedir; ikisi aynı mesajları verir.
 - Her bağlantı açıldığında `PRAGMA foreign_keys = ON` çalıştırılır (`connection.js`); SQLite bunu varsayılan olarak kapalı tutar.
 - Arkadaşlık tek satırdır: A→B isteği kabul edilince A ile B arkadaştır; ters yönde ikinci satır açılmaz. İstek geri çekilince veya arkadaşlıktan çıkılınca satır silinir.
 
@@ -321,7 +321,7 @@ export const PAGE_SIZE          = 10;
 export const MAX_POST_LENGTH    = 500;
 export const MAX_COMMENT_LENGTH = 300;
 export const MAX_BIO_LENGTH     = 160;
-export const MIN_HOBBIES = 1, MAX_HOBBIES = 3;
+export const MIN_HOBBIES        = 1; // üst sınır yok
 export const SUGGESTION_LIMIT   = 5;
 export const SEARCH_LIMIT       = 20;
 export const TIMEZONE_OFFSET    = '+3 hours';
@@ -331,7 +331,7 @@ Arka yüz ES modülü kullanır (`package.json` içinde `"type": "module"`; `imp
 
 | Konu | Kural | Uygulayan |
 | --- | --- | --- |
-| Hobi seçimi | Kayıtta ve profil düzenlemede 1–3 hobi; aynı hobi iki kez seçilemez | Kişi 1 |
+| Hobi seçimi | Kayıtta ve profil düzenlemede en az 1 hobi, üst sınır yok; aynı hobi iki kez seçilemez | Kişi 1 |
 | Arkadaşlık isteği | Kendine istek yok; iki kişi arasında (iki yönde de) tek kayıt olur. Reddedilen isteğin göndereni aynı kişiye yeniden istek atamaz | Kişi 1 |
 | Karşılıklı istek | B, kendisine istek atmış olan A'ya istek atarsa yeni kayıt açılmaz; A'nın isteği kabul edilmiş sayılır | Kişi 1 |
 | Arama | Ad veya kullanıcı adında geçen, büyük/küçük harf duyarsız; sonuçta ortak hobiler | Kişi 1 |

@@ -3,7 +3,7 @@
 import { stmt } from "../db/connection.js";
 import { isStoredUrl } from "../services/images.service.js";
 import {
-  MIN_HOBBIES, MAX_HOBBIES, MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH,
+  MIN_HOBBIES, MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH,
   MIN_NAME_LENGTH, MAX_NAME_LENGTH, MIN_USERNAME_LENGTH, MAX_USERNAME_LENGTH, MAX_EMAIL_LENGTH,
 } from "../config.js";
 
@@ -46,28 +46,38 @@ export function checkEmail(email) {
   return null;
 }
 
-// Tahmini kolay şifreler (küçük harfe çevrilmiş hâlleri); büyük/küçük harf + rakam kuralına uyanlar seçildi
+// Kolay tahmin edilen şifreler: tam eşleşenler, "kelime + birkaç rakam" biçimindekiler ve tekrar/sıra kalıpları
 const COMMON_PASSWORDS = new Set([
-  "password1", "password123", "passw0rd", "qwerty123", "qwerty1234", "asdf1234", "asd12345", "abc12345",
-  "abcd1234", "aa123456", "a1234567", "a12345678", "q1w2e3r4", "1q2w3e4r", "1qaz2wsx", "welcome1", "letmein1",
-  "sifre123", "sifre1234", "parola123", "sakin123", "sakin1234", "deneme123", "deneme1234", "galatasaray1",
-  "fenerbahce1", "besiktas1", "trabzonspor1", "istanbul34", "turkiye123",
+  "abc12345", "abcd1234", "abc123456", "aa123456", "a1234567", "a12345678", "asd12345", "asd123456", "asdasd123",
+  "q1w2e3r4", "q1w2e3r4t5", "1q2w3e4r", "1q2w3e4r5t", "1qaz2wsx", "qazwsxedc", "123qweasd", "qwe12345", "qwe123456",
+  "123456abc", "12345678a", "123456789a",
 ]);
+const COMMON_WORDS = new RegExp("^(?:" + [
+  "password", "passw0rd", "p@ssw0rd", "qwerty", "qwertyui", "qwertyuiop", "asdf", "asdfgh", "asdfghjk", "asdfghjkl", "zxcvbnm",
+  "welcome", "letmein", "iloveyou", "admin", "administrator", "sunshine", "princess", "football", "superman", "monkey", "dragon",
+  "sifre", "şifre", "sifrem", "şifrem", "parola", "parolam", "deneme", "merhaba", "seniseviyorum", "askim", "aşkım",
+  "galatasaray", "fenerbahce", "fenerbahçe", "besiktas", "beşiktaş", "trabzonspor", "istanbul", "turkiye", "türkiye", "sakin",
+].join("|") + ")[0-9]{0,4}[.!?*]{0,2}$");
+const SEQUENCES = ["01234567890123456789", "98765432109876543210", "abcdefghijklmnopqrstuvwxyz"];
+
+function isCommonPassword(password) {
+  const p = password.toLowerCase();
+  return COMMON_PASSWORDS.has(p)
+    || COMMON_WORDS.test(p)
+    || /^(.{1,4})\1+$/u.test(p) // aaaaaaaa, 12121212, abcdabcd
+    || SEQUENCES.some((seq) => seq.includes(p));
+}
 
 /**
- * Şifre kuralları: 8–64 karakter (en fazla 72 bayt), en az bir küçük harf, bir büyük harf ve bir rakam;
- * yaygın şifrelerden biri değildir.
+ * Şifre kuralları: 8–64 karakter (en fazla 72 bayt) ve kolay tahmin edilen bir şifre olmaması.
+ * Büyük harf/rakam zorunluluğu yok (NIST SP 800-63B): zorunluluk insanları "Sifre123" gibi kalıplara iter.
  */
 export function checkPassword(password) {
   if (typeof password !== "string" || !password) return "Şifreni yazmalısın.";
   if (password.length < MIN_PASSWORD_LENGTH) return `Şifren en az ${MIN_PASSWORD_LENGTH} karakter olmalı.`;
-  if (password.length > MAX_PASSWORD_LENGTH || Buffer.byteLength(password) > 72) {
-    return `Şifren en fazla ${MAX_PASSWORD_LENGTH} karakter olabilir.`;
-  }
-  if (!/\p{Ll}/u.test(password)) return "Şifrende en az bir küçük harf olmalı.";
-  if (!/\p{Lu}/u.test(password)) return "Şifrende en az bir büyük harf olmalı.";
-  if (!/\p{Nd}/u.test(password)) return "Şifrende en az bir rakam olmalı.";
-  if (COMMON_PASSWORDS.has(password.toLowerCase())) return "Bu şifre çok yaygın, kolay tahmin edilir. Başka bir şifre seçebilirsin.";
+  if (password.length > MAX_PASSWORD_LENGTH) return `Şifren en fazla ${MAX_PASSWORD_LENGTH} karakter olabilir.`;
+  if (Buffer.byteLength(password) > 72) return "Şifren biraz uzun oldu (Türkçe harfler daha çok yer tutar). Kısaltabilirsin.";
+  if (isCommonPassword(password)) return "Bu şifre çok yaygın, kolay tahmin edilir. Başka bir şifre seçebilirsin.";
   return null;
 }
 
@@ -77,9 +87,7 @@ export function checkHobbyIds(hobbyIds) {
   if (!ids.every(Number.isInteger)) return "Geçersiz bir hobi seçildi.";
   const unique = [...new Set(ids)];
   if (unique.length !== ids.length) return "Aynı hobiyi iki kez seçemezsin.";
-  if (unique.length < MIN_HOBBIES || unique.length > MAX_HOBBIES) {
-    return `${MIN_HOBBIES} ile ${MAX_HOBBIES} arasında hobi seçebilirsin.`;
-  }
+  if (unique.length < MIN_HOBBIES) return `En az ${MIN_HOBBIES} hobi seçmelisin.`; // üst sınır yok
   if (!unique.every((id) => hobbyExists.get(id))) return "Geçersiz bir hobi seçildi.";
   return null;
 }

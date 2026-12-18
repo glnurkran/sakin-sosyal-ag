@@ -40,6 +40,10 @@
 
   --color-focus: #5E7F6B;
 
+  /* Arka plandaki yaprak dalları (leaves.js) */
+  --color-leaf: #7F9F8B;
+  --leaf-opacity: 0.34;
+
   /* Geri alınamayan işlemler (silme) için yumuşak kiremit; parlak kırmızı değil */
   --color-danger: #8E5444;
   --color-danger-strong: #774537;
@@ -137,6 +141,9 @@
   --color-error-border: #583C34;
 
   --color-focus: #8DB39A;
+
+  --color-leaf: #6F927C;
+  --leaf-opacity: 0.26;
 
   --color-danger: #E6B2A4;
   --color-danger-strong: #F0C6BA;
