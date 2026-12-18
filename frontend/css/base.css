@@ -52,13 +52,13 @@ svg {
 }
 
 a {
-  color: var(--color-accent);
+  color: var(--color-accent-strong); /* krem zeminde de okunur (5.4:1) */
   text-decoration-thickness: 1px;
   text-underline-offset: 2px;
 }
 
 a:hover {
-  color: var(--color-accent-strong);
+  color: var(--color-text);
 }
 
 button,

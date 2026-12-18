@@ -31,7 +31,7 @@ Hobi temalı, sakin kullanımlı basit bir sosyal ağ. 3 kişilik ders projesi. 
 
 ## Tasarım
 
-- Renkler: arka plan `#FAF8F3`, kart çerçevesi `#CFC8B8`, vurgu `#5E7F6B`, metin `#2B2B2B`. Parlak kırmızı, neon, gölge yok; neredeyse hiç animasyon yok (tek sürekli hareket arka plandaki soluk yaprak dallarının yavaş salınımı, `js/ortak/leaves.js`).
+- Renkler: arka plan `#F3EDE1`, kart çerçevesi `#CFC8B8`, vurgu `#5E7F6B`, metin `#2B2B2B`. Parlak kırmızı, neon, gölge yok; neredeyse hiç animasyon yok (tek sürekli hareket arka plandaki soluk yaprak dallarının yavaş salınımı, `js/ortak/leaves.js`).
 - Yazı tipleri: arayüz Inter, gönderi metni Lora. Renk ve boşluklar `frontend/css/tokens.css`'teki CSS değişkenlerinden gelir.
 - Aydınlık/karanlık mod: renkler `tokens.css`'te iki blokta tanımlıdır (`:root` ve `:root[data-theme="dark"]`). Yeni bir renk değişkeni eklenirse ikisine de eklenir; CSS ve JS içine sabit renk yazılmaz. Her sayfanın `<head>` kısmında `js/ortak/theme-boot.js` CSS'ten önce yüklenir.
 - Üç renk katmanı: krem zemin, açık adaçayı "kişisel alan" (yazma alanı, profil kartı), beyaz gönderi kartları.

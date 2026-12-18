@@ -466,7 +466,7 @@
   padding: var(--space-2) var(--space-3);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
+  background: transparent; /* seçili değilken zemine karışır; kartlar ve seçili sekme öne çıkar */
   transition: background var(--transition-fast), border-color var(--transition-fast);
 }
 
@@ -765,7 +765,7 @@
 .post-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-5); /* bir gönderinin nerede bittiği belli olsun */
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1550,7 +1550,7 @@
 
 .auth-brand__slogan {
   margin-top: var(--space-1);
-  color: var(--color-accent);
+  color: var(--color-accent-strong);
   font-family: var(--font-reading);
   font-size: var(--text-lg);
   font-style: italic;
