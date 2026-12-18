@@ -2542,3 +2542,33 @@
 .skeleton__composer .skeleton__input {
   background: var(--color-personal-band);
 }
+
+/* Kalem düğmesi (write-button.js) ------------------------------------------- */
+/* Gölge yok; aşağı kaydırınca söner, yukarı kaydırınca geri gelir */
+
+.write-button {
+  position: fixed;
+  right: max(var(--space-4), calc(50vw - 480px)); /* geniş ekranda yazıdan çok uzağa kaçmaz */
+  bottom: calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: var(--border-width) solid var(--color-bg); /* altından geçen karttan ayrılır */
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  transition: opacity 220ms ease, visibility 220ms ease, background var(--transition-fast);
+}
+
+.write-button:hover {
+  background: var(--color-accent-strong);
+  color: var(--color-on-accent);
+}
+
+/* Klavyeyle üzerindeyken sönmez; odak kaybolmasın */
+.write-button.is-hidden:not(:focus-visible) {
+  opacity: 0;
+  visibility: hidden;
+}

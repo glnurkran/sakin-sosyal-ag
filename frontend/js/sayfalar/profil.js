@@ -28,6 +28,7 @@ import { showSkeleton, skeleton } from "../ortak/skeleton.js";
 import { hobbyIcon, icon } from "../ortak/icons.js";
 import { createMenu } from "../ortak/menu.js";
 import { renderPostCard } from "../ortak/post-card.js";
+import { showWriteButton } from "../ortak/write-button.js";
 
 const profileRoot = document.getElementById("profile-root");
 const postsRoot = document.getElementById("posts-root");
@@ -42,6 +43,7 @@ async function init() {
   const guess = requestedUsername ?? recallHeader()?.me?.username;
   const guessedMine = !requestedUsername || requestedUsername === recallHeader()?.me?.username;
   renderHeader(guessedMine ? "profil" : null);
+  showWriteButton();
   showSkeleton(profileRoot, "profile");
   const early = guess ? getProfile(guess) : null;
   early?.catch(() => {});

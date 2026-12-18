@@ -10,6 +10,7 @@ import { h, replaceChildren } from "../ortak/dom.js";
 import { renderHeader } from "../ortak/header.js";
 import { showSkeleton } from "../ortak/skeleton.js";
 import { renderPostCard } from "../ortak/post-card.js";
+import { showWriteButton } from "../ortak/write-button.js";
 
 const root = document.getElementById("saved-root");
 let page = 1;
@@ -18,6 +19,7 @@ init();
 
 function init() {
   renderHeader("profil");
+  showWriteButton();
   showSkeleton(root, "posts");
   load({ reset: true });
 
