@@ -11,6 +11,7 @@ import { getMe, getNotificationDot } from "../api.js";
 import { renderAvatar } from "./avatar.js";
 import { h } from "./dom.js";
 import { icon } from "./icons.js";
+import { renderLeaves } from "./leaves.js";
 import { startLiveNotifications } from "./live-notify.js";
 import { renderThemeToggle } from "./theme.js";
 
@@ -25,6 +26,7 @@ const LINKS = [
 export async function renderHeader(current) {
   const mount = document.getElementById("app-header");
   if (!mount) return;
+  renderLeaves("page"); // arka plan yaprakları: menünün olduğu her sayfada, bir kez
 
   // Nokta ve kullanıcı bilgisi birlikte istenir; biri gelmezse menü yine çizilir
   const [dotResult, meResult] = await Promise.allSettled([getNotificationDot(), getMe()]);

@@ -12,7 +12,6 @@ import { h, replaceChildren } from "../ortak/dom.js";
 import { renderHeader } from "../ortak/header.js";
 import { renderAvatar } from "../ortak/avatar.js";
 import { hobbyIcon } from "../ortak/icons.js";
-import { renderLeaves } from "../ortak/leaves.js";
 import { renderPostCard } from "../ortak/post-card.js";
 import { endTextFor, greetingFor, promptFor } from "../ortak/prompts.js";
 import { DAILY_LIMIT_MESSAGE, renderQuota } from "../ortak/quota.js";
@@ -31,7 +30,6 @@ const composerEl = document.getElementById("composer");
 const tabsEl = document.getElementById("feed-tabs");
 const panelEl = document.getElementById("feed-panel");
 
-renderLeaves("feed");
 init();
 
 async function init() {
