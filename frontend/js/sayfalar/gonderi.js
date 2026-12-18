@@ -2,16 +2,18 @@
   Gönderi detayı ekranı: gonderi.html?id=42
   - Gönderi kartı (tepkiler; sahibiyse tepki sayıları). Düzenle / Sil / Şikayet et kartın "⋯" menüsünde
   - Sahibiyse: "Kimler tepki verdi" listesi
-  - Yorumlar yalnızca gönderi sahibi ve arkadaşlarına açık; kişi yalnızca kendi yorumunu düzenler ve siler
+  - Yorumlar yalnızca gönderi sahibi ve arkadaşlarına açık; kişi yalnızca kendi yorumunu düzenler,
+    kendi yorumunu ve kendi gönderisindeki bütün yorumları silebilir
+  - Arkadaş değilse yorumların yerinde gönderi sahibine istek gönderme satırı çıkar
   - Yorumlara yanıt (tek seviye: yanıtlar en üstteki yorumun altında toplanır) ve beğeni;
     beğeni sayısını yalnızca yorumun sahibi görür
   - Adres #comment-12 ile açılırsa o yoruma kaydırılır ve kısa süre vurgulanır (bildirimlerden gelince)
 */
 
 import {
-  createComment, deleteComment, getComments, getPost, getReactions, likeComment, unlikeComment, updateComment,
+  createComment, deleteComment, getComments, getPost, getProfile, getReactions, likeComment, unlikeComment, updateComment,
 } from "../api.js";
-import { renderUserRow } from "../ortak/user-row.js";
+import { renderUserCard, renderUserRow } from "../ortak/user-row.js";
 import { confirmDialog } from "../ortak/dialog.js";
 import { h, replaceChildren } from "../ortak/dom.js";
 import { renderAvatar } from "../ortak/avatar.js";
@@ -103,9 +105,11 @@ async function renderComments(post) {
       h("div", { class: "card stack" },
         title,
         h("p", { class: "notice notice--info" }, "Yorumlar yalnızca arkadaşlara açık."),
-        h("p", { class: "field__hint" }, "Bu gönderiye yine de tepki verebilirsin."),
+        h("p", { class: "field__hint" }, "Arkadaş olursanız yorumları görüp yazabilirsin. Tepkini şimdi de verebilirsin."),
+        h("ul", { class: "user-list", role: "list", id: "comments-friend" }),
       ),
     );
+    renderFriendRow(post);
     return;
   }
 
@@ -126,6 +130,26 @@ async function renderComments(post) {
   } catch (err) {
     list.replaceWith(errorNotice(err.message));
   }
+}
+
+/** Kilitli yorumların altında gönderi sahibi ve arkadaşlık düğmesi; arkadaş olununca yorumlar açılır. */
+async function renderFriendRow(post) {
+  let profile;
+  try {
+    profile = await getProfile(post.author.username);
+  } catch {
+    return; // düğme gelmezse kişi yine profilden istek gönderebilir
+  }
+  const onChange = async ({ status }) => {
+    if (status !== "arkadas") return;
+    const fresh = await getPost(post.id).catch(() => null);
+    if (fresh?.can_comment) renderComments(fresh);
+  };
+  document.getElementById("comments-friend")?.append(renderUserCard({
+    user: post.author,
+    common_hobbies: profile.common_hobbies,
+    friendship: profile.friendship,
+  }, { onChange }));
 }
 
 function emptyComments() {
@@ -218,12 +242,20 @@ function commentItem(post, comment, thread) {
   if (comment.is_mine) {
     const edit = h("button", { class: "comment__action", type: "button", "aria-label": "Yorumunu düzenle" }, "Düzenle");
     edit.addEventListener("click", () => openCommentEditor(comment, body, footer));
-    const remove = h("button", { class: "comment__action", type: "button", "aria-label": "Yorumunu sil" }, "Sil");
+    footer.append(edit);
+  }
+  // Yorumu yazan da, gönderinin sahibi de silebilir
+  if (comment.is_mine || post.is_mine) {
+    const remove = h("button", {
+      class: "comment__action",
+      type: "button",
+      "aria-label": comment.is_mine ? "Yorumunu sil" : `${comment.author.name} adlı kişinin yorumunu sil`,
+    }, "Sil");
     remove.addEventListener("click", async () => {
       const isTop = !comment.parent_id;
       const hasReplies = isTop && thread.querySelector(".comment-replies > li");
       const ok = await confirmDialog({
-        title: "Yorumun silinsin mi?",
+        title: comment.is_mine ? "Yorumun silinsin mi?" : "Bu yorum silinsin mi?",
         message: hasReplies ? "Altındaki yanıtlar da silinecek. Bu işlem geri alınamaz." : "Bu işlem geri alınamaz.",
         confirmLabel: "Sil",
         tone: "danger",
@@ -241,7 +273,7 @@ function commentItem(post, comment, thread) {
         body.append(errorNotice(err.message));
       }
     });
-    footer.append(edit, remove);
+    footer.append(remove);
   }
   return item;
 }

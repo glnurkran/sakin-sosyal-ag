@@ -2,7 +2,7 @@ import { Router } from "express";
 import { stmt } from "../db/connection.js";
 import { requireAuth } from "../middleware/auth.js";
 import { notFoundError } from "../middleware/errors.js";
-import { friendsFeed, hobbyFeed, userPosts, savedPosts, parsePage } from "../services/posts.service.js";
+import { friendsFeed, hobbyFeed, userPosts, savedPosts, toTryPosts, parsePage } from "../services/posts.service.js";
 import { findUserByUsername } from "../services/users.service.js";
 
 // /api altına bağlanır; bu yüzden requireAuth router'ın tamamına değil, her adrese ayrı konur
@@ -33,6 +33,11 @@ router.get("/users/:username/posts", requireAuth, (req, res) => {
 // GET /api/saved?page= — kaydettiğim gönderiler, son kaydedilen en üstte (yalnızca ben görürüm)
 router.get("/saved", requireAuth, (req, res) => {
   res.json({ data: savedPosts(req.user.id, parsePage(req.query.page)) });
+});
+
+// GET /api/to-try?page= — "Denemek istiyorum" dediğim gönderiler, son eklenen en üstte (yalnızca ben görürüm)
+router.get("/to-try", requireAuth, (req, res) => {
+  res.json({ data: toTryPosts(req.user.id, parsePage(req.query.page)) });
 });
 
 export default router;

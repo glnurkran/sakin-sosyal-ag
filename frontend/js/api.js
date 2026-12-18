@@ -154,6 +154,7 @@ export const getReactions = (postId) => get(`/api/posts/${postId}/reactions`); /
 export const savePost = (postId) => put(`/api/posts/${postId}/save`);
 export const unsavePost = (postId) => del(`/api/posts/${postId}/save`);
 export const getSaved = (page = 1) => get(`/api/saved${q({ page })}`); // yalnızca kendi kaydettiklerim
+export const getToTry = (page = 1) => get(`/api/to-try${q({ page })}`); // yalnızca kendi "Denemek istiyorum" dediklerim
 
 export const getComments = (postId) => get(`/api/posts/${postId}/comments`);
 // parentId verilirse yanıt olur (tek seviye; yanıta yanıt da en üstteki yoruma bağlanır)

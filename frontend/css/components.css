@@ -456,6 +456,11 @@
   border-bottom: 0;
 }
 
+/* Üstünde başlık varsa ona yapışmasın */
+.stack > * + .tabs--tiles {
+  margin-top: calc(var(--space-4) - 3px);
+}
+
 .tabs--tiles .tab {
   display: flex;
   flex: 1 1 auto;
@@ -493,6 +498,15 @@
     padding: var(--space-2) 6px;
     font-size: var(--text-xs);
   }
+}
+
+/* Yazma ekranında geri gelen taslak: yazı solda, "Taslağı sil" sağda */
+.draft-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
 }
 
 /* Sekmenin altında, ne gösterdiğini anlatan tek satır */

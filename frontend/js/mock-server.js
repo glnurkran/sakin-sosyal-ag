@@ -743,6 +743,17 @@ route("GET", "/api/saved", ({ me, query }) => {
   return { status: 200, data: { ...page, items: page.items.map((p) => serializePost(p, me.id)) } };
 });
 
+// "Denemek istiyorum" dediklerim: son eklenen en üstte
+route("GET", "/api/to-try", ({ me, query }) => {
+  const rows = db.reactions
+    .filter((r) => r.user_id === me.id && r.type === "denemek_istiyorum")
+    .sort(byNewest)
+    .map((r) => findPost(r.post_id))
+    .filter(Boolean);
+  const page = paginate(rows, query);
+  return { status: 200, data: { ...page, items: page.items.map((p) => serializePost(p, me.id)) } };
+});
+
 route("GET", "/api/posts/:id/comments", ({ me, params }) => {
   const post = findPost(Number(params.id));
   if (!post) throw notFound("Bu gönderi bulunamadı.");
@@ -798,7 +809,7 @@ route("PATCH", "/api/comments/:id", ({ me, params, body }) => {
 route("DELETE", "/api/comments/:id", ({ me, params }) => {
   const comment = db.comments.find((c) => c.id === Number(params.id));
   if (!comment) throw notFound("Bu yorum bulunamadı.");
-  if (comment.user_id !== me.id) throw forbidden();
+  if (comment.user_id !== me.id && findPost(comment.post_id).user_id !== me.id) throw forbidden();
   // En üstteki yorum silinince yanıtları ve beğenileri de silinir
   const removed = new Set(db.comments.filter((c) => c === comment || c.parent_id === comment.id).map((c) => c.id));
   db.comments = db.comments.filter((c) => !removed.has(c.id));

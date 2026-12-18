@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="img/logo.svg" type="image/svg+xml">
   <script src="js/ortak/theme-boot.js"></script>
-  <title>Kaydettiklerin · Sakin Sosyal Ağ</title>
+  <title>Listelerin · Sakin Sosyal Ağ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;1,400&display=swap">
@@ -20,11 +20,12 @@
   <main class="page stack-lg">
     <a class="back-link" href="profil.html">← Profile dön</a>
     <div class="stack">
-      <h1>Kaydettiklerin</h1>
-      <p class="muted">Sonra okumak için ayırdığın gönderiler. Bu listeyi yalnızca sen görürsün.</p>
+      <h1>Listelerin</h1>
+      <div role="tablist" class="tabs tabs--tiles" id="list-tabs" aria-label="Listelerin"></div>
+      <p class="tab-note" id="list-note"></p>
     </div>
 
-    <section id="saved-root" class="stack" aria-live="polite"></section>
+    <section id="saved-root" role="tabpanel" class="stack" aria-live="polite"></section>
   </main>
 </body>
 </html>

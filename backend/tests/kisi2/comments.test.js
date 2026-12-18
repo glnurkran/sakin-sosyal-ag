@@ -79,11 +79,22 @@ test("sahibi kendi gönderisine yorum yazabilir; doğrulama ve süzgeç", async 
   assert.equal((await deniz.post("/api/posts/9999/comments", { content: "x" })).status, 404);
 });
 
-test("kişi yalnızca kendi yorumunu siler", async () => {
+test("yorumu yazarı ve gönderinin sahibi siler, başkası silemez", async () => {
   const deniz = await as(DEMO.email);
   const ayse = await as("ayse@ornek.com");
+  const mert = await as("mert@ornek.com");
+  // Gönderi 2 Deniz'in. Mert yazar; ne Ayşe silebilir, ne de Mert Deniz'in yorumunu; Deniz ise siler
+  const byMert = (await mert.post("/api/posts/2/comments", { content: "Silinecek yorum" })).body.data;
+  assert.equal((await ayse.del(`/api/comments/${byMert.id}`)).status, 403);
+  const byDeniz = (await deniz.post("/api/posts/2/comments", { content: "Sahibinin yorumu" })).body.data;
+  assert.equal((await mert.del(`/api/comments/${byDeniz.id}`)).status, 403);
+  // Sahibi siler ama başkasının yorumunu düzenleyemez
+  assert.equal((await deniz.patch(`/api/comments/${byMert.id}`, { content: "Değişti" })).status, 403);
+  assert.equal((await deniz.del(`/api/comments/${byMert.id}`)).status, 204);
+  assert.equal((await deniz.del(`/api/comments/${byDeniz.id}`)).status, 204);
+
   // Yorum 1: Ayşe'nin Deniz'in gönderisine yazdığı
-  const notMine = await deniz.del("/api/comments/1");
+  const notMine = await mert.del("/api/comments/1");
   assert.equal(notMine.status, 403);
   assert.equal(notMine.body.error.code, "FORBIDDEN");
   assert.equal((await ayse.del("/api/comments/1")).status, 204);

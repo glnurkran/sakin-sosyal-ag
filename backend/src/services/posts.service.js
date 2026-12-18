@@ -51,6 +51,13 @@ const savedPostsStmt = stmt(`
   ORDER BY saved.created_at DESC, p.id DESC
   LIMIT @limit OFFSET @offset
 `);
+// "Denemek istiyorum" dediklerim, tepki zamanına göre; son eklenen en üstte
+const toTryPostsStmt = stmt(`
+  ${POST_SELECT}
+  JOIN reactions mine ON mine.post_id = p.id AND mine.user_id = @me AND mine.type = 'denemek_istiyorum'
+  ORDER BY mine.created_at DESC, mine.id DESC
+  LIMIT @limit OFFSET @offset
+`);
 
 const usedTodayStmt = stmt(`
   SELECT COUNT(*) AS used FROM posts
@@ -114,6 +121,7 @@ export const friendsFeed = (meId, page) => paginate(friendsFeedStmt, {}, page, m
 export const hobbyFeed = (hobbyId, meId, page) => paginate(hobbyFeedStmt, { hobby_id: hobbyId }, page, meId);
 export const userPosts = (userId, meId, page) => paginate(userPostsStmt, { user_id: userId }, page, meId);
 export const savedPosts = (meId, page) => paginate(savedPostsStmt, {}, page, meId);
+export const toTryPosts = (meId, page) => paginate(toTryPostsStmt, {}, page, meId);
 
 /** Günlük hak: Türkiye saatine göre bugün paylaşılan gönderiler (silinen gönderi hakkı geri verir). */
 export function quotaFor(meId) {
