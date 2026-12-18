@@ -16,6 +16,7 @@ export const HELP_ITEMS = [
   { icon: "message", title: "Yorum ve yanıt", text: "Arkadaşının gönderisine yorum yaz, yorumları beğen ya da yanıtla. Sana bir yanıt gelince haber veririz." },
   { icon: "bell", title: "Bildirimler", text: "Yeni bir şey olunca zilde küçük bir nokta yanar. Kaç tane olduğunu saymayız, acelesi yok." },
   { icon: "save", title: "Sonra okumak için kaydet", text: "Gönderinin sağ üstündeki üç noktadan kaydet. Hepsi profilindeki Kaydettiklerin sayfasında durur, yalnızca sen görürsün." },
+  { icon: "bookmark", title: "Denemek istediklerin", text: "Denemek istiyorum dediğin kitap, şarkı ve filmler profilindeki listede birikir. Denediğinde tepkiye yeniden bas, listeden çıksın." },
   { icon: "clock", title: "Akışın bir sonu var", text: "Gönderiler yeniden eskiye sıralanır. Bitince bitti deriz, gün içinde yine uğrarsın." },
 ];
 

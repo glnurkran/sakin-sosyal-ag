@@ -55,11 +55,12 @@ export function rowButton(label, className, action, { busyLabel = "Bekleyin…",
   return button;
 }
 
-export function renderUserCard(card) {
-  return renderUserRow(card.user, { detail: commonHobbyText(card.common_hobbies), actions: friendshipActions(card) });
+/** onChange(friendship): istek gönderme, geri çekme, kabul gibi bir işlemden sonra yeni durumla çağrılır. */
+export function renderUserCard(card, { onChange } = {}) {
+  return renderUserRow(card.user, { detail: commonHobbyText(card.common_hobbies), actions: friendshipActions(card, onChange) });
 }
 
-function friendshipActions(card) {
+function friendshipActions(card, onChange) {
   const { status, request_id: requestId } = card.friendship;
   const refresh = async (row) => {
     const profile = await getProfile(card.user.username);
@@ -67,9 +68,10 @@ function friendshipActions(card) {
       user: { id: profile.id, name: profile.name, username: profile.username, photo_url: profile.photo_url },
       common_hobbies: profile.common_hobbies,
       friendship: profile.friendship,
-    });
+    }, { onChange });
     row.replaceWith(fresh);
     fresh.querySelector("button, a")?.focus();
+    onChange?.(profile.friendship);
   };
   const small = "btn btn--small";
 

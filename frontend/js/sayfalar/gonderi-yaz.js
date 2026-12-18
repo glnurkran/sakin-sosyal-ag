@@ -4,12 +4,14 @@
   gonderi-yaz.html?hobi=kitap → yeni gönderi, Kitap seçili gelir
   gonderi-yaz.html?id=42      → 42 numaralı gönderiyi düzenler ("düzenlendi" etiketi çıkar)
 
+  Yeni gönderide yarım kalan yazı saklanır ve geri gelince yerine konur (ortak/draft.js).
   Kurallar sunucuda da uygulanır; burada kullanıcıya erken bilgi vermek için tekrarlanır.
 */
 
 import { emojiButton } from "../ortak/emoji-picker.js";
 import { createPost, getMe, getPost, getQuota, updatePost } from "../api.js";
 import { h, replaceChildren } from "../ortak/dom.js";
+import { clearDraft, loadDraft, saveDraft } from "../ortak/draft.js";
 import { renderHeader } from "../ortak/header.js";
 import { showSkeleton } from "../ortak/skeleton.js";
 import { icon } from "../ortak/icons.js";
@@ -71,16 +73,23 @@ async function initCreate(me) {
   }
 
   const requestedSlug = params.get("hobi");
-  const selected = me.hobbies.find((hb) => hb.slug === requestedSlug) ?? me.hobbies[0];
+  const draft = loadDraft(me.id);
+  // Önce adresteki hobi (kısayoldan gelindiyse), yoksa taslaktaki
+  const selected = me.hobbies.find((hb) => hb.slug === requestedSlug)
+    ?? me.hobbies.find((hb) => hb.id === draft?.hobbyId)
+    ?? me.hobbies[0];
 
   renderForm({
     hobbies: me.hobbies,
     selectedHobbyId: selected?.id,
-    content: "",
+    content: draft?.content ?? "",
     submitLabel: "Paylaş",
     quota,
+    restored: Boolean(draft),
+    onChange: (values) => saveDraft(me.id, values),
     onSubmit: async ({ content, hobbyId, imageUrl }) => {
       const post = await createPost({ content, hobby_id: hobbyId, ...(imageUrl ? { image_url: imageUrl } : {}) });
+      clearDraft(me.id);
       // Kendi gönderisi "Arkadaşlarım"da görünmediği için hobi sekmesine dönülür
       location.href = `akis.html?sekme=${post.hobby.slug}`;
     },
@@ -124,7 +133,7 @@ async function initEdit(me) {
 
 /* Form ---------------------------------------------------------------------- */
 
-function renderForm({ hobbies, selectedHobbyId, content, imageUrl = null, submitLabel, quota, hint, onSubmit }) {
+function renderForm({ hobbies, selectedHobbyId, content, imageUrl = null, submitLabel, quota, hint, restored = false, onChange, onSubmit }) {
   const photo = createPhotoField(imageUrl);
 
   const textarea = h("textarea", {
@@ -144,16 +153,47 @@ function renderForm({ hobbies, selectedHobbyId, content, imageUrl = null, submit
   const formError = h("div", { role: "alert" });
   const submit = h("button", { class: "btn btn--primary", type: "submit" }, submitLabel);
 
+  const audience = h("p", { class: "field__hint", id: "post-audience", "aria-live": "polite" });
+  const selectedHobby = () => hobbies.find((hb) => hb.id === Number(form.querySelector('input[name="hobby"]:checked')?.value));
+  // Gönderiler Sakin'deki herkese açıktır; yazarken bilinsin
+  const updateAudience = () => {
+    const hobby = selectedHobby();
+    audience.textContent = `Gönderini Sakin'deki herkes görebilir: ${hobby ? `${hobby.name} sekmesinde ve ` : ""}profilinde çıkar. Yorumları yalnızca sen ve arkadaşların görür.`;
+  };
+  const notifyChange = () => onChange?.({ content: textarea.value, hobbyId: selectedHobby()?.id });
+
   const hobbyOptions = hobbies.map((hobby) => {
     const id = `hobby-${hobby.id}`;
     const input = h("input", { type: "radio", name: "hobby", id, value: hobby.id });
     input.checked = hobby.id === selectedHobbyId;
     // Hobi değişince metin kutusundaki davet cümlesi de o hobiye göre değişir
-    input.addEventListener("change", () => { textarea.placeholder = promptFor(hobby.slug); });
+    input.addEventListener("change", () => {
+      textarea.placeholder = promptFor(hobby.slug);
+      updateAudience();
+      notifyChange();
+    });
     return h("li", { class: "hobby-option" }, input, h("label", { for: id }, hobby.name));
   });
 
+  // Yarım kalan yazı geri geldiyse haber ver; istemezse tek dokunuşla temizlenir
+  const draftNote = restored
+    ? h("div", { class: "notice notice--info draft-note", role: "status" },
+        h("span", {}, "Yarım kalan yazın burada."),
+        h("button", {
+          class: "btn btn--ghost btn--small",
+          type: "button",
+          onClick: () => {
+            textarea.value = "";
+            textarea.dispatchEvent(new Event("input"));
+            draftNote.remove();
+            textarea.focus();
+          },
+        }, "Taslağı sil"),
+      )
+    : null;
+
   const form = h("form", { class: "card stack", novalidate: true },
+    draftNote,
     h("div", { class: "field" },
       h("label", { class: "field__label", for: "post-content" }, "Ne paylaşmak istersin?"),
       textarea,
@@ -164,6 +204,7 @@ function renderForm({ hobbies, selectedHobbyId, content, imageUrl = null, submit
       h("legend", { class: "field__label" }, "Hangi hobi?"),
       h("ul", { class: "chip-list", role: "list" }, hobbyOptions),
       hobbyError,
+      audience,
     ),
     hint ? h("p", { class: "field__hint" }, hint) : null,
     formError,
@@ -194,6 +235,7 @@ function renderForm({ hobbies, selectedHobbyId, content, imageUrl = null, submit
   textarea.addEventListener("input", () => {
     delete contentError.dataset.source;
     updateCounter();
+    notifyChange();
   });
 
   // Ctrl/Cmd + Enter ile gönder
@@ -235,6 +277,7 @@ function renderForm({ hobbies, selectedHobbyId, content, imageUrl = null, submit
 
   replaceChildren(root, form);
   updateCounter();
+  updateAudience();
   textarea.focus();
   textarea.setSelectionRange(textarea.value.length, textarea.value.length);
 }

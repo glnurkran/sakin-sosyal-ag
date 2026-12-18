@@ -144,10 +144,11 @@ ReactionEntry { "user": UserSummary, "type": "ilham_aldim", "created_at": "2026-
 | `PUT /api/posts/:id/save` | — (gönderiyi kaydeder; zaten kayıtlıysa değişmez) | `200` `{ "is_saved": true }` | NOT_FOUND |
 | `DELETE /api/posts/:id/save` | — (kaydedilenlerden çıkarır) | `204` | NOT_FOUND |
 | `GET /api/saved` | `?page=` | `200` sayfalı [Post], yalnızca kendi kaydettiklerim; **kaydetme zamanına göre** yeniden eskiye | — |
+| `GET /api/to-try` | `?page=` | `200` sayfalı [Post], yalnızca kendi "Denemek istiyorum" dediklerim; **tepki zamanına göre** yeniden eskiye | — |
 | `GET /api/posts/:id/comments` | — | `200` [Comment], eskiden yeniye; `can_comment` false ise boş liste | NOT_FOUND |
 | `POST /api/posts/:id/comments` | `content` (1–300), isteğe bağlı `parent_id` (yanıt) | `201` Comment | VALIDATION, NOT_FRIEND, INAPPROPRIATE_CONTENT |
 | `PATCH /api/comments/:id` | `content` (1–300; yalnızca yorumun sahibi, gönderiyi hâlâ görebiliyorsa) | `200` Comment, `is_edited` true olur | VALIDATION, FORBIDDEN, NOT_FRIEND, NOT_FOUND, INAPPROPRIATE_CONTENT |
-| `DELETE /api/comments/:id` | — (yalnızca yorumun sahibi; en üstteki yorum silinince yanıtları da silinir) | `204` | FORBIDDEN, NOT_FOUND |
+| `DELETE /api/comments/:id` | — (yorumun yazarı ya da gönderinin sahibi; en üstteki yorum silinince yanıtları da silinir) | `204` | FORBIDDEN, NOT_FOUND |
 | `PUT /api/comments/:id/like` | — (yorumları görebilen herkes; tekrar basmak bir şey değiştirmez) | `200` Comment | NOT_FRIEND, NOT_FOUND |
 | `DELETE /api/comments/:id/like` | — | `200` Comment | NOT_FRIEND, NOT_FOUND |
 | `POST /api/reports` | `post_id` veya `comment_id`, `reason?` | `201` `{ "id": 5 }` | VALIDATION, NOT_FOUND |

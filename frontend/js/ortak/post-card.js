@@ -226,7 +226,8 @@ function showReactionStatus(card, previous, next, isMine) {
   if (!next) text = "Tepkin geri alındı.";
   else if (previous) text = `Tepkin “${label(next)}” olarak değişti.`;
   else text = `Tepkin: ${label(next)}.`;
-  if (next && !isMine) text += " Bunu yalnızca gönderinin sahibi görür.";
+  if (next === "denemek_istiyorum") text += " Profilindeki “Denemek istediklerin” listene eklendi.";
+  if (next && !isMine) text += " Tepkini yalnızca gönderinin sahibi görür.";
   showCardStatus(card, text);
 }
 

@@ -151,9 +151,15 @@ router.patch("/comments/:id", requireAuth, (req, res) => {
   res.json({ data: commentFor(comment.id, req.user.id) });
 });
 
-// DELETE /api/comments/:id — kişi yalnızca kendi yorumunu siler; en üstteki yorum silinince yanıtları da silinir
+// DELETE /api/comments/:id — yorumun yazarı ya da gönderinin sahibi siler; en üstteki yorum silinince yanıtları da silinir
 router.delete("/comments/:id", requireAuth, (req, res) => {
-  const comment = findOwnComment(req, "Yalnızca kendi yorumunu silebilirsin.");
+  const id = parseId(req.params.id);
+  const comment = id && commentById.get(id);
+  if (!comment) throw notFoundError("Bu yorum bulunamadı.");
+  const ownsPost = postById.get(comment.post_id).user_id === req.user.id;
+  if (comment.user_id !== req.user.id && !ownsPost) {
+    throw forbiddenError("Yalnızca kendi yorumunu ya da kendi gönderindeki yorumları silebilirsin.");
+  }
   deleteComment.run(comment.id);
   res.status(204).end();
 });

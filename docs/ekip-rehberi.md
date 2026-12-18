@@ -346,7 +346,7 @@ Arka yüz ES modülü kullanır (`package.json` içinde `"type": "module"`; `imp
 | Tepki sayıları | Yalnızca gönderi sahibine döner; sıralamada kullanılmaz | Kişi 2 |
 | Kimin tepki verdiği | Gönderi sahibi, gönderi detayında kimin hangi tepkiyi verdiğini görür (`GET /api/posts/:id/reactions`); başkaları hiçbir şey görmez | Kişi 2 |
 | Profil fotoğrafı | Ön yüz görseli 256×256 JPEG'e küçültüp `photo_url` alanında data URL olarak gönderir; sunucu biçimi, dosya imzasını ve 300 000 karakter sınırını kontrol edip dosyaya yazar, alanda `/uploads/…` yolunu saklar. `express.json({ limit: "1mb" })` | Kişi 1 |
-| Yorum | Yalnızca gönderi sahibi ve arkadaşları yorum yazar ve yorumları görür. Kişi yalnızca kendi yorumunu siler | Kişi 2 |
+| Yorum | Yalnızca gönderi sahibi ve arkadaşları yorum yazar ve yorumları görür. Yorumu yazarı ya da gönderinin sahibi siler | Kişi 2 |
 | Kötü kelime filtresi | Gönderi ve yorumda uygulanır; takılırsa kayıt yapılmaz, `INAPPROPRIATE_CONTENT` döner. Türkçe karakterler ve büyük/küçük harf dikkate alınır | Kişi 2 |
 | Şikayet | Yalnızca kayıt edilir, içerik gizlenmez (admin paneli yok) | Kişi 2 |
 

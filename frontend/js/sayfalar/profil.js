@@ -181,6 +181,10 @@ function controlsFor(profile, error) {
               icon: "save",
               href: "kaydedilenler.html",
             }, {
+              label: "Denemek istediklerin",
+              icon: "bookmark",
+              href: "kaydedilenler.html?liste=denemek",
+            }, {
               label: "Nasıl kullanılır?",
               icon: "bulb",
               href: "nasil-kullanilir.html",
