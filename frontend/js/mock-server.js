@@ -23,7 +23,6 @@ const CONFIG = {
   MAX_COMMENT_LENGTH: 300,
   MAX_BIO_LENGTH: 160,
   MIN_HOBBIES: 1,
-  MAX_HOBBIES: 3,
   SUGGESTION_LIMIT: 5,
   SEARCH_LIMIT: 20,
   TIMEZONE_OFFSET_HOURS: 3,
@@ -291,7 +290,7 @@ function checkHobbyIds(hobbyIds) {
   if (!Array.isArray(hobbyIds)) return "Hobilerini seçmelisin.";
   const unique = [...new Set(hobbyIds.map(Number))];
   if (unique.length !== hobbyIds.length) return "Aynı hobiyi iki kez seçemezsin.";
-  if (unique.length < CONFIG.MIN_HOBBIES || unique.length > CONFIG.MAX_HOBBIES) return "1 ile 3 arasında hobi seçebilirsin.";
+  if (unique.length < CONFIG.MIN_HOBBIES) return `En az ${CONFIG.MIN_HOBBIES} hobi seçmelisin.`;
   if (!unique.every((id) => findHobby(id))) return "Geçersiz bir hobi seçildi.";
   return null;
 }

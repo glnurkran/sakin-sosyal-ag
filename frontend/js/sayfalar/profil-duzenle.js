@@ -1,5 +1,5 @@
 /*
-  Profil düzenleme ekranı: fotoğraf (bilgisayardan seçilir), ad, kullanıcı adı, hakkında, hobiler (1–3)
+  Profil düzenleme ekranı: fotoğraf (bilgisayardan seçilir), ad, kullanıcı adı, hakkında, hobiler (en az 1)
   Hobiler değişince akıştaki hobi sekmeleri de değişir; eski gönderiler silinmez.
   Fotoğraf tarayıcıda 256×256 JPEG olarak küçültülüp photo_url alanında metin olarak gönderilir.
 */

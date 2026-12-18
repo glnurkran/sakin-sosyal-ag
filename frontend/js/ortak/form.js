@@ -2,8 +2,8 @@
   Form parçaları: Giriş/Kayıt ve Profil düzenleme ekranlarında ortak.
   - createField: etiket + kutu + ipucu + hata satırı. validate verilirse kutudan çıkınca denetler;
     bir kez denetlenen kutu sonra her tuşta yeniden denetlenir, düzelince uyarı kendiliğinden kalkar.
-  - createHobbyPicker: 1–3 hobi seçimi (3 seçilince diğerleri kilitlenir)
-  - addPasswordToggle, createPasswordChecklist: şifre kutusu için göster/gizle ve kural listesi
+  - createHobbyPicker: hobi seçimi (en az 1, üst sınır yok)
+  - addPasswordToggle, createPasswordStrength: şifre kutusu için göster/gizle ve güç göstergesi
   - showFieldErrors: sunucunun VALIDATION hatasındaki alanları ilgili kutuların altına yazar
 */
 
@@ -74,7 +74,7 @@ export function createField({ name, label, type = "text", value = "", autocomple
   };
 }
 
-export function createHobbyPicker(hobbies, { name = "hobby_ids", selectedIds = [], min = 1, max = 3, legend = "Hobilerin" } = {}) {
+export function createHobbyPicker(hobbies, { name = "hobby_ids", selectedIds = [], min = 1, legend = "Hobilerin" } = {}) {
   const error = h("span", { class: "field__error", role: "alert" });
   const inputs = [];
 
@@ -86,21 +86,11 @@ export function createHobbyPicker(hobbies, { name = "hobby_ids", selectedIds = [
     return h("li", { class: "hobby-option" }, input, h("label", { for: id }, hobby.name));
   });
 
-  const hint = h("span", { class: "field__hint" });
-
-  const update = () => {
-    const count = inputs.filter((i) => i.checked).length;
-    inputs.forEach((i) => { i.disabled = !i.checked && count >= max; });
-    hint.textContent = count >= max
-      ? `En fazla ${max} hobi seçebilirsin. Değiştirmek için birinin seçimini kaldır.`
-      : `${min} ile ${max} arasında seçebilirsin.`;
-  };
-  inputs.forEach((i) => i.addEventListener("change", () => { error.textContent = ""; update(); }));
-  update();
+  inputs.forEach((i) => i.addEventListener("change", () => { error.textContent = ""; }));
 
   const element = h("fieldset", { class: "field fieldset" },
     h("legend", { class: "field__label" }, legend),
-    hint,
+    h("span", { class: "field__hint" }, "İstediğin kadar seçebilirsin."),
     h("ul", { class: "chip-list", role: "list" }, items),
     error,
   );
@@ -111,8 +101,8 @@ export function createHobbyPicker(hobbies, { name = "hobby_ids", selectedIds = [
     setError: (message) => { error.textContent = message ?? ""; },
     validate: () => {
       const count = inputs.filter((i) => i.checked).length;
-      if (count < min || count > max) {
-        error.textContent = `${min} ile ${max} arasında hobi seçmelisin.`;
+      if (count < min) {
+        error.textContent = `En az ${min} hobi seçmelisin.`;
         return false;
       }
       return true;
@@ -148,16 +138,19 @@ export function addPasswordToggle({ input }) {
   wrap.append(input, button);
 }
 
-/** Şifre kurallarının kontrol listesi; yazdıkça her madde işaretlenir. */
-export function createPasswordChecklist(getItems) {
-  const list = h("ul", { class: "pw-rules", role: "list", "aria-label": "Şifre kuralları" });
+/** Şifre gücü göstergesi: üç parçalı ince çubuk ve "Zayıf / Orta / Güçlü" yazısı; yazdıkça güncellenir. */
+export function createPasswordStrength(getStrength) {
+  const text = h("span", { class: "pw-strength__text", role: "status" });
+  const element = h("div", { class: "pw-strength", dataset: { level: "0" } },
+    h("span", { class: "pw-strength__bar", "aria-hidden": "true" }, h("span"), h("span"), h("span")),
+    text,
+  );
   const update = (value) => {
-    list.replaceChildren(...getItems(value).map(({ label, ok }) =>
-      h("li", { class: ok ? "pw-rules__item is-ok" : "pw-rules__item" },
-        icon(ok ? "check" : "circle", { size: 14 }),
-        h("span", {}, label),
-        h("span", { class: "visually-hidden" }, ok ? " (tamam)" : " (eksik)"))));
+    const { level, label } = getStrength(value);
+    element.dataset.level = String(level);
+    const message = label ? `Şifre gücü: ${label}` : "";
+    if (text.textContent !== message) text.textContent = message;
   };
   update("");
-  return { element: list, update };
+  return { element, update };
 }

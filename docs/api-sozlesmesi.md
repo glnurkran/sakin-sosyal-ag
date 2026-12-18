@@ -103,7 +103,7 @@ ReactionEntry { "user": UserSummary, "type": "ilham_aldim", "created_at": "2026-
 
 | Yöntem ve adres | Gövde / sorgu | Başarılı yanıt | Hatalar |
 | --- | --- | --- | --- |
-| `POST /api/auth/register` | `name, username, email, password, hobby_ids` (1–3 id), sunucuda davet kodu tanımlıysa `invite_code` | `201` Me, oturum açılır | VALIDATION, EMAIL_TAKEN, USERNAME_TAKEN, TOO_MANY_REQUESTS |
+| `POST /api/auth/register` | `name, username, email, password, hobby_ids` (en az 1 id, üst sınır yok), sunucuda davet kodu tanımlıysa `invite_code` | `201` Me, oturum açılır | VALIDATION, EMAIL_TAKEN, USERNAME_TAKEN, TOO_MANY_REQUESTS |
 | `POST /api/auth/login` | `email, password` | `200` Me | VALIDATION, INVALID_CREDENTIALS, TOO_MANY_REQUESTS |
 | `GET /api/auth/options` | — (oturum gerekmez) | `200` `{ "invite_required": false, "demo": true }`: kayıtta davet kodu gerekiyor mu, giriş ekranında demo hesap notu gösterilsin mi | — |
 | `POST /api/auth/logout` | — | `204` | — |

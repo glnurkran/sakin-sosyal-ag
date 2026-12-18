@@ -424,6 +424,24 @@
   background: var(--color-accent);
 }
 
+/* Telefonda "Arkadaşlarım" + 4 hobi yan yana sığsın */
+@media (max-width: 480px) {
+  .tabs {
+    gap: 0;
+    justify-content: space-between;
+  }
+
+  .tab {
+    padding-right: 6px;
+    padding-left: 6px;
+  }
+
+  .tab[aria-selected="true"]::after {
+    right: 6px;
+    left: 6px;
+  }
+}
+
 /* Sekmenin altında, ne gösterdiğini anlatan tek satır */
 .tab-note {
   color: var(--color-text-muted);
@@ -1827,7 +1845,7 @@
   }
 }
 
-/* Şifre kutusu: göster/gizle düğmesi ve kural listesi ------------------------ */
+/* Şifre kutusu: göster/gizle düğmesi ve güç göstergesi ------------------------ */
 
 .input-wrap {
   position: relative;
@@ -1859,25 +1877,40 @@
   color: var(--color-text);
 }
 
-.pw-rules {
+.pw-strength {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-}
-
-.pw-rules__item {
-  display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-3);
+  min-height: 1.25rem;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
 }
 
-.pw-rules__item.is-ok {
-  color: var(--color-accent-strong);
+.pw-strength[data-level="0"] {
+  display: none;
+}
+
+.pw-strength__bar {
+  display: flex;
+  flex: 0 1 140px;
+  gap: 4px;
+}
+
+.pw-strength__bar > span {
+  flex: 1;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--color-border-soft);
+  transition: background var(--transition-fast);
+}
+
+.pw-strength[data-level="1"] .pw-strength__bar > :nth-child(-n + 1) {
+  background: var(--color-notice-text);
+}
+
+.pw-strength[data-level="2"] .pw-strength__bar > :nth-child(-n + 2),
+.pw-strength[data-level="3"] .pw-strength__bar > span {
+  background: var(--color-accent);
 }
 
 /* Anlık bildirim kutuları (live-notify.js) -------------------------------- */
@@ -2122,4 +2155,103 @@
 
 .emoji-panel__emoji:hover {
   background: var(--color-surface-muted);
+}
+
+/* Arka plan yaprakları (leaves.js) ------------------------------------------ */
+/* Soluk süs: içeriğin arkasında, köşelerde. Çok yavaş salınır; hareket azaltma ayarında durur (base.css) */
+
+.leaves {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  color: var(--color-leaf);
+  opacity: var(--leaf-opacity);
+  pointer-events: none;
+}
+
+.leaves__corner {
+  position: absolute;
+  width: var(--leaf-width);
+  aspect-ratio: 320 / 420;
+}
+
+.leaves__corner--start {
+  bottom: -24px;
+  left: -12px;
+}
+
+/* Karşı köşede aynı dal, baş aşağı sarkar */
+.leaves__corner--end {
+  top: -24px;
+  right: -12px;
+  transform: rotate(180deg);
+}
+
+.leaf-branch {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  max-width: none;
+  overflow: visible;
+  transform: rotate(var(--leaf-turn, 0deg)); /* hareket kapalıyken de yan dalın açısı korunur */
+  transform-origin: 10% 100%;
+  animation: leaf-sway 12s ease-in-out infinite alternate;
+}
+
+.leaf-branch--side {
+  --leaf-turn: 34deg;
+  width: 66%;
+  animation-duration: 16s;
+  animation-delay: -5s;
+}
+
+.leaves__corner--end .leaf-branch {
+  animation-delay: -8s;
+}
+
+.leaf__blade {
+  fill: currentColor;
+  fill-opacity: 0.35;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+
+.leaf__vein {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 1.4;
+}
+
+@keyframes leaf-sway {
+  from { transform: rotate(calc(var(--leaf-turn, 0deg) - 1.5deg)); }
+  to { transform: rotate(calc(var(--leaf-turn, 0deg) + 1.5deg)); }
+}
+
+.leaves--auth {
+  --leaf-width: clamp(150px, 27vw, 400px);
+}
+
+@media (max-width: 720px) {
+  .leaves--auth {
+    opacity: calc(var(--leaf-opacity) * 0.65);
+  }
+}
+
+/* Ana sayfa: yalnızca 640 px'lik yazı sütununun iki yanındaki boşlukta, daha soluk */
+.leaves--feed {
+  --leaf-width: min(270px, calc((100vw - var(--content-width)) / 2 - 24px));
+  opacity: calc(var(--leaf-opacity) * 0.7);
+}
+
+.leaves--feed .leaves__corner--end {
+  top: calc(var(--header-height) - 20px);
+}
+
+@media (max-width: 1000px) {
+  .leaves--feed {
+    display: none;
+  }
 }

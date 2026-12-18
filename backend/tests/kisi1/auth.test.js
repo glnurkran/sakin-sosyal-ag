@@ -125,19 +125,19 @@ test("kayıt: geçersiz alanlar VALIDATION ve her alan için mesaj", async () =>
 });
 
 test("kayıt: şifre ve alan kuralları sunucuda da uygulanır", async () => {
-  const res = await ctx.client().post("/api/auth/register", newUser({ name: "Ali123", username: "1ali", email: "ali@posta", password: "sadecekucuk1" }));
+  const res = await ctx.client().post("/api/auth/register", newUser({ name: "Ali123", username: "1ali", email: "ali@posta", password: "Qwerty123" }));
   assert.equal(res.status, 400);
   assert.deepEqual(res.body.error.fields, {
     name: "Adında yalnızca harf, boşluk ve . ' - kullanabilirsin.",
     username: "Kullanıcı adı bir harfle başlamalı.",
     email: "Geçerli bir e-posta adresi yazmalısın.",
-    password: "Şifrende en az bir büyük harf olmalı.",
+    password: "Bu şifre çok yaygın, kolay tahmin edilir. Başka bir şifre seçebilirsin.",
   });
 });
 
-test("kayıt: hobi kuralları (1–3, tekrar yok, var olan hobi)", async () => {
+test("kayıt: hobi kuralları (en az 1, üst sınır yok, tekrar yok, var olan hobi)", async () => {
   const cases = [
-    [[1, 2, 3, 4], "1 ile 3 arasında hobi seçebilirsin."],
+    [[], "En az 1 hobi seçmelisin."],
     [[1, 1], "Aynı hobiyi iki kez seçemezsin."],
     [[9], "Geçersiz bir hobi seçildi."],
     ["1", "Hobilerini seçmelisin."],
@@ -147,6 +147,9 @@ test("kayıt: hobi kuralları (1–3, tekrar yok, var olan hobi)", async () => {
     assert.equal(res.status, 400, JSON.stringify(hobby_ids));
     assert.equal(res.body.error.fields.hobby_ids, message);
   }
+  const all = await ctx.client().post("/api/auth/register", newUser({ username: "hobitest", email: "hobi@ornek.com", hobby_ids: [1, 2, 3, 4] }));
+  assert.equal(all.status, 201);
+  assert.equal(all.body.data.hobbies.length, 4);
 });
 
 test("geliştirme ortamı: davet kodu gerekmez, demo verisi açık", async () => {

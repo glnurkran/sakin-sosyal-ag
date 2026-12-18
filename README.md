@@ -1,6 +1,6 @@
 # Sakin Sosyal Ağ
 
-Hobi temalı, bilinçli ve sakin kullanım sunan basit bir sosyal ağ platformu. Kullanıcılar 1–3 hobi seçer (Kitap, Müzik, Spor, Film/Dizi), arkadaş ekler, günde en fazla 2 gönderi paylaşır ve gönderilere tepki verir. Sonsuz kaydırma, beğeni sayısı ve algoritma yoktur.
+Hobi temalı, bilinçli ve sakin kullanım sunan basit bir sosyal ağ platformu. Kullanıcılar en az bir hobi seçer (Kitap, Müzik, Spor, Film/Dizi), arkadaş ekler, günde en fazla 2 gönderi paylaşır ve gönderilere tepki verir. Sonsuz kaydırma, beğeni sayısı ve algoritma yoktur.
 
 Çalışmaya başlamadan önce **[docs/ekip-rehberi.md](docs/ekip-rehberi.md)** dosyasını oku. API'nin tek doğru tanımı **[docs/api-sozlesmesi.md](docs/api-sozlesmesi.md)** dosyasındadır.
 

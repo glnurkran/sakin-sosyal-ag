@@ -4,7 +4,7 @@ export const PAGE_SIZE          = 10;
 export const MAX_POST_LENGTH    = 500;
 export const MAX_COMMENT_LENGTH = 300;
 export const MAX_BIO_LENGTH     = 160;
-export const MIN_HOBBIES = 1, MAX_HOBBIES = 3;
+export const MIN_HOBBIES        = 1; // üst sınır yok: istenen kadar hobi seçilebilir
 export const SUGGESTION_LIMIT   = 5;
 export const SEARCH_LIMIT       = 20;
 export const NOTIFICATION_LIMIT = 50;  // bildirim listesinde en fazla

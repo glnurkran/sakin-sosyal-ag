@@ -5,9 +5,11 @@ import { startTestServer } from "../helpers.js";
 // Alan kuralları doğrudan denetlenir (kayıt adresi saatte 10 denemeyle sınırlı olduğu için HTTP üzerinden değil).
 let ctx;
 let v;
+let front;
 before(async () => {
   ctx = await startTestServer();
   v = await import("../../src/utils/validate.js");
+  front = await import("../../../frontend/js/ortak/validators.js");
 });
 after(() => ctx.close());
 
@@ -15,16 +17,25 @@ test("şifre kuralları ve mesajları", () => {
   const cases = [
     ["", "Şifreni yazmalısın."],
     ["Kisa1", "Şifren en az 8 karakter olmalı."],
-    ["BUYUKHARF1", "Şifrende en az bir küçük harf olmalı."],
-    ["kucukharf1", "Şifrende en az bir büyük harf olmalı."],
-    ["RakamYokBurada", "Şifrende en az bir rakam olmalı."],
     ["Sifrem" + "a".repeat(60) + "1", "Şifren en fazla 64 karakter olabilir."],
-    ["Ş1" + "ş".repeat(40), "Şifren en fazla 64 karakter olabilir."], // 64 karakterden kısa ama 72 bayttan uzun
-    ["Qwerty123", "Bu şifre çok yaygın, kolay tahmin edilir. Başka bir şifre seçebilirsin."],
-    ["Sakin1234", "Bu şifre çok yaygın, kolay tahmin edilir. Başka bir şifre seçebilirsin."],
+    ["Ş1" + "ş".repeat(40), "Şifren biraz uzun oldu (Türkçe harfler daha çok yer tutar). Kısaltabilirsin."], // 64 karakterden kısa ama 72 bayttan uzun
+    ...["12345678", "87654321", "00000000", "12121212", "abcdefgh", "password", "Qwerty123", "Sakin1234", "galatasaray1905", "Şifre2024!", "1q2w3e4r"]
+      .map((p) => [p, "Bu şifre çok yaygın, kolay tahmin edilir. Başka bir şifre seçebilirsin."]),
   ];
-  for (const [password, message] of cases) assert.equal(v.checkPassword(password), message, password);
-  for (const ok of ["Çay-Saati7", "Kitap ve Kahve 2", "ĞüzelŞarkı9", "Kuraltest99"]) assert.equal(v.checkPassword(ok), null, ok);
+  // Büyük harf ve rakam zorunlu değil; boşluk ve her tür karakter serbest
+  const valid = ["kucukharfli", "BUYUKHARFLI", "mavi bisiklet yağmur", "Çay-Saati7", "ĞüzelŞarkı9", "sakinbirakşam", "istanbulda yağmur", "27051998"];
+  for (const check of [v.checkPassword, front.checkPassword]) { // ön yüz ve sunucu aynı sonucu vermeli
+    for (const [password, message] of cases) assert.equal(check(password), message, password);
+    for (const ok of valid) assert.equal(check(ok), null, ok);
+  }
+});
+
+test("şifre gücü göstergesi (ön yüz)", () => {
+  const level = (p) => front.passwordStrength(p).level;
+  assert.equal(level(""), 0);
+  for (const weak of ["kisa", "12345678", "Qwerty123", "27051998"]) assert.equal(level(weak), 1, weak);
+  for (const mid of ["kucukharfli", "bisiklet"]) assert.equal(level(mid), 2, mid);
+  for (const strong of ["mavi bisiklet yağmur", "Çay-Saati7"]) assert.equal(level(strong), 3, strong);
 });
 
 test("ad kuralları", () => {
