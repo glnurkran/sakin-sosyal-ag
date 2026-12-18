@@ -11,6 +11,7 @@
 
 import { getNotifications } from "../api.js";
 import { renderAvatar } from "./avatar.js";
+import { showBellBubble } from "./bell-bubble.js";
 import { h } from "./dom.js";
 import { quote, REACTION_NOTES } from "./format.js";
 import { icon } from "./icons.js";
@@ -66,6 +67,7 @@ async function poll() {
   polling = true;
   try {
     const items = await getNotifications();
+    showBellBubble(items, userId); // zilin altındaki küçük, simgeli baloncuk
     const shown = loadShown();
     const currentIds = items.map((item) => item.id);
 
