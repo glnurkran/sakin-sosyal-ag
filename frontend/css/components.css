@@ -555,6 +555,11 @@
   border: 0;
 }
 
+/* Form içinde diğer alanlarla aynı aralık */
+.stack > * + .fieldset {
+  margin-top: var(--space-4);
+}
+
 .fieldset > legend {
   margin-bottom: var(--space-2);
   padding: 0;
@@ -1680,7 +1685,7 @@
 /* Profil kartının üstündeki ince renkli şerit; fotoğraf şeridin üzerine taşar */
 /* overflow: hidden kullanılmaz; açılır menü kartın dışına taşabilmeli.
    Köşeler, en üstteki şerit kendi üst köşelerini yuvarlatarak korunur. */
-.profile--with-cover {
+.card.profile--with-cover { /* dar ekrandaki .card iç boşluğundan güçlü olsun */
   padding-top: 0;
 }
 
@@ -1689,8 +1694,58 @@
   border-top-right-radius: calc(var(--radius-lg) - var(--border-width));
 }
 
+/* Desen: kapak zemini üzerinde soluk çizgiler */
+.cover {
+  display: block;
+  color: var(--color-accent);
+  opacity: 0.5;
+}
+
+.cover-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.cover-option {
+  position: relative;
+}
+
+.cover-option label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  text-align: center;
+  cursor: pointer;
+}
+
+.cover-option__preview {
+  height: 64px;
+  overflow: hidden;
+  border: 2px solid var(--color-personal-border);
+  border-radius: var(--radius-md);
+  background: var(--color-personal-band);
+}
+
+.cover-option input:checked + label {
+  color: var(--color-accent-strong);
+  font-weight: var(--weight-medium);
+}
+
+.cover-option input:checked + label .cover-option__preview {
+  border-color: var(--color-accent);
+}
+
+.cover-option input:focus-visible + label .cover-option__preview {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
 .profile__cover {
-  height: 72px;
+  height: 104px; /* desen karosu 96 px + boşluk */
+  overflow: hidden;
   margin: 0 calc(-1 * var(--space-5));
   border-bottom: var(--border-width) solid var(--color-personal-border);
   background: var(--color-personal-band);

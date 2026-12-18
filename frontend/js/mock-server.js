@@ -10,6 +10,7 @@
 */
 
 import { createSeedData } from "./mock-data.js";
+import { COVERS } from "./ortak/covers.js";
 import { checkEmail, checkName, checkPassword, checkUsername } from "./ortak/validators.js";
 
 const STORAGE_KEY = "sakin-mock-v1";
@@ -206,6 +207,7 @@ const serializeMe = (u) => ({
   email: u.email,
   bio: u.bio,
   photo_url: u.photo_url,
+  cover: u.cover ?? "yaprak",
   hobbies: hobbiesOf(u.id),
 });
 
@@ -220,6 +222,7 @@ const serializeProfile = (u, meId) => ({
   username: u.username,
   bio: u.bio,
   photo_url: u.photo_url,
+  cover: u.cover ?? "yaprak",
   hobbies: hobbiesOf(u.id),
   common_hobbies: u.id === meId ? [] : commonHobbies(meId, u.id),
   friend_count: friendIdsOf(u.id).length,
@@ -402,6 +405,7 @@ route("PATCH", "/api/users/me", ({ me, body }) => {
     if (e) fields.username = e;
   }
   if (body.bio !== undefined && String(body.bio).length > CONFIG.MAX_BIO_LENGTH) fields.bio = "Hakkında yazısı en fazla 160 karakter olabilir.";
+  if (body.cover !== undefined && !COVERS.some((c) => c.key === body.cover)) fields.cover = "Bu kapak kullanılamıyor. Listeden birini seçebilirsin.";
   if (body.photo_url) {
     const photo = String(body.photo_url);
     const isDataUrl = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(photo);
@@ -420,6 +424,7 @@ route("PATCH", "/api/users/me", ({ me, body }) => {
   if (body.name !== undefined) me.name = body.name.trim();
   if (username) me.username = username;
   if (body.bio !== undefined) me.bio = String(body.bio).trim();
+  if (body.cover !== undefined) me.cover = body.cover;
   if (body.photo_url !== undefined) me.photo_url = body.photo_url || null;
   if (body.hobby_ids !== undefined) {
     db.user_hobbies = db.user_hobbies.filter((uh) => uh.user_id !== me.id);

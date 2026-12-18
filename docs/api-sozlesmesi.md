@@ -42,9 +42,9 @@ Hobby        { "id": 1, "name": "Kitap", "slug": "kitap" }
 UserSummary  { "id": 3, "name": "Ayşe Yılmaz", "username": "ayse", "photo_url": null }
 
 Me           { "id": 3, "name": "Ayşe Yılmaz", "username": "ayse", "email": "ayse@ornek.com",
-               "bio": "", "photo_url": null, "hobbies": [Hobby] }
+               "bio": "", "photo_url": null, "cover": "yaprak", "hobbies": [Hobby] }
 
-Profile      { "id": 3, "name": "Ayşe Yılmaz", "username": "ayse", "bio": "...", "photo_url": null,
+Profile      { "id": 3, "name": "Ayşe Yılmaz", "username": "ayse", "bio": "...", "photo_url": null, "cover": "yaprak",
                "hobbies": [Hobby], "common_hobbies": [Hobby], "friend_count": 12,
                "friendship": { "status": "yok" | "arkadas" | "istek_gonderildi" | "istek_geldi" | "kendisi",
                                "request_id": 17 | null } }
@@ -82,6 +82,7 @@ Quota        { "limit": 2, "used": 1, "left": 1 }
 - Yorum sayısı gönderi nesnesinde yoktur (bilinçli karar).
 - `is_saved`: gönderiyi görüntüleyen kişi kaydettiyse `true` ("sonra okuyacağım"). Kimin kaydettiği hiç kimseye gösterilmez.
 - `has_new_comments`: yalnızca `is_mine` true iken, gönderiye sahibinin `last_seen_at` zamanından sonra **başkası** yorum yazdıysa `true`; diğer her durumda `false`. Menüdeki "yeni yorum" noktasıyla aynı hesap, gönderi bazında. Ön yüz bunu kendi profilinde gönderinin üstünde küçük bir "Yeni yorum" etiketi olarak gösterir; sayı dönmez.
+- `cover`: profil kapağının deseni: `yaprak` (varsayılan), `kitap`, `muzik`, `spor`, `film` ya da `sade`. Sunucu yalnızca adı saklar, deseni ön yüz çizer; listede olmayan değer `VALIDATION` (`fields.cover`).
 - `photo_url`: ya `null`, ya `https://…` bağlantısı, ya da sunucuda kayıtlı bir dosyanın yolu: `"/uploads/<32 hex>.jpg"` (ya da `.png`, `.webp`). Yeni fotoğraf yüklerken ön yüz, tarayıcıda 256×256 JPEG'e küçülttüğü görseli `data:image/jpeg;base64,…` olarak gönderir; sunucu yalnızca `data:image/(jpeg|png|webp);base64,` ile başlayan ve dosya imzası türüyle tutan verileri kabul eder (en fazla 300 000 karakter), dosyaya yazar ve yanıtta yolu döndürür. Değişmeyen fotoğrafın yolu geri gönderilebilir; başkasının dosya yolu kabul edilmez. Eski fotoğraf değiştirilince ya da silinince dosyası da silinir. Bu yüzden `app.js`'te `express.json({ limit: "1mb" })` kullanılır (varsayılan 100 KB yetmez).
 
 ```
@@ -111,7 +112,7 @@ ReactionEntry { "user": UserSummary, "type": "ilham_aldim", "created_at": "2026-
 | `GET /api/auth/me` | — | `200` Me | UNAUTHORIZED |
 | `GET /api/hobbies` | — | `200` [Hobby] (oturum gerekmez) | — |
 | `GET /api/users/:username` | — | `200` Profile | NOT_FOUND |
-| `PATCH /api/users/me` | `name?, username?, bio?, photo_url?, hobby_ids?` (`photo_url` biçimi için yukarıdaki nota bak) | `200` Me | VALIDATION, USERNAME_TAKEN |
+| `PATCH /api/users/me` | `name?, username?, bio?, photo_url?, cover?, hobby_ids?` (`photo_url` biçimi için yukarıdaki nota bak) | `200` Me | VALIDATION, USERNAME_TAKEN |
 | `GET /api/users/search` | `?q=` (en az 2 karakter; ad veya kullanıcı adı) | `200` [UserCard], en fazla 20, kendisi hariç | VALIDATION |
 | `GET /api/users/suggestions` | — | `200` [UserCard], en fazla 5, ortak hobi sayısına göre; arkadaşlar ve bekleyen istekler hariç | — |
 | `GET /api/friends` | — | `200` [UserSummary], ada göre A–Z | — |

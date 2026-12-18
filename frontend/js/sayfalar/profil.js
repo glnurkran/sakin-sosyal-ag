@@ -19,6 +19,7 @@ import {
   sendFriendRequest,
 } from "../api.js";
 import { renderAvatar } from "../ortak/avatar.js";
+import { renderCover } from "../ortak/covers.js";
 import { confirmDialog } from "../ortak/dialog.js";
 import { h, replaceChildren } from "../ortak/dom.js";
 import { renderHeader } from "../ortak/header.js";
@@ -76,7 +77,7 @@ async function loadProfile(username) {
 /* Profil kartı ---------------------------------------------------------------- */
 /*
   Düzen (X/Twitter ve Letterboxd'taki gibi):
-  - Üstte ince renkli şerit; fotoğraf şeridin üzerine taşar
+  - Üstte kişinin seçtiği desenli kapak (covers.js); fotoğraf şeridin üzerine taşar
   - Kişiyle ne yapılacağını gösteren düğme fotoğrafın hizasında, sağda
   - Altında ad, "@kullanıcı · N arkadaş", hakkında yazısı ve simgeli hobi etiketleri
   - Başkasının profilinde ortak hobiler yeşil ve "· ortak" yazısıyla vurgulanır
@@ -105,7 +106,7 @@ function renderProfile(profile) {
 
   const card = h("section", { class: "card profile profile--with-cover", "aria-labelledby": "profile-name" },
     banner,
-    h("div", { class: "profile__cover", "aria-hidden": "true" }),
+    h("div", { class: "profile__cover", "aria-hidden": "true" }, renderCover(profile.cover)),
     h("div", { class: "profile__top" },
       renderAvatar(profile, { large: true }),
       h("div", { class: "profile__controls" }, controls),

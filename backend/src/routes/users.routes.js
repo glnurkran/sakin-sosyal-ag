@@ -6,7 +6,7 @@ import { findUserById, findUserByUsername, toProfile, toUserCard } from "../serv
 import { toMe } from "../utils/serialize.js";
 import { isStoredUrl, persistImage, removeStored } from "../services/images.service.js";
 import { checkName, checkUsername, checkHobbyIds, checkImage, normalizeUsername } from "../utils/validate.js";
-import { MAX_BIO_LENGTH, MAX_PHOTO_CHARS, SEARCH_LIMIT, SUGGESTION_LIMIT } from "../config.js";
+import { COVERS, MAX_BIO_LENGTH, MAX_PHOTO_CHARS, SEARCH_LIMIT, SUGGESTION_LIMIT } from "../config.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -78,6 +78,10 @@ router.patch("/me", (req, res) => {
     const bio = String(body.bio ?? "").trim();
     if (bio.length > MAX_BIO_LENGTH) fields.bio = `Hakkında yazısı en fazla ${MAX_BIO_LENGTH} karakter olabilir.`;
     else changes.bio = bio;
+  }
+  if (body.cover !== undefined) {
+    if (COVERS.includes(body.cover)) changes.cover = body.cover;
+    else fields.cover = "Bu kapak kullanılamıyor. Listeden birini seçebilirsin.";
   }
   // Fotoğraf: yalnızca değiştiyse işlenir. Kayıtlı bir yol ancak kişinin kendi fotoğrafıysa kabul edilir.
   let photo;

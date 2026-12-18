@@ -72,6 +72,10 @@ export function migrateDatabase(db) {
       db.exec("ALTER TABLE comments ADD COLUMN updated_at TEXT");
       applied.push("comments.updated_at");
     }
+    if (!hasColumn(db, "users", "cover")) {
+      db.exec("ALTER TABLE users ADD COLUMN cover TEXT NOT NULL DEFAULT 'yaprak'");
+      applied.push("users.cover");
+    }
     if (!hasTable(db, "saved_posts")) {
       db.exec(`CREATE TABLE saved_posts (
         user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

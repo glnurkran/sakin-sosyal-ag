@@ -16,7 +16,7 @@ const newUser = (over = {}) => ({
 });
 
 function assertMe(me, expected) {
-  assert.deepEqual(Object.keys(me).sort(), ["bio", "email", "hobbies", "id", "name", "photo_url", "username"]);
+  assert.deepEqual(Object.keys(me).sort(), ["bio", "cover", "email", "hobbies", "id", "name", "photo_url", "username"]);
   for (const [key, value] of Object.entries(expected)) assert.deepEqual(me[key], value);
   assert.equal("password_hash" in me, false);
 }
