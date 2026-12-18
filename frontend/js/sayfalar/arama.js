@@ -10,6 +10,7 @@ import { h, replaceChildren } from "../ortak/dom.js";
 import { renderHeader } from "../ortak/header.js";
 import { showSkeleton } from "../ortak/skeleton.js";
 import { renderUserCard } from "../ortak/user-row.js";
+import { showWriteButton } from "../ortak/write-button.js";
 
 const MIN_LENGTH = 2;
 const DEBOUNCE_MS = 300;
@@ -26,6 +27,7 @@ init();
 
 function init() {
   renderHeader("arama");
+  showWriteButton();
   showSkeleton(suggestionsEl, "rows");
   // Oturum denetimi ve öneriler aynı anda istenir; sayfa beklemeden kurulur
   getMe().catch((err) => {

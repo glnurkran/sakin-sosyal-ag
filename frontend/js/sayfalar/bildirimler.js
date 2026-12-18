@@ -12,6 +12,7 @@ import { h, replaceChildren } from "../ortak/dom.js";
 import { fullDate, quote, REACTION_NOTES, relativeTime } from "../ortak/format.js";
 import { renderHeader } from "../ortak/header.js";
 import { showSkeleton } from "../ortak/skeleton.js";
+import { showWriteButton } from "../ortak/write-button.js";
 
 const root = document.getElementById("notifications-root");
 
@@ -19,6 +20,7 @@ init();
 
 async function init() {
   renderHeader("bildirimler");
+  showWriteButton();
   showSkeleton(root, "list");
 
   let items;

@@ -11,6 +11,7 @@ import { relativeTime } from "../ortak/format.js";
 import { renderHeader } from "../ortak/header.js";
 import { showSkeleton } from "../ortak/skeleton.js";
 import { renderUserRow, rowButton } from "../ortak/user-row.js";
+import { showWriteButton } from "../ortak/write-button.js";
 
 const requestsEl = document.getElementById("requests");
 const friendsEl = document.getElementById("friends");
@@ -19,6 +20,7 @@ init();
 
 function init() {
   renderHeader("arkadaslar");
+  showWriteButton();
   showSkeleton(requestsEl, "rows");
   showSkeleton(friendsEl, "rows");
   getMe().catch((err) => { if (err.status === 401) location.href = "index.html"; });

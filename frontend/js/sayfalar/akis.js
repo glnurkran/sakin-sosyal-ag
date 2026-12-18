@@ -17,6 +17,7 @@ import { helpCard } from "../ortak/help.js";
 import { renderPostCard } from "../ortak/post-card.js";
 import { endTextFor, greetingFor, promptFor } from "../ortak/prompts.js";
 import { DAILY_LIMIT_MESSAGE, renderQuota } from "../ortak/quota.js";
+import { showWriteButton } from "../ortak/write-button.js";
 
 const FRIENDS_TAB = { key: "arkadaslar", label: "Arkadaşlarım" };
 
@@ -65,6 +66,8 @@ async function init() {
   renderComposer(early.quota);
   const help = helpCard(state.me.id); // ilk girişte kısa açıklama
   if (help) composerEl.after(help);
+  // Yazma alanı yukarıda kalınca sağ alttaki kalem devreye girer; hobi sekmesindeyken o hobi seçili açılır
+  showWriteButton({ hideWhile: composerEl, hrefFor: composeUrl, quotaRequest: early.quota });
   loadFeed({ reset: true, request: early.feed });
 
   // Akıştan bir gönderi "⋯ → Sil" ile silinince günlük hak geri gelebilir; yazma alanı yenilenir
@@ -113,10 +116,7 @@ async function renderComposer(quotaRequest = getQuota()) {
     class: "composer-trigger",
     href: "gonderi-yaz.html",
     // Bir hobi sekmesindeyken açılırsa o hobi seçili gelir
-    onClick: (event) => {
-      const tab = activeTab();
-      event.currentTarget.href = tab?.hobby ? `gonderi-yaz.html?hobi=${tab.hobby.slug}` : "gonderi-yaz.html";
-    },
+    onClick: (event) => { event.currentTarget.href = composeUrl(); },
   },
     renderAvatar(state.me),
     h("span", { class: "composer-trigger__placeholder", id: "composer-prompt" }, promptFor(activeTab()?.hobby?.slug)),
@@ -135,6 +135,11 @@ async function renderComposer(quotaRequest = getQuota()) {
   replaceChildren(composerEl,
     h("section", { class: "composer", "aria-label": "Gönderi paylaş" }, head, trigger, shortcuts),
   );
+}
+
+function composeUrl() {
+  const tab = activeTab();
+  return tab?.hobby ? `gonderi-yaz.html?hobi=${tab.hobby.slug}` : "gonderi-yaz.html";
 }
 
 function activeTab() {
