@@ -10,7 +10,7 @@
   color-scheme: light;
 
   /* Renkler: proje dosyasındaki ana palet */
-  --color-bg: #FAF8F3;             /* sayfa zemini */
+  --color-bg: #F3EDE1;             /* sayfa zemini: beyaz kartlar öne çıksın diye sıcak, biraz koyu krem */
   --color-border: #CFC8B8;         /* kart çerçevesi */
   --color-text: #2B2B2B;           /* ana metin */
   --color-accent: #5E7F6B;         /* tek vurgu rengi: adaçayı yeşili */
@@ -21,9 +21,9 @@
   --color-personal-bg: #EDF2EE;    /* kullanıcının kendi alanı: yazma kutusu, profil kartı */
   --color-personal-border: #CFDCD3;
   --color-personal-band: #DAE5DD;  /* kişisel alan içindeki koyu şerit (profil kapağı) */
-  --color-surface-muted: #F3EFE6;  /* kapalı alanlar, seçilmemiş çipler */
-  --color-border-soft: #E4DED1;    /* kart içindeki ince ayraçlar */
-  --color-text-muted: #66615A;     /* ikincil metin (zemin üzerinde 5.6:1 kontrast) */
+  --color-surface-muted: #EBE4D5;  /* kapalı alanlar, seçilmemiş çipler */
+  --color-border-soft: #DDD5C4;    /* kart içindeki ince ayraçlar */
+  --color-text-muted: #66615A;     /* ikincil metin (zemin üzerinde 5.3:1 kontrast) */
   --color-text-faint: #8A847A;     /* yalnızca büyük veya süs metni */
   --color-accent-strong: #4A6656;  /* vurgu üzerine gelince */
   --color-accent-soft: #E6EDE8;    /* seçili tepki, seçili çip zemini, fotoğraf alanı */
