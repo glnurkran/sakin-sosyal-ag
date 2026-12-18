@@ -65,6 +65,33 @@ test("geliştirme dosyaları dağıtılmaz; uygulama dosyaları dağıtılır", 
   assert.equal((await c.get("/")).status, 200);
 });
 
+test("sayfalar sürümlü dosya adresi verir; sürümlü dosyalar saklanır, geliştirme dosyaları orada da kapalı", async () => {
+  const c = fromNewIp();
+  const page = await fetch(`${ctx.baseUrl}/akis.html`);
+  assert.equal(page.headers.get("cache-control"), "no-cache");
+  const html = await page.text();
+  const [, version] = /src="\/v\/([0-9a-f]{12})\/js\/sayfalar\/akis\.js"/.exec(html);
+  assert.ok(html.includes(`<link rel="modulepreload" href="/v/${version}/js/ortak/dom.js">`));
+  assert.ok(!html.includes("mock-server"), "yalnızca sahte modda gereken dosya önceden istenmez");
+  assert.ok(!/(href|src)="(css|js|img)\//.test(html));
+
+  // Sayfada adı geçen her dosya gerçekten var ve saklanabiliyor
+  for (const [, path] of html.matchAll(/(?:href|src)="(\/v\/[^"]+)"/g)) {
+    const res = await fetch(ctx.baseUrl + path);
+    assert.equal(res.status, 200, path);
+    assert.match(res.headers.get("cache-control"), /max-age=31536000, immutable/, path);
+    assert.equal(res.headers.get("set-cookie"), null);
+    await res.arrayBuffer();
+  }
+  const old = await fetch(`${ctx.baseUrl}/v/000000000000/js/api.js`);
+  assert.equal(old.headers.get("cache-control"), "no-cache", "eski sürüm adresi güncel dosyayı saklatmaz");
+  await old.arrayBuffer();
+  for (const path of ["js/mock-server.js", "js/mock-data.js", "akis.html", "stil-rehberi.html"]) {
+    assert.equal((await c.get(`/v/${version}/${path}`)).status, 404, path);
+  }
+  assert.equal((await c.get("/olmayan.html")).status, 404);
+});
+
 test("içerik güvenlik politikası gönderilir", async () => {
   const csp = (await fromNewIp().get("/")).headers.get("content-security-policy");
   assert.match(csp, /default-src 'self'/);

@@ -1,6 +1,6 @@
 /*
-  Anlık bildirim kutuları: hangi sayfada olursan ol, yeni bir arkadaşlık isteği, kabul, gönderine yorum
-  ya da yorumuna yanıt gelince ekranın üst köşesinde türüne özel simgeli küçük bir kutu belirir (birkaç saniye sonra kaybolur).
+  Anlık bildirim kutuları: hangi sayfada olursan ol, yeni bir arkadaşlık isteği, kabul, gönderine yorum ya da
+  tepki, yorumuna yanıt gelince ekranın üst köşesinde türüne özel simgeli küçük bir kutu belirir (birkaç saniye sonra kaybolur).
   - Bildirimler 20 saniyede bir sorulur (yalnızca sekme açıkken); sekmeye dönülünce hemen sorulur.
   - Hangi bildirimlerin gösterildiği tarayıcıda kişi başına saklanır; aynı bildirim iki kez çıkmaz.
   - İlk açılışta var olan bildirimler sessizce "gösterildi" sayılır; yalnızca bundan sonra gelenler çıkar.
@@ -12,6 +12,7 @@
 import { getNotifications } from "../api.js";
 import { renderAvatar } from "./avatar.js";
 import { h } from "./dom.js";
+import { quote, REACTION_NOTES } from "./format.js";
 import { icon } from "./icons.js";
 
 const POLL_MS = 20000;
@@ -21,6 +22,7 @@ const MAX_REMEMBERED = 300;
 const STORAGE_KEY = "sakin-gosterilen-bildirimler";
 
 const BADGE_ICON = { istek: "user-plus", kabul: "user-check", yorum: "message", yanit: "reply" };
+const REACTION_BADGE = { onerdim: "thumb-up", ilham_aldim: "bulb", denemek_istiyorum: "bookmark" };
 
 let started = false;
 let userId = null;
@@ -109,16 +111,23 @@ function describe(item) {
       label: "Profili gör",
     };
   }
+  if (item.type === "tepki") {
+    return {
+      text: [name, ` ${REACTION_NOTES[item.reaction_type]}: `, h("span", { class: "toast__excerpt" }, quote(item.excerpt))],
+      href: `gonderi.html?id=${item.post_id}`,
+      label: "Gönderiyi gör",
+    };
+  }
   const commentHref = `gonderi.html?id=${item.post_id}#comment-${item.id.split("-")[1]}`;
   if (item.type === "yanit") {
     return {
-      text: [name, " yorumuna yanıt verdi: ", h("span", { class: "toast__excerpt" }, `“${item.excerpt ?? ""}”`)],
+      text: [name, " yorumuna yanıt verdi: ", h("span", { class: "toast__excerpt" }, quote(item.excerpt))],
       href: commentHref,
       label: "Yanıtı gör",
     };
   }
   return {
-    text: [name, " gönderine yorum yazdı: ", h("span", { class: "toast__excerpt" }, `“${item.excerpt ?? ""}”`)],
+    text: [name, " gönderine yorum yazdı: ", h("span", { class: "toast__excerpt" }, quote(item.excerpt))],
     href: commentHref,
     label: "Yorumu gör",
   };
@@ -136,7 +145,7 @@ function showToast(item) {
   const toast = h("div", { class: `toast toast--${item.type}` },
     h("span", { class: "toast__avatar" },
       renderAvatar(item.user),
-      h("span", { class: "toast__badge", "aria-hidden": "true" }, icon(BADGE_ICON[item.type] ?? "bell", { size: 13 })),
+      h("span", { class: "toast__badge", "aria-hidden": "true" }, icon(BADGE_ICON[item.type] ?? REACTION_BADGE[item.reaction_type] ?? "bell", { size: 13 })),
     ),
     h("a", { class: "toast__body", href },
       h("span", { class: "toast__text" }, text),

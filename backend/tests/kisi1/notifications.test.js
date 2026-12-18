@@ -30,9 +30,9 @@ test("oturumsuz 401", async () => {
 test("bekleyen gelen istek varsa requests true, yoksa false", async () => {
   const deniz = await as(DEMO.email);
   // Demo verisinde Mert, Deniz'in bugünkü gönderisine 30 dk önce yorum yazmış
-  assert.deepEqual((await deniz.get("/api/notifications/dot")).body.data, { requests: true, comments: true, accepted: false });
+  assert.deepEqual((await deniz.get("/api/notifications/dot")).body.data, { requests: true, comments: true, accepted: false, reactions: true });
   const elif = await as("elif@ornek.com");
-  assert.deepEqual((await elif.get("/api/notifications/dot")).body.data, { requests: false, comments: false, accepted: false });
+  assert.deepEqual((await elif.get("/api/notifications/dot")).body.data, { requests: false, comments: false, accepted: false, reactions: false });
 });
 
 test("son görülmeden sonra başkasının yorumu comments true; seen sonrası false", async () => {
@@ -62,7 +62,7 @@ test("bildirim listesi: istek, yorum ve kabul; yeniden eskiye; yeni olanlar işa
   assert.equal(res.status, 200);
   const items = res.body.data;
   for (const n of items) {
-    assert.deepEqual(Object.keys(n).sort(), ["created_at", "excerpt", "id", "is_new", "post_id", "request_status", "type", "user"]);
+    assert.deepEqual(Object.keys(n).sort(), ["created_at", "excerpt", "id", "is_new", "post_id", "reaction_type", "request_status", "type", "user"]);
   }
   for (let i = 1; i < items.length; i += 1) assert.ok(items[i - 1].created_at >= items[i].created_at);
 
@@ -148,6 +148,33 @@ test("yorumuma yanıt gelince yanıtlanan kişiye 'yanit' bildirimi gider; gönd
   const again = (await deniz.get("/api/notifications")).body.data;
   assert.ok(again.some((n) => n.id === `yanit-${back.id}`));
   assert.ok(!again.some((n) => n.id === `yorum-${back.id}`));
+});
+
+test("gönderime tepki gelince 'tepki' bildirimi ve nokta; kendi tepkim sayılmaz; geri alınca kalkar", async () => {
+  const deniz = await as(DEMO.email);
+  const ayse = await as("ayse@ornek.com");
+  const post = Number(ctx.db.prepare("INSERT INTO posts (user_id, hobby_id, content) VALUES (1, 1, 'Tepki bildirimi denemesi')").run().lastInsertRowid);
+  const seenNow = () => ctx.db.prepare("UPDATE users SET last_seen_at = strftime('%Y-%m-%dT%H:%M:%SZ','now','-1 second') WHERE id = 1").run();
+  ctx.db.prepare("UPDATE reactions SET created_at = '2026-01-01T00:00:00Z'").run();
+  seenNow();
+  const dot = async () => (await deniz.get("/api/notifications/dot")).body.data.reactions;
+  const note = async () => (await deniz.get("/api/notifications")).body.data.find((n) => n.type === "tepki" && n.post_id === post);
+
+  await deniz.put(`/api/posts/${post}/reaction`, { type: "onerdim" });
+  assert.equal(await dot(), false);
+  assert.equal(await note(), undefined);
+
+  await ayse.put(`/api/posts/${post}/reaction`, { type: "ilham_aldim" });
+  assert.equal(await dot(), true);
+  const item = await note();
+  assert.equal(item.user.username, "ayse");
+  assert.equal(item.reaction_type, "ilham_aldim");
+  assert.equal(item.excerpt, "Tepki bildirimi denemesi");
+  assert.equal(item.is_new, true);
+
+  await ayse.del(`/api/posts/${post}/reaction`);
+  assert.equal(await dot(), false);
+  assert.equal(await note(), undefined);
 });
 
 test("30 günden eski bildirimler listelenmez", async () => {

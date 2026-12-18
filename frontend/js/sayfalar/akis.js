@@ -12,6 +12,7 @@ import { h, replaceChildren } from "../ortak/dom.js";
 import { renderHeader } from "../ortak/header.js";
 import { renderAvatar } from "../ortak/avatar.js";
 import { hobbyIcon } from "../ortak/icons.js";
+import { helpCard } from "../ortak/help.js";
 import { renderPostCard } from "../ortak/post-card.js";
 import { endTextFor, greetingFor, promptFor } from "../ortak/prompts.js";
 import { DAILY_LIMIT_MESSAGE, renderQuota } from "../ortak/quota.js";
@@ -24,7 +25,11 @@ const state = {
   activeKey: FRIENDS_TAB.key,
   page: 1,
   loadToken: 0, // sekme hızlı değişirse eski isteğin sonucu yok sayılır
+  firstPage: null, // ekrandaki akışın ilk sayfası (metin olarak); arka planda yenilenirken karşılaştırılır
 };
+
+// Açılmış sekmeler bellekte kalır: geri dönünce hemen görünür, arka planda yenilenir
+const openedTabs = new Map(); // sekme anahtarı → { nodes, page, firstPage }
 
 const composerEl = document.getElementById("composer");
 const tabsEl = document.getElementById("feed-tabs");
@@ -34,6 +39,10 @@ init();
 
 async function init() {
   renderHeader("akis");
+  // Günlük hak ve arkadaş akışı, kullanıcı bilgisi beklenmeden aynı anda istenir
+  const early = { quota: getQuota(), feed: new URLSearchParams(location.search).has("sekme") ? null : getFriendsFeed(1) };
+  early.quota.catch(() => {});
+  early.feed?.catch(() => {});
   try {
     state.me = await getMe();
   } catch (err) {
@@ -50,11 +59,16 @@ async function init() {
   state.activeKey = state.tabs.some((t) => t.key === requested) ? requested : FRIENDS_TAB.key;
 
   renderTabs();
-  renderComposer();
-  loadFeed({ reset: true });
+  renderComposer(early.quota);
+  const help = helpCard(state.me.id); // ilk girişte kısa açıklama
+  if (help) composerEl.after(help);
+  loadFeed({ reset: true, request: early.feed });
 
   // Akıştan bir gönderi "⋯ → Sil" ile silinince günlük hak geri gelebilir; yazma alanı yenilenir
-  window.addEventListener("sakin:post-deleted", () => renderComposer());
+  window.addEventListener("sakin:post-deleted", () => {
+    openedTabs.clear(); // silinen gönderi başka sekmede de duruyor olabilir
+    renderComposer();
+  });
 }
 
 /* Gönderi kutusu ve günlük hak ------------------------------------------- */
@@ -65,10 +79,10 @@ async function init() {
   - Davet kutusu: seçili sekmenin hobisine göre değişen soru; tıklayınca yazma ekranı açılır
   - Hobi kısayolları: yazma ekranını o hobi seçili açar
 */
-async function renderComposer() {
+async function renderComposer(quotaRequest = getQuota()) {
   let quota = null;
   try {
-    quota = await getQuota();
+    quota = await quotaRequest;
   } catch {
     /* hak bilgisi gelmezse kutu yine açılır; sunucu sınırı yine uygular */
   }
@@ -153,6 +167,9 @@ function renderTabs() {
 
 function selectTab(key, { focus = false } = {}) {
   if (key === state.activeKey) return;
+  if (state.firstPage !== null) {
+    openedTabs.set(state.activeKey, { nodes: [...panelEl.childNodes], page: state.page, firstPage: state.firstPage });
+  }
   state.activeKey = key;
   const url = new URL(location.href);
   if (key === FRIENDS_TAB.key) url.searchParams.delete("sekme");
@@ -161,7 +178,32 @@ function selectTab(key, { focus = false } = {}) {
   renderTabs();
   updateComposerPrompt();
   if (focus) document.getElementById(`tab-${key}`)?.focus();
-  loadFeed({ reset: true });
+
+  const opened = openedTabs.get(key);
+  if (!opened) {
+    loadFeed({ reset: true });
+    return;
+  }
+  panelEl.replaceChildren(...opened.nodes);
+  state.page = opened.page;
+  state.firstPage = opened.firstPage;
+  refreshQuietly();
+}
+
+const fetchPage = (tab, page) => (tab.hobby ? getHobbyFeed(tab.hobby.slug, page) : getFriendsFeed(page));
+
+/** Bellekten gösterilen sekmeyi arka planda yeniler; değişiklik yoksa ekrana dokunmaz. */
+async function refreshQuietly() {
+  const token = ++state.loadToken;
+  const tab = activeTab();
+  try {
+    const result = await fetchPage(tab, 1);
+    if (token !== state.loadToken || JSON.stringify(result) === state.firstPage) return;
+    state.page = 1;
+    drawFirstPage(tab, result);
+  } catch {
+    /* yenilenemedi: eldeki akış görünmeye devam eder */
+  }
 }
 
 // Sol/sağ ok tuşlarıyla sekmeler arasında gezinme
@@ -179,18 +221,19 @@ function onTabKeydown(event) {
 
 /* Akış --------------------------------------------------------------------- */
 
-async function loadFeed({ reset }) {
+async function loadFeed({ reset, request }) {
   const token = ++state.loadToken;
   const tab = state.tabs.find((t) => t.key === state.activeKey);
 
   if (reset) {
     state.page = 1;
+    state.firstPage = null;
     replaceChildren(panelEl, h("p", { class: "muted", "aria-busy": "true" }, "Yükleniyor…"));
   }
 
   let result;
   try {
-    result = tab.hobby ? await getHobbyFeed(tab.hobby.slug, state.page) : await getFriendsFeed(state.page);
+    result = await (request ?? fetchPage(tab, state.page));
   } catch (err) {
     if (token !== state.loadToken) return;
     if (reset) {
@@ -205,26 +248,37 @@ async function loadFeed({ reset }) {
   if (token !== state.loadToken) return;
 
   if (reset) {
-    if (result.items.length === 0) {
-      replaceChildren(panelEl, emptyState(tab));
-      return;
-    }
-    // Sekmenin neyi gösterdiğini açıklayan kısa not (ör. arkadaş akışında başka hobilerin etiketleri görünebilir)
-    const note = tab.hobby
-      ? `${tab.hobby.name} hobisini seçen herkesin paylaşımları.`
-      : "Arkadaşlarının tüm hobilerdeki paylaşımları.";
-    replaceChildren(panelEl, h("p", { class: "tab-note" }, note), h("ul", { class: "post-list", role: "list" }));
+    drawFirstPage(tab, result);
+    return;
   }
+  const firstNew = appendPosts(result);
+  // "Daha fazla yükle" sonrası klavye odağı yeni gelen ilk gönderiye geçer
+  firstNew?.querySelector("a")?.focus();
+}
 
+function drawFirstPage(tab, result) {
+  state.firstPage = JSON.stringify(result);
+  if (result.items.length === 0) {
+    replaceChildren(panelEl, emptyState(tab));
+    return;
+  }
+  // Sekmenin neyi gösterdiğini açıklayan kısa not (ör. arkadaş akışında başka hobilerin etiketleri görünebilir)
+  const note = tab.hobby
+    ? `${tab.hobby.name} hobisini seçen herkesin paylaşımları.`
+    : "Arkadaşlarının tüm hobilerdeki paylaşımları.";
+  replaceChildren(panelEl, h("p", { class: "tab-note" }, note), h("ul", { class: "post-list", role: "list" }));
+  appendPosts(result);
+}
+
+/** Gönderileri listeye ekler, altına "daha fazla" ya da akış sonunu koyar; eklenen ilk gönderiyi döndürür. */
+function appendPosts(result) {
   const list = panelEl.querySelector(".post-list");
   const firstNew = result.items.length ? renderPostItems(list, result.items) : null;
 
   panelEl.querySelector(".feed-more")?.remove();
   panelEl.querySelector(".feed-end")?.remove();
   panelEl.append(result.has_more ? loadMoreButton() : feedEnd());
-
-  // "Daha fazla yükle" sonrası klavye odağı yeni gelen ilk gönderiye geçer
-  if (!reset && firstNew) firstNew.querySelector("a")?.focus();
+  return firstNew;
 }
 
 function renderPostItems(list, posts) {

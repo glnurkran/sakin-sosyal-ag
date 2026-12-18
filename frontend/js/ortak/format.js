@@ -2,6 +2,19 @@
   Metin ve tarih biçimleri: tüm ekranlarda aynı dil.
 */
 
+/** Bildirimdeki alıntı: sunucu ilk 80 karakteri yollar; kesilmişse sonuna üç nokta konur. */
+export function quote(excerpt) {
+  const text = excerpt ?? "";
+  return `“${text.length >= 80 ? `${text.trimEnd()}…` : text}”`;
+}
+
+/** Tepki bildiriminin cümlesi: "Ayşe gönderini önerdi" */
+export const REACTION_NOTES = {
+  onerdim: "gönderini önerdi",
+  ilham_aldim: "gönderinden ilham aldı",
+  denemek_istiyorum: "gönderindekini denemek istiyor",
+};
+
 export const REACTIONS = [
   { type: "onerdim", label: "Önerdim" },
   { type: "ilham_aldim", label: "İlham aldım" },
