@@ -2285,7 +2285,7 @@
 }
 
 /* Arka plan yaprakları (leaves.js) ------------------------------------------ */
-/* Soluk süs: içeriğin arkasında, köşelerde. Çok yavaş salınır; hareket azaltma ayarında durur (base.css) */
+/* Soluk süs: içeriğin arkasında, köşelerde. Hafif bir esintideymiş gibi yavaşça salınır; hareket azaltma ayarında durur (base.css) */
 
 .leaves {
   position: fixed;
@@ -2324,13 +2324,13 @@
   overflow: visible;
   transform: rotate(var(--leaf-turn, 0deg)); /* hareket kapalıyken de yan dalın açısı korunur */
   transform-origin: 10% 100%;
-  animation: leaf-sway 12s ease-in-out var(--leaf-clock, 0s) infinite alternate;
+  animation: leaf-sway 8s ease-in-out var(--leaf-clock, 0s) infinite alternate;
 }
 
 .leaf-branch--side {
   --leaf-turn: 34deg;
   width: 66%;
-  animation-duration: 16s;
+  animation-duration: 12s;
   animation-delay: calc(var(--leaf-clock, 0s) - 5s);
 }
 
@@ -2352,9 +2352,10 @@
   stroke-width: 1.4;
 }
 
+/* Eğme (skew) sayesinde uç, kökten biraz fazla oynar; dal sert bir çubuk gibi dönmez */
 @keyframes leaf-sway {
-  from { transform: rotate(calc(var(--leaf-turn, 0deg) - 1.5deg)); }
-  to { transform: rotate(calc(var(--leaf-turn, 0deg) + 1.5deg)); }
+  from { transform: rotate(calc(var(--leaf-turn, 0deg) - 3deg)) skewX(2deg); }
+  to { transform: rotate(calc(var(--leaf-turn, 0deg) + 3deg)) skewX(-2deg); }
 }
 
 .leaves--auth {

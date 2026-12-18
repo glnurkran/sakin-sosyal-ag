@@ -42,6 +42,7 @@
 
   /* Arka plandaki yaprak dalları (leaves.js) */
   --color-leaf: #5E7F6B;
+  --color-vignette: rgba(112, 92, 58, 0.16); /* zeminin kenarlarındaki hafif koyuluk (base.css) */
   --leaf-opacity: 0.5; /* açık zeminde çizgiler çabuk kaybolur, bu yüzden daha koyu */
 
   /* Geri alınamayan işlemler (silme) için yumuşak kiremit; parlak kırmızı değil */
@@ -143,6 +144,7 @@
   --color-focus: #8DB39A;
 
   --color-leaf: #7DA38B;
+  --color-vignette: rgba(0, 0, 0, 0.38);
   --leaf-opacity: 0.4;
 
   --color-danger: #E6B2A4;
