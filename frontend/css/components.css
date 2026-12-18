@@ -754,10 +754,10 @@
   background: var(--color-accent-strong);
 }
 
-/* Hak dolduğunda kutu sakinleşir, tıklanamaz */
-.composer-trigger[aria-disabled="true"] {
-  background: var(--color-personal-bg);
-  cursor: default;
+/* Hak dolduğunda yazma kutusu yerine tek satır kalır; alan incelir */
+.composer__full {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
 }
 
 /* 9. Gönderi kartı ve tepkiler --------------------------------------------- */
@@ -769,6 +769,11 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* Üstteki not ya da başlık ilk karta yapışmasın */
+* + .post-list {
+  margin-top: var(--space-3);
 }
 
 /* Kart kendi genişliğine göre düzen alır (bkz. aşağıdaki @container kuralı) */

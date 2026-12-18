@@ -18,16 +18,16 @@
   /* Renkler: paletten türetilen yardımcı tonlar
      Üç katman: krem zemin (--color-bg) · "senin alanın" açık adaçayı (--color-personal-*) · beyaz kartlar (--color-surface) */
   --color-surface: #FFFFFF;        /* gönderi kartları, formlar: zeminden net ayrılsın diye saf beyaz */
-  --color-personal-bg: #EDF2EE;    /* kullanıcının kendi alanı: yazma kutusu, profil kartı */
-  --color-personal-border: #CFDCD3;
-  --color-personal-band: #DAE5DD;  /* kişisel alan içindeki koyu şerit (profil kapağı) */
+  --color-personal-bg: #D9E7DC;    /* kullanıcının kendi alanı: yazma kutusu, profil kartı */
+  --color-personal-border: #B4CBBB;
+  --color-personal-band: #C7DACC;  /* kişisel alan içindeki koyu şerit (profil kapağı) */
   --color-surface-muted: #EBE4D5;  /* kapalı alanlar, seçilmemiş çipler */
   --color-border-soft: #DDD5C4;    /* kart içindeki ince ayraçlar */
   --color-text-muted: #66615A;     /* ikincil metin (zemin üzerinde 5.3:1 kontrast) */
   --color-text-faint: #8A847A;     /* yalnızca büyük veya süs metni */
   --color-accent-strong: #4A6656;  /* vurgu üzerine gelince */
-  --color-accent-soft: #E6EDE8;    /* seçili tepki, seçili çip zemini, fotoğraf alanı */
-  --color-accent-soft-border: #CFDCD3; /* açık yeşil zeminli alanların çerçevesi */
+  --color-accent-soft: #D9E7DC;    /* seçili tepki, seçili çip zemini, fotoğraf alanı */
+  --color-accent-soft-border: #B4CBBB; /* açık yeşil zeminli alanların çerçevesi */
   --color-on-accent: #FFFFFF;      /* vurgu zemini üzerindeki metin */
 
   /* Uyarı ve hata: parlak kırmızı yok, yumuşak tonlar */
@@ -67,7 +67,7 @@
   --text-xs: 0.75rem;     /* 12px */
   --text-sm: 0.875rem;    /* 14px */
   --text-base: 1rem;      /* 16px */
-  --text-reading: 1.0625rem; /* 17px: gönderi metni */
+  --text-reading: 1rem;      /* 16px: gönderi metni (Lora) */
   --text-lg: 1.25rem;     /* 20px */
   --text-xl: 1.5rem;      /* 24px */
   --text-2xl: 2rem;       /* 32px */

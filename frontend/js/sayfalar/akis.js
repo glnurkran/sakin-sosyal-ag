@@ -103,10 +103,7 @@ async function renderComposer(quotaRequest = getQuota()) {
     replaceChildren(composerEl,
       h("section", { class: "composer", "aria-label": "Gönderi paylaş" },
         head,
-        h("div", { class: "composer-trigger", "aria-disabled": "true" },
-          renderAvatar(state.me),
-          h("span", { class: "composer-trigger__placeholder" }, DAILY_LIMIT_MESSAGE),
-        ),
+        h("p", { class: "composer__full" }, DAILY_LIMIT_MESSAGE),
       ),
     );
     return;
