@@ -2303,7 +2303,7 @@
 /* Menülü sayfalar: 640 px'lik yazı sütununun iki yanındaki boşlukta, daha soluk */
 .leaves--page {
   --leaf-width: min(270px, calc((100vw - var(--content-width)) / 2 - 24px));
-  opacity: calc(var(--leaf-opacity) * 0.7);
+  opacity: calc(var(--leaf-opacity) * 0.85);
 }
 
 .leaves--page .leaves__corner--end {
@@ -2314,7 +2314,7 @@
 @media (max-width: 1000px) {
   .leaves--page {
     --leaf-width: clamp(130px, 30vw, 200px);
-    opacity: calc(var(--leaf-opacity) * 0.5);
+    opacity: calc(var(--leaf-opacity) * 0.65);
   }
 }
 
