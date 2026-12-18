@@ -14,6 +14,8 @@ test("eski veritabanı güncellenir, var olan satırlar korunur, ikinci çalış
       content TEXT NOT NULL,
       created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
     );
+    CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL);
+    INSERT INTO users (name) VALUES ('Eski kullanıcı');
     INSERT INTO comments (post_id, user_id, content) VALUES (1, 2, 'Eski yorum');
   `);
 
@@ -23,6 +25,7 @@ test("eski veritabanı güncellenir, var olan satırlar korunur, ikinci çalış
   assert.ok(columns.includes("updated_at"));
   assert.equal(db.prepare("SELECT content FROM comments").get().content, "Eski yorum");
 
+  assert.deepEqual(db.prepare("SELECT name, cover FROM users").get(), { name: "Eski kullanıcı", cover: "yaprak" });
   assert.ok(applied.includes("saved_posts"));
   assert.deepEqual(migrateDatabase(db), []);
   db.close();

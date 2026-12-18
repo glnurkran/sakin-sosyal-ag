@@ -31,6 +31,7 @@ test("profil: arkadaşın profili, ortak hobiler ve arkadaş sayısı", async ()
     username: "ayse",
     bio: "Öykü okurum, eski filmleri severim.",
     photo_url: null,
+    cover: "yaprak",
     hobbies: [KITAP, FILM],
     common_hobbies: [KITAP, FILM],
     friend_count: 2,
@@ -156,4 +157,21 @@ test("profil düzenleme: çok büyük fotoğraf reddedilir", async () => {
   const res = await c.patch("/api/users/me", { photo_url: `data:image/jpeg;base64,${"A".repeat(300001)}` });
   assert.equal(res.status, 400);
   assert.equal(res.body.error.fields.photo_url, "Fotoğraf çok büyük. Daha küçük bir görsel seçebilirsin.");
+});
+
+test("profil kapağı: varsayılan yaprak; listeden seçilir, başkası da görür; olmayan desen VALIDATION", async () => {
+  const c = ctx.client();
+  await c.post("/api/auth/login", { email: "elif@ornek.com", password: DEMO.password });
+  assert.equal((await c.get("/api/auth/me")).body.data.cover, "yaprak");
+  const saved = await c.patch("/api/users/me", { cover: "spor" });
+  assert.equal(saved.status, 200);
+  assert.equal(saved.body.data.cover, "spor");
+  assert.equal((await deniz.get("/api/users/elif")).body.data.cover, "spor");
+
+  for (const cover of ["olmayan", "", null, ["spor"]]) {
+    const res = await c.patch("/api/users/me", { cover });
+    assert.equal(res.status, 400, String(cover));
+    assert.deepEqual(Object.keys(res.body.error.fields), ["cover"]);
+  }
+  assert.equal((await c.get("/api/auth/me")).body.data.cover, "spor");
 });

@@ -69,6 +69,7 @@ export function toProfile(user, meId) {
     username: user.username,
     bio: user.bio ?? "",
     photo_url: user.photo_url ?? null,
+    cover: user.cover,
     hobbies: hobbiesOf(user.id),
     common_hobbies: user.id === meId ? [] : commonHobbies(meId, user.id),
     friend_count: friendCountStmt.get({ id: user.id }).c,

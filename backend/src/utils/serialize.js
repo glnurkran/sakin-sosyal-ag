@@ -29,5 +29,6 @@ export const toMe = (u) => ({
   email: u.email,
   bio: u.bio ?? "",
   photo_url: u.photo_url ?? null,
+  cover: u.cover,
   hobbies: hobbiesOf(u.id),
 });

@@ -8,6 +8,7 @@ CREATE TABLE users (
   password_hash TEXT    NOT NULL,
   bio           TEXT    NOT NULL DEFAULT '',
   photo_url     TEXT,
+  cover         TEXT    NOT NULL DEFAULT 'yaprak', -- profil kapağı deseni (config.js, COVERS)
   created_at    TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
   last_seen_at  TEXT
 );

@@ -5,6 +5,8 @@ export const MAX_POST_LENGTH    = 500;
 export const MAX_COMMENT_LENGTH = 300;
 export const MAX_BIO_LENGTH     = 160;
 export const MIN_HOBBIES        = 1; // üst sınır yok: istenen kadar hobi seçilebilir
+// Profil kapağı desenleri (çizimleri frontend/js/ortak/covers.js'te); ilk değer varsayılandır
+export const COVERS = ['yaprak', 'kitap', 'muzik', 'spor', 'film', 'sade'];
 export const SUGGESTION_LIMIT   = 5;
 export const SEARCH_LIMIT       = 20;
 export const NOTIFICATION_LIMIT = 50;  // bildirim listesinde en fazla

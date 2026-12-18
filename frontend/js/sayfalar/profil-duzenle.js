@@ -1,5 +1,5 @@
 /*
-  Profil düzenleme ekranı: fotoğraf (bilgisayardan seçilir), ad, kullanıcı adı, hakkında, hobiler (en az 1)
+  Profil düzenleme ekranı: fotoğraf (bilgisayardan seçilir), kapak deseni, ad, kullanıcı adı, hakkında, hobiler (en az 1)
   Hobiler değişince akıştaki hobi sekmeleri de değişir; eski gönderiler silinmez.
   Fotoğraf tarayıcıda 256×256 JPEG olarak küçültülüp photo_url alanında metin olarak gönderilir.
 */
@@ -9,6 +9,7 @@ import { renderAvatar } from "../ortak/avatar.js";
 import { h, replaceChildren } from "../ortak/dom.js";
 import { createField, createHobbyPicker, showFieldErrors } from "../ortak/form.js";
 import { checkName, checkUsername } from "../ortak/validators.js";
+import { createCoverPicker } from "../ortak/covers.js";
 import { emojiButton } from "../ortak/emoji-picker.js";
 import { renderHeader } from "../ortak/header.js";
 import { ACCEPTED_TYPES, PhotoError, prepareProfilePhoto } from "../ortak/photo.js";
@@ -113,6 +114,7 @@ function renderForm(me, hobbies) {
   );
 
   const picker = createHobbyPicker(hobbies, { selectedIds: me.hobbies.map((hb) => hb.id), legend: "Hobilerin" });
+  const cover = createCoverPicker(me.cover);
   const formError = h("div", { role: "alert" });
   const submit = h("button", { class: "btn btn--primary", type: "submit" }, "Kaydet");
 
@@ -127,6 +129,7 @@ function renderForm(me, hobbies) {
 
   const form = h("form", { class: "card stack", novalidate: true },
     photoPanel,
+    cover.element,
     name.field,
     username.field,
     h("div", { class: "field" },
@@ -165,13 +168,14 @@ function renderForm(me, hobbies) {
         username: username.input.value,
         bio: bioInput.value.trim(),
         photo_url: photoUrl || null,
+        cover: cover.getSelected(),
         hobby_ids: picker.getSelected(),
       });
       location.href = "profil.html";
     } catch (err) {
       submit.disabled = false;
       submit.textContent = "Kaydet";
-      const setters = { name: name.setError, username: username.setError, bio: setBioError, photo_url: (m) => { photoError.textContent = m ?? ""; }, hobby_ids: picker.setError };
+      const setters = { name: name.setError, username: username.setError, bio: setBioError, photo_url: (m) => { photoError.textContent = m ?? ""; }, cover: cover.setError, hobby_ids: picker.setError };
       if (err.code === "VALIDATION" && showFieldErrors(err.fields, setters)) return;
       if (err.code === "USERNAME_TAKEN") { username.setError(err.message); username.input.focus(); return; }
       replaceChildren(formError, h("p", { class: "notice notice--error" }, err.message));
