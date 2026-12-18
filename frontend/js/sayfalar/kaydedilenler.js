@@ -8,6 +8,7 @@
 import { getSaved } from "../api.js";
 import { h, replaceChildren } from "../ortak/dom.js";
 import { renderHeader } from "../ortak/header.js";
+import { showSkeleton } from "../ortak/skeleton.js";
 import { renderPostCard } from "../ortak/post-card.js";
 
 const root = document.getElementById("saved-root");
@@ -17,7 +18,7 @@ init();
 
 function init() {
   renderHeader("profil");
-  replaceChildren(root, h("p", { class: "muted" }, "Yükleniyor…"));
+  showSkeleton(root, "posts");
   load({ reset: true });
 
   // Bu sayfada kaydı kaldırılan kart listeden çıkar
@@ -42,11 +43,11 @@ async function load({ reset }) {
       location.href = "index.html";
       return;
     }
-    root.querySelector(".muted, .feed-more")?.replaceWith(errorNotice(err.message));
+    root.querySelector(".skeleton, .feed-more")?.replaceWith(errorNotice(err.message));
     return;
   }
 
-  root.querySelector(":scope > .muted")?.remove();
+  root.querySelector(".skeleton")?.remove();
   root.querySelector(".feed-more")?.remove();
 
   if (reset && result.items.length === 0) {

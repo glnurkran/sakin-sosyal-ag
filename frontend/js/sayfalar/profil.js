@@ -10,6 +10,7 @@ import {
   acceptFriendRequest,
   cancelFriendRequest,
   getMe,
+  recallHeader,
   getProfile,
   getUserPosts,
   logout,
@@ -23,6 +24,7 @@ import { renderCover } from "../ortak/covers.js";
 import { confirmDialog } from "../ortak/dialog.js";
 import { h, replaceChildren } from "../ortak/dom.js";
 import { renderHeader } from "../ortak/header.js";
+import { showSkeleton, skeleton } from "../ortak/skeleton.js";
 import { hobbyIcon, icon } from "../ortak/icons.js";
 import { createMenu } from "../ortak/menu.js";
 import { renderPostCard } from "../ortak/post-card.js";
@@ -36,6 +38,14 @@ let page = 1;
 init();
 
 async function init() {
+  // Menüde hatırlanan kişi biliniyorsa menü ve profil beklemeden istenir; yanlış çıkarsa aşağıda düzeltilir
+  const guess = requestedUsername ?? recallHeader()?.me?.username;
+  const guessedMine = !requestedUsername || requestedUsername === recallHeader()?.me?.username;
+  renderHeader(guessedMine ? "profil" : null);
+  showSkeleton(profileRoot, "profile");
+  const early = guess ? getProfile(guess) : null;
+  early?.catch(() => {});
+
   let me;
   try {
     me = await getMe();
@@ -48,8 +58,8 @@ async function init() {
   const username = requestedUsername ?? me.username;
   const isMine = username.toLocaleLowerCase("tr-TR") === me.username;
 
-  renderHeader(isMine ? "profil" : null);
-  await loadProfile(username);
+  if (isMine !== guessedMine) renderHeader(isMine ? "profil" : null);
+  await loadProfile(username, username === guess ? early : undefined);
 
   // Kendi profilimde: gönderiler "Yeni yorum var" etiketleriyle çizildikten SONRA görüldü sayılır,
   // ardından menü yeniden çizilir ve yeni yorum noktası söner
@@ -59,10 +69,10 @@ async function init() {
   }
 }
 
-async function loadProfile(username) {
+async function loadProfile(username, request = getProfile(username)) {
   let profile;
   try {
-    profile = await getProfile(username);
+    profile = await request;
   } catch (err) {
     replaceChildren(profileRoot, err.status === 404 ? notFound() : errorNotice(err.message));
     return;
@@ -242,7 +252,7 @@ async function loadPosts(profile, { reset }) {
     page = 1;
     replaceChildren(postsRoot,
       h("h2", { id: "posts-title" }, isMine ? "Gönderilerin" : "Gönderileri"),
-      h("p", { class: "muted" }, "Yükleniyor…"),
+      skeleton("posts"),
     );
   }
 
@@ -250,11 +260,11 @@ async function loadPosts(profile, { reset }) {
   try {
     result = await getUserPosts(profile.username, page);
   } catch (err) {
-    postsRoot.querySelector(".muted, .feed-more")?.replaceWith(errorNotice(err.message));
+    postsRoot.querySelector(".skeleton, .feed-more")?.replaceWith(errorNotice(err.message));
     return;
   }
 
-  postsRoot.querySelector(".muted")?.remove();
+  postsRoot.querySelector(".skeleton")?.remove();
   postsRoot.querySelector(".feed-more")?.remove();
 
   if (reset && result.items.length === 0) {

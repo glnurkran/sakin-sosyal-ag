@@ -9,6 +9,7 @@ import { acceptFriendRequest, getFriendRequests, getFriends, getMe, rejectFriend
 import { h, replaceChildren } from "../ortak/dom.js";
 import { relativeTime } from "../ortak/format.js";
 import { renderHeader } from "../ortak/header.js";
+import { showSkeleton } from "../ortak/skeleton.js";
 import { renderUserRow, rowButton } from "../ortak/user-row.js";
 
 const requestsEl = document.getElementById("requests");
@@ -16,16 +17,13 @@ const friendsEl = document.getElementById("friends");
 
 init();
 
-async function init() {
-  try {
-    await getMe();
-  } catch (err) {
-    if (err.status === 401) location.href = "index.html";
-    else replaceChildren(requestsEl, errorNotice(err.message));
-    return;
-  }
+function init() {
   renderHeader("arkadaslar");
-  await Promise.all([loadRequests(), loadFriends()]);
+  showSkeleton(requestsEl, "rows");
+  showSkeleton(friendsEl, "rows");
+  getMe().catch((err) => { if (err.status === 401) location.href = "index.html"; });
+  loadRequests();
+  loadFriends();
 }
 
 /* Gelen istekler ---------------------------------------------------------------- */

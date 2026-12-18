@@ -17,6 +17,7 @@ import { h, replaceChildren } from "../ortak/dom.js";
 import { renderAvatar } from "../ortak/avatar.js";
 import { fullDate, REACTIONS, relativeTime } from "../ortak/format.js";
 import { renderHeader } from "../ortak/header.js";
+import { showSkeleton } from "../ortak/skeleton.js";
 import { emojiButton } from "../ortak/emoji-picker.js";
 import { icon } from "../ortak/icons.js";
 import { REACTION_ICONS, renderPostCard } from "../ortak/post-card.js";
@@ -37,6 +38,7 @@ async function init() {
     return;
   }
 
+  showSkeleton(postRoot, "posts");
   let post;
   try {
     post = await getPost(postId);

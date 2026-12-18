@@ -10,6 +10,7 @@
 }
 
 html {
+  scrollbar-gutter: stable; /* kaydırma çubuğu olan ve olmayan sayfalar arasında içerik yana kaymasın */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
@@ -131,5 +132,22 @@ button:disabled {
   *::after {
     transition: none !important;
     animation: none !important;
+  }
+}
+
+/* Sayfalar arasında kısa, yumuşak geçiş (destekleyen tarayıcılarda). Üst menü yerinde durur. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  .app-header {
+    view-transition-name: sakin-menu;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 140ms;
   }
 }

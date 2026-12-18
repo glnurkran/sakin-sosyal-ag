@@ -11,6 +11,7 @@ import { renderAvatar } from "../ortak/avatar.js";
 import { h, replaceChildren } from "../ortak/dom.js";
 import { fullDate, quote, REACTION_NOTES, relativeTime } from "../ortak/format.js";
 import { renderHeader } from "../ortak/header.js";
+import { showSkeleton } from "../ortak/skeleton.js";
 
 const root = document.getElementById("notifications-root");
 
@@ -18,7 +19,7 @@ init();
 
 async function init() {
   renderHeader("bildirimler");
-  replaceChildren(root, h("p", { class: "muted" }, "Yükleniyor…"));
+  showSkeleton(root, "list");
 
   let items;
   try {

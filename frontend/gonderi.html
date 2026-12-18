@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/components.css">
-  <script type="module" src="js/sayfalar/gonderi.js"></script>
+  <script type="module" src="js/sayfalar/gonderi.js" blocking="render"></script>
 </head>
 <body>
   <div id="app-header"></div>
@@ -21,7 +21,7 @@
     <a class="back-link" href="akis.html">← Akışa dön</a>
     <h1 class="visually-hidden">Gönderi</h1>
     <!-- Gönderi ve yorumlar gonderi.js tarafından kurulur -->
-    <div id="post-root" class="stack"><p class="muted">Yükleniyor…</p></div>
+    <div id="post-root" class="stack"></div>
     <section id="comments-root" aria-labelledby="comments-title"></section>
   </main>
 </body>

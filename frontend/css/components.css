@@ -2257,18 +2257,18 @@
   overflow: visible;
   transform: rotate(var(--leaf-turn, 0deg)); /* hareket kapalıyken de yan dalın açısı korunur */
   transform-origin: 10% 100%;
-  animation: leaf-sway 12s ease-in-out infinite alternate;
+  animation: leaf-sway 12s ease-in-out var(--leaf-clock, 0s) infinite alternate;
 }
 
 .leaf-branch--side {
   --leaf-turn: 34deg;
   width: 66%;
   animation-duration: 16s;
-  animation-delay: -5s;
+  animation-delay: calc(var(--leaf-clock, 0s) - 5s);
 }
 
 .leaves__corner--end .leaf-branch {
-  animation-delay: -8s;
+  animation-delay: calc(var(--leaf-clock, 0s) - 8s);
 }
 
 .leaf__blade {
@@ -2410,4 +2410,87 @@
     top: auto;
     bottom: var(--space-4);
   }
+}
+
+/* Yüklenme taslağı (skeleton.js) --------------------------------------------- */
+
+.skeleton__body {
+  display: grid;
+  gap: var(--space-4);
+  animation: skeleton-in 160ms ease 120ms backwards; /* hızlı yanıtta hiç görünmez */
+}
+
+@keyframes skeleton-in {
+  from { opacity: 0; }
+}
+
+.skeleton .card {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.skeleton__bar,
+.skeleton__avatar,
+.skeleton__input,
+.skeleton__cover {
+  display: block;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
+}
+
+.skeleton__bar {
+  height: 12px;
+}
+
+.skeleton__bar--short {
+  width: 45%;
+}
+
+.skeleton__bar--tiny {
+  width: 25%;
+}
+
+.skeleton__input {
+  height: 48px;
+}
+
+.skeleton__person {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+}
+
+.skeleton__avatar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-full);
+}
+
+.skeleton__lines {
+  display: grid;
+  flex: 1;
+  gap: var(--space-2);
+}
+
+.card.skeleton__profile {
+  overflow: hidden; /* kapak, dar ekrandaki küçük iç boşlukta da karttan taşmasın */
+  padding-top: 0;
+}
+
+.skeleton__cover {
+  height: 104px;
+  margin: 0 calc(-1 * var(--space-5));
+  border-radius: 0;
+}
+
+.skeleton__composer {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.skeleton__composer .skeleton__bar,
+.skeleton__composer .skeleton__input {
+  background: var(--color-personal-band);
 }

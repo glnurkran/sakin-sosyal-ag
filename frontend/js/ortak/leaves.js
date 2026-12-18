@@ -54,7 +54,9 @@ const corner = (position) =>
 
 export function renderLeaves(variant) {
   if (document.querySelector(".leaves")) return; // menü yeniden çizilince ikinci kez eklenmesin
-  document.body.prepend(
-    h("div", { class: `leaves leaves--${variant}`, "aria-hidden": "true" }, corner("start"), corner("end")),
-  );
+  const leaves = h("div", { class: `leaves leaves--${variant}`, "aria-hidden": "true" }, corner("start"), corner("end"));
+  // Salınım saate bağlıdır: yeni sayfada baştan başlamaz, kaldığı yerden sürer.
+  // 96 sn, iki salınım süresinin (gidiş dönüş 24 ve 32 sn) ortak katıdır.
+  leaves.style.setProperty("--leaf-clock", `${-(Date.now() % 96000) / 1000}s`);
+  document.body.prepend(leaves);
 }
