@@ -526,7 +526,10 @@ route("GET", "/api/notifications/dot", ({ me }) => {
   const accepted = db.friendships.some(
     (f) => f.sender_id === me.id && f.status === "kabul" && f.updated_at && (!me.last_seen_at || f.updated_at > me.last_seen_at),
   );
-  return { status: 200, data: { requests, comments, accepted } };
+  const reactions = db.reactions.some(
+    (r) => myPostIds.has(r.post_id) && r.user_id !== me.id && (!me.last_seen_at || r.created_at > me.last_seen_at),
+  );
+  return { status: 200, data: { requests, comments, accepted, reactions } };
 });
 
 // Bildirimler: gelen istekler, kabul edilen isteklerim, gönderilerime yazılan yorumlar, yorumlarıma yanıtlar (son 30 gün, en fazla 50)
@@ -547,6 +550,9 @@ route("GET", "/api/notifications", ({ me }) => {
     ...db.comments
       .filter((c) => c.reply_to_user_id === me.id && c.user_id !== me.id)
       .map((c) => ({ type: "yanit", ref: c.id, at: c.created_at, userId: c.user_id, post_id: c.post_id, excerpt: c.content.slice(0, 80) })),
+    ...db.reactions
+      .filter((r) => myPostIds.has(r.post_id) && r.user_id !== me.id)
+      .map((r) => ({ type: "tepki", ref: r.id, at: r.created_at, userId: r.user_id, post_id: r.post_id, excerpt: findPost(r.post_id).content.slice(0, 80), reaction_type: r.type })),
   ]
     .filter((n) => n.at >= since)
     .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : b.ref - a.ref))
@@ -560,6 +566,7 @@ route("GET", "/api/notifications", ({ me }) => {
       post_id: n.post_id,
       excerpt: n.excerpt,
       request_status: n.request_status ?? null,
+      reaction_type: n.reaction_type ?? null,
     }));
   return { status: 200, data: items };
 });

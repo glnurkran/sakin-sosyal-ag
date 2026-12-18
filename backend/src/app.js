@@ -4,7 +4,8 @@ import { fileURLToPath } from "node:url";
 import { SqliteSessionStore } from "./db/session-store.js";
 import { UPLOADS_DIR } from "./services/images.service.js";
 import { apiNotFound, errorHandler } from "./middleware/errors.js";
-import { hideDevFiles, securityHeaders } from "./middleware/security.js";
+import { createFrontend } from "./middleware/frontend.js";
+import { securityHeaders } from "./middleware/security.js";
 import { PUBLIC_MODE, SESSION_COOKIE, SESSION_MAX_AGE_MS } from "./config.js";
 
 import authRoutes from "./routes/auth.routes.js";
@@ -34,7 +35,8 @@ app.use(securityHeaders);
 // Profil fotoğrafı data URL olarak geldiği için varsayılan 100 KB yetmez (api-sozlesmesi.md, photo_url).
 app.use("/api", express.json({ limit: "1mb" }));
 
-app.use(session({
+// Oturum yalnızca API için okunur; sayfa, stil ve betik dosyaları veritabanına uğramaz.
+app.use("/api", session({
   name: SESSION_COOKIE,
   secret: process.env.SESSION_SECRET || "gelistirme-icin-gecici-anahtar",
   store: sessionStore,
@@ -75,7 +77,6 @@ app.use("/uploads", express.static(UPLOADS_DIR, {
 }));
 
 // Ön yüz aynı adresten dağıtılır; CORS gerekmez.
-app.use(hideDevFiles);
-app.use(express.static(FRONTEND_DIR));
+app.use(createFrontend(FRONTEND_DIR));
 
 app.use(errorHandler);

@@ -38,6 +38,17 @@ const hasNewAccept = stmt(`
   LIMIT 1
 `);
 
+// Gönderilerime, son "görüldü" zamanından sonra başkası tepki verdi mi?
+const hasNewReaction = stmt(`
+  SELECT 1
+  FROM reactions r
+  JOIN posts p ON p.id = r.post_id
+  JOIN users me ON me.id = p.user_id
+  WHERE p.user_id = @me AND r.user_id <> @me
+    AND (me.last_seen_at IS NULL OR r.created_at > me.last_seen_at)
+  LIMIT 1
+`);
+
 const markSeen = stmt(`UPDATE users SET last_seen_at = ${NOW_SQL} WHERE id = ?`);
 
 // Bildirimler ayrı bir tabloda tutulmaz; var olan kayıtlardan üretilir:
@@ -45,23 +56,24 @@ const markSeen = stmt(`UPDATE users SET last_seen_at = ${NOW_SQL} WHERE id = ?`)
 //  kabul: gönderdiğim ve kabul edilen istekler (kabul zamanıyla)
 //  yorum: başkalarının benim gönderilerime yazdığı yorumlar (bana verilen yanıtlar hariç; onlar "yanit")
 //  yanit: başkalarının benim yorumlarıma verdiği yanıtlar (kimin gönderisinde olursa olsun)
+//  tepki: başkalarının benim gönderilerime verdiği tepkiler (türü değişirse aynı bildirim yeni türle görünür)
 const notificationsStmt = stmt(`
   SELECT * FROM (
     SELECT 'istek' AS type, f.id AS ref_id, f.created_at AS created_at,
            u.id AS user_id, u.name, u.username, u.photo_url, NULL AS post_id, NULL AS excerpt,
-           f.status AS request_status
+           f.status AS request_status, NULL AS reaction_type
     FROM friendships f JOIN users u ON u.id = f.sender_id
     WHERE f.receiver_id = @me AND f.status IN ('bekliyor', 'kabul')
 
     UNION ALL
     SELECT 'kabul', f.id, f.updated_at,
-           u.id, u.name, u.username, u.photo_url, NULL, NULL, NULL
+           u.id, u.name, u.username, u.photo_url, NULL, NULL, NULL, NULL
     FROM friendships f JOIN users u ON u.id = f.receiver_id
     WHERE f.sender_id = @me AND f.status = 'kabul' AND f.updated_at IS NOT NULL
 
     UNION ALL
     SELECT 'yorum', c.id, c.created_at,
-           u.id, u.name, u.username, u.photo_url, p.id, substr(c.content, 1, @excerpt), NULL
+           u.id, u.name, u.username, u.photo_url, p.id, substr(c.content, 1, @excerpt), NULL, NULL
     FROM comments c
     JOIN posts p ON p.id = c.post_id
     JOIN users u ON u.id = c.user_id
@@ -70,10 +82,18 @@ const notificationsStmt = stmt(`
 
     UNION ALL
     SELECT 'yanit', c.id, c.created_at,
-           u.id, u.name, u.username, u.photo_url, c.post_id, substr(c.content, 1, @excerpt), NULL
+           u.id, u.name, u.username, u.photo_url, c.post_id, substr(c.content, 1, @excerpt), NULL, NULL
     FROM comments c
     JOIN users u ON u.id = c.user_id
     WHERE c.reply_to_user_id = @me AND c.user_id <> @me
+
+    UNION ALL
+    SELECT 'tepki', r.id, r.created_at,
+           u.id, u.name, u.username, u.photo_url, p.id, substr(p.content, 1, @excerpt), NULL, r.type
+    FROM reactions r
+    JOIN posts p ON p.id = r.post_id
+    JOIN users u ON u.id = r.user_id
+    WHERE p.user_id = @me AND r.user_id <> @me
   )
   WHERE created_at >= strftime('%Y-%m-%dT%H:%M:%SZ', 'now', @since)
   ORDER BY created_at DESC, ref_id DESC
@@ -88,6 +108,7 @@ router.get("/dot", (req, res) => {
       requests: Boolean(hasIncomingRequest.get(me)),
       comments: Boolean(hasNewComment.get({ me })),
       accepted: Boolean(hasNewAccept.get({ me })),
+      reactions: Boolean(hasNewReaction.get({ me })),
     },
   });
 });
@@ -112,6 +133,7 @@ router.get("/", (req, res) => {
       post_id: row.post_id ?? null,
       excerpt: row.excerpt ?? null,
       request_status: row.request_status ?? null,
+      reaction_type: row.reaction_type ?? null,
     })),
   });
 });

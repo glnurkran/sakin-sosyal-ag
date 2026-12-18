@@ -168,6 +168,10 @@ function controlsFor(profile, error) {
               icon: "save",
               href: "kaydedilenler.html",
             }, {
+              label: "Nasıl kullanılır?",
+              icon: "bulb",
+              href: "nasil-kullanilir.html",
+            }, {
               label: "Çıkış yap",
               icon: "logout",
               onSelect: async () => {

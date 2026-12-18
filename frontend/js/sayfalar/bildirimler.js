@@ -1,6 +1,6 @@
 /*
   Bildirimler ekranı: bildirimler.html
-  - Bana gelen istekler, kabul edilen isteklerim, gönderilerime gelen yorumlar ve yorumlarıma gelen yanıtlar; yeniden eskiye
+  - Bana gelen istekler, kabul edilen isteklerim, gönderilerime gelen yorum ve tepkiler, yorumlarıma gelen yanıtlar; yeniden eskiye
   - Sayı yok; son bakıştan sonra gelenler yalnızca hafifçe vurgulanır ("yeni")
   - Liste çizildikten SONRA "görüldü" kaydedilir; menüdeki nokta o anda söner
   - Kullanıcı metni (yorum alıntısı) textContent ile basılır
@@ -9,7 +9,7 @@
 import { getNotifications, markNotificationsSeen } from "../api.js";
 import { renderAvatar } from "../ortak/avatar.js";
 import { h, replaceChildren } from "../ortak/dom.js";
-import { fullDate, relativeTime } from "../ortak/format.js";
+import { fullDate, quote, REACTION_NOTES, relativeTime } from "../ortak/format.js";
 import { renderHeader } from "../ortak/header.js";
 
 const root = document.getElementById("notifications-root");
@@ -36,7 +36,7 @@ async function init() {
     replaceChildren(root,
       h("div", { class: "empty-state" },
         h("p", { class: "empty-state__title" }, "Şimdilik yeni bir şey yok."),
-        h("p", { class: "empty-state__text" }, "Biri sana istek gönderdiğinde ya da gönderine yorum yazdığında burada görünür."),
+        h("p", { class: "empty-state__text" }, "Biri sana istek gönderdiğinde ya da gönderine yorum yazıp tepki verdiğinde burada görünür."),
       ),
     );
   } else {
@@ -71,12 +71,16 @@ function renderNotification(item) {
     text = [name, " arkadaşlık isteğini kabul etti."];
     href = profileHref;
     action = "Profili gör";
+  } else if (item.type === "tepki") {
+    text = [name, ` ${REACTION_NOTES[item.reaction_type]}: `, h("span", { class: "notification__excerpt" }, quote(item.excerpt))];
+    href = `gonderi.html?id=${item.post_id}`;
+    action = "Gönderiyi gör";
   } else if (item.type === "yanit") {
-    text = [name, " yorumuna yanıt verdi: ", h("span", { class: "notification__excerpt" }, `“${item.excerpt ?? ""}”`)];
+    text = [name, " yorumuna yanıt verdi: ", h("span", { class: "notification__excerpt" }, quote(item.excerpt))];
     href = `gonderi.html?id=${item.post_id}#comment-${item.id.split("-")[1]}`;
     action = "Yanıtı gör";
   } else {
-    text = [name, " gönderine yorum yazdı: ", h("span", { class: "notification__excerpt" }, `“${item.excerpt ?? ""}”`)];
+    text = [name, " gönderine yorum yazdı: ", h("span", { class: "notification__excerpt" }, quote(item.excerpt))];
     href = `gonderi.html?id=${item.post_id}#comment-${item.id.split("-")[1]}`;
     action = "Yorumu gör";
   }

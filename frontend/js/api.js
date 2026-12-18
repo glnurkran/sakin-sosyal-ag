@@ -35,6 +35,34 @@ export class ApiError extends Error {
   }
 }
 
+// Üst menünün son hâli (ad, fotoğraf, noktalar): sayfa geçişinde menü sunucuyu beklemeden çizilsin diye
+// sekme açık kaldıkça saklanır. Oturum kapanınca (401) silinir.
+const HEADER_KEY = "sakin-ust-menu";
+
+export function recallHeader() {
+  try {
+    return JSON.parse(sessionStorage.getItem(HEADER_KEY));
+  } catch {
+    return null;
+  }
+}
+
+export function rememberHeader(value) {
+  try {
+    sessionStorage.setItem(HEADER_KEY, JSON.stringify(value));
+  } catch {
+    /* depolama kapalı: menü her sayfada yanıt gelince çizilir */
+  }
+}
+
+function forgetHeader() {
+  try {
+    sessionStorage.removeItem(HEADER_KEY);
+  } catch {
+    /* depolama kapalı */
+  }
+}
+
 async function send(method, path, body) {
   let status;
   let payload;
@@ -62,6 +90,7 @@ async function send(method, path, body) {
     }
   }
 
+  if (status === 401) forgetHeader();
   if (status >= 400) throw new ApiError(status, payload?.error);
   return payload ? payload.data : null;
 }
@@ -82,7 +111,9 @@ const enc = encodeURIComponent;
 export const register = (data) => post("/api/auth/register", data);
 export const login = (email, password) => post("/api/auth/login", { email, password });
 export const logout = () => post("/api/auth/logout");
-export const getMe = () => get("/api/auth/me");
+// Aynı anda menü de sayfa da sorar; tek istek ikisine de yeter
+let pendingMe = null;
+export const getMe = () => (pendingMe ??= get("/api/auth/me").finally(() => { pendingMe = null; }));
 export const getAuthOptions = () => get("/api/auth/options"); // { invite_required, demo }
 
 export const getHobbies = () => get("/api/hobbies");

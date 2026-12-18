@@ -22,6 +22,11 @@
 
 /* 1. Üst menü ve bildirim noktası ------------------------------------- */
 
+/* Menü çizilene kadar yeri ayrılır; sayfa aşağı kaymasın */
+#app-header:empty {
+  height: 57px;
+}
+
 .app-header {
   position: sticky;
   top: 0;
@@ -2256,4 +2261,49 @@
     --leaf-width: clamp(130px, 30vw, 200px);
     opacity: calc(var(--leaf-opacity) * 0.5);
   }
+}
+
+/* Nasıl kullanılır (help.js) ------------------------------------------------- */
+
+.help-list {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.help-list__item {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.help-list__icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+}
+
+.help-list__title {
+  font-weight: var(--weight-medium);
+}
+
+.help-list__text {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.help-card__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--space-4);
+  font-size: var(--text-sm);
+}
+
+.help-card .help-list {
+  margin-top: var(--space-4);
 }
