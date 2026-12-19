@@ -6,6 +6,7 @@
   - Tepki sayıları yalnızca gönderi sahibine gösterilir (sunucu da başkasına göndermez)
   - Yorum bağlantısı yalnızca yorum yazabilenlere (sahibi ve arkadaşları) gösterilir
   - Fotoğraf varsa metnin altında; akışta en fazla belli bir yükseklikte kırpılır, detayda tamamı görünür
+  - Metindeki bağlantılar tıklanır; Spotify bağlantısı kart olarak görünür (linkify.js)
   - Kullanıcı metni textContent ile basılır
 */
 
@@ -15,6 +16,7 @@ import { confirmDialog } from "./dialog.js";
 import { h } from "./dom.js";
 import { fullDate, REACTIONS, relativeTime } from "./format.js";
 import { hobbyIcon, icon } from "./icons.js";
+import { linkedText, renderLinkCard } from "./linkify.js";
 import { createMenu } from "./menu.js";
 
 export const REACTION_ICONS = { onerdim: "thumb-up", ilham_aldim: "bulb", denemek_istiyorum: "bookmark" };
@@ -52,7 +54,9 @@ function fillCard(card, post, options) {
     renderMenu(card, post, options),
   );
 
-  const content = h("p", { class: "post-card__content" }, post.content);
+  const linkCard = renderLinkCard(post.link);
+  const text = linkedText(post.content, linkCard ? post.link : null);
+  const content = text.length ? h("p", { class: "post-card__content" }, text) : null; // yalnızca şarkı paylaşıldıysa yazı yok
 
   // Fotoğraf: akışta kırpılmış önizleme (detaya bağlantı), detayda tamamı
   const image = post.image_url && SAFE_IMAGE.test(post.image_url)
@@ -105,7 +109,7 @@ function fillCard(card, post, options) {
 
   const status = h("p", { class: "reaction-status", role: "status" });
 
-  card.replaceChildren(header, content, media ?? "", summary ?? "", footer, status);
+  card.replaceChildren(header, content ?? "", linkCard ?? "", media ?? "", summary ?? "", footer, status);
 }
 
 /* "⋯" menüsü ------------------------------------------------------------------ */
