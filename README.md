@@ -1,25 +1,43 @@
-# Sakin Sosyal Ağ
+# Sakin
 
-Hobi temalı, bilinçli ve sakin kullanım sunan basit bir sosyal ağ platformu. Kullanıcılar en az bir hobi seçer (Kitap, Müzik, Spor, Film/Dizi), arkadaş ekler, günde en fazla 2 gönderi paylaşır ve gönderilere tepki verir. Sonsuz kaydırma, beğeni sayısı ve algoritma yoktur.
+**Az paylaş, çok oku.** Kitap, müzik, spor ve film/dizi sevenler için sakin bir sosyal ağ.
 
-Çalışmaya başlamadan önce **[docs/ekip-rehberi.md](docs/ekip-rehberi.md)** dosyasını oku. API'nin tek doğru tanımı **[docs/api-sozlesmesi.md](docs/api-sozlesmesi.md)** dosyasındadır.
+Günde en fazla iki gönderi paylaşılır, beğeni sayıları yarışa dönüşmez ve akışın bir sonu vardır. Sonsuz kaydırma, öneri algoritması ve kırmızı bildirim sayacı yoktur.
 
-## Ekip
+![Sakin'in ana ekranı: selamlama ve yazma alanı, hobi sekmeleri, gönderi kartları](docs/goruntuler/akis.jpg)
 
-| Kişi | Alan |
-| --- | --- |
-| Kişi 1 | Kullanıcı ve arkadaşlık (arka yüz) |
-| Kişi 2 | Gönderi ve etkileşim (arka yüz) |
-| Kişi 3 | Ön yüz, tasarım, doküman, depo yönetimi |
+Ders projesi olarak Gülnur Kıran tarafından tasarlandı ve geliştirildi.
+
+## Özellikler
+
+**Paylaşım**
+- Günde 2 gönderi (Türkiye saatiyle gece yenilenir), en fazla 500 karakter, isteğe bağlı fotoğraf ve emoji
+- Yarım kalan yazı tarayıcıda saklanır
+- Bağlantılar tıklanır; Spotify bağlantısı kapağı ve adıyla kart olarak görünür
+
+**Etkileşim**
+- Üç tepki: Önerdim, İlham aldım, Denemek istiyorum. Sayıları ve kimin verdiğini yalnızca gönderinin sahibi görür
+- Yorum, yanıt ve yorum beğenisi; yorumlar yalnızca gönderi sahibine ve arkadaşlarına açıktır
+- Kaydettiklerin ve Denemek istediklerin listeleri
+
+**Arkadaşlık ve bildirimler**
+- Ada göre arama, ortak hobiye göre kişi önerisi, karşılıklı arkadaşlık
+- Anlık bildirim kutusu, zilde küçük bir nokta ve bildirim listesi; sayı gösterilmez
+
+**Görünüm**
+- Aydınlık ve karanlık mod, telefona uyum, altı hazır profil kapağı
 
 ## Teknolojiler
 
-- Node.js 24 LTS, npm
-- Express 4, express-session, better-sqlite3, bcryptjs, dotenv
-- SQLite (dosya: `backend/data/sakin.db`)
-- Ön yüz: düz HTML, CSS, JavaScript (ES modülleri), derleme adımı yok
+| Katman | Kullanılan |
+| --- | --- |
+| Ön yüz | HTML, CSS, JavaScript (ES modülleri); framework ve derleme adımı yok |
+| Sunucu | Node.js 24, Express 4, express-session |
+| Veritabanı | SQLite (better-sqlite3), tek dosya |
+| Güvenlik | bcryptjs ile şifre özeti, oturum çerezi, giriş deneme sınırı |
+| Test | `node:test` |
 
-## Nasıl çalıştırılır
+## Çalıştırma
 
 Node.js 24 gerekir (`node -v`). Depo klasöründe:
 
@@ -30,17 +48,19 @@ copy .env.example .env
 npm run dev
 ```
 
-Tarayıcıda `http://localhost:3000` adresini aç. Ön yüz ve API aynı sunucudan gelir.
+Tarayıcıda `http://localhost:3000` adresini aç. Ön yüz ve API aynı sunucudan gelir; veritabanı ilk açılışta demo verisiyle kendiliğinden kurulur.
 
-- İlk çalıştırmada veritabanı (`backend/data/sakin.db`) demo verisiyle kendiliğinden kurulur.
-- Demo hesabı: `deniz@ornek.com`, şifre `sakin1234` (diğerleri: ayse, mert, can, zeynep, elif @ornek.com, aynı şifre).
-- Demo verisine baştan dönmek için: `npm run db:reset` (sunucu açıkken de çalışır).
-- Testler: `npm test`.
-- Kod değiştikten sonra sayfa eski görünürse `Ctrl + F5` ile önbelleği atlayarak yenile.
+Demo hesabı: `deniz@ornek.com`, şifre `sakin1234`. Diğer demo hesapları ayse, mert, can, zeynep ve elif (@ornek.com, aynı şifre).
 
-### Canlı test ortamı (arkadaşlarla gerçek kullanım)
+| Komut (`backend/` içinde) | Ne yapar |
+| --- | --- |
+| `npm run dev` | Geliştirme sunucusu; kod değişince yeniden başlar |
+| `npm test` | Bütün testler; kendi geçici veritabanlarını kullanır |
+| `npm run db:reset` | Geliştirme veritabanını siler, demo verisiyle yeniden kurar |
 
-Geliştirme ortamından tamamen ayrıdır: ayrı port (3100), ayrı veritabanı (`backend/data/canli.db`), demo verisi yok, kayıt davet koduyla. Sahte sunucu dosyaları ve stil rehberi dağıtılmaz; güvenlik başlıkları, giriş deneme sınırı ve HTTPS'te güvenli çerez açıktır.
+### Canlı test ortamı
+
+Arkadaşlarla gerçek kullanım içindir ve geliştirme ortamından ayrıdır: 3100 portu, ayrı veritabanı (`backend/data/canli.db`), demo verisi yok, kayıt davet koduyla.
 
 ```
 cd backend
@@ -48,40 +68,43 @@ npm run canli:kur
 npm run canli
 ```
 
-`canli:kur` bir kez çalıştırılır: `backend/.env.canli` dosyasını (rastgele oturum anahtarı ve davet kodu) oluşturur ve davet kodunu yazar. Bu dosya depoya girmez.
+`canli:kur` yalnızca ilk seferde gerekir: `backend/.env.canli` dosyasını oluşturur ve davet kodunu yazar. Bu dosya depoya girmez.
 
-İnternete açmak için ikinci bir terminalde (bilgisayarda `cloudflared` kurulu olmalı):
+İnternete açmak için `cloudflared` kurulu olmalı. İkinci bir terminalde:
 
 ```
 cd backend
 npm run canli:tunel
 ```
 
-Çıkan `https://….trycloudflare.com` adresini ve davet kodunu arkadaşlarına gönder. Adres yalnızca bilgisayar ve iki komut açıkken çalışır; tünel her yeniden açıldığında adres değişir.
+Çıkan `https://….trycloudflare.com` adresini davet koduyla birlikte paylaş. Adres geçicidir: bilgisayar uyursa ya da tünel kapanırsa çalışmaz, yeniden açınca değişir.
 
-### Ön yüzü arka yüz olmadan açmak
+### Ön yüzü sunucusuz açma
 
-Ön yüz, tarayıcı içindeki sahte sunucuyla (`frontend/js/mock-server.js`) arka yüz olmadan da tam çalışır. Depo klasöründe:
+Ön yüz, tarayıcı içindeki sahte sunucuyla (`frontend/js/mock-server.js`) tek başına da çalışır. Depo klasöründe:
 
 ```
 python -m http.server 5500 --directory frontend
 ```
 
-Tarayıcıda `http://localhost:5500/?veri=sahte` adresini aç; tarayıcı bu modu hatırlar. Gerçek sunucuya dönmek için herhangi bir sayfayı `?veri=gercek` ile aç. Sahte veride demo verisine dönmek için tarayıcı konsolunda `resetMockData()` yaz.
+`http://localhost:5500/?veri=sahte` adresini aç; tarayıcı bu modu hatırlar. Gerçek sunucuya dönmek için herhangi bir sayfayı `?veri=gercek` ile aç.
 
 ## Klasörler
 
 | Klasör | İçerik |
 | --- | --- |
-| `backend/` | Express sunucusu, veritabanı şeması, demo verisi, testler |
-| `frontend/` | Ekranların (8 ana ekran, Kaydettiklerin ve Bildirimler) HTML, CSS ve JavaScript dosyaları |
-| `docs/` | Ekip rehberi, API sözleşmesi, wireframe, test senaryoları, rapor |
+| `backend/src/` | Express sunucusu: adresler, iş kuralları, veritabanı şeması, demo verisi |
+| `backend/tests/` | Otomatik testler |
+| `frontend/` | Sayfalar, stiller ve betikler; ortak parçalar `js/ortak/` altında |
+| `docs/` | API sözleşmesi, proje rehberi, ekran görüntüsü |
 
-## Dal (branch) kuralı
+Veritabanı ve yüklenen fotoğraflar `backend/data/` altında tutulur, depoya girmez.
 
-- `main` her zaman çalışan sürümdür; doğrudan yükleme yapılmaz.
-- Herkes kendi dalında çalışır: `kisi1-kullanici`, `kisi2-gonderi`, `kisi3-arayuz`.
-- İş bitince Pull Request açılır; Kişi 3 inceler ve "Squash and merge" ile birleştirir.
-- Birleştirmeden sonra dal güncel `main`'den yeniden açılır.
+## Belgeler
 
-Ayrıntılar: [docs/ekip-rehberi.md](docs/ekip-rehberi.md), 4. bölüm.
+- [docs/api-sozlesmesi.md](docs/api-sozlesmesi.md): bütün API adresleri, nesneler ve hata kodları. API'nin tek doğru tanımıdır.
+- [docs/ekip-rehberi.md](docs/ekip-rehberi.md): iş kuralları, veritabanı şeması ve kurulum ayrıntıları. Proje başında üç kişilik bir ekip için yazıldı; içindeki görev dağılımı artık geçerli değildir.
+
+## Geliştirme düzeni
+
+`main` her zaman çalışan sürümdür. Değişiklikler `kisi3-arayuz` dalında yapılır, testler geçince Pull Request ile "Squash and merge" yapılarak birleştirilir.
