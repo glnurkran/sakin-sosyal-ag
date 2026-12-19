@@ -23,6 +23,7 @@ import { showSkeleton } from "../ortak/skeleton.js";
 import { emojiButton } from "../ortak/emoji-picker.js";
 import { icon } from "../ortak/icons.js";
 import { REACTION_ICONS, renderPostCard } from "../ortak/post-card.js";
+import { goToLogin } from "../ortak/return-to.js";
 
 const MAX_COMMENT = 300;
 
@@ -45,7 +46,7 @@ async function init() {
   try {
     post = await getPost(postId);
   } catch (err) {
-    if (err.status === 401) location.href = "index.html";
+    if (err.status === 401) goToLogin();
     else replaceChildren(postRoot, err.status === 404 ? notFound() : errorNotice(err.message));
     return;
   }

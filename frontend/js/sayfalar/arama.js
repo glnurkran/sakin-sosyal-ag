@@ -11,6 +11,7 @@ import { renderHeader } from "../ortak/header.js";
 import { showSkeleton } from "../ortak/skeleton.js";
 import { renderUserCard } from "../ortak/user-row.js";
 import { showWriteButton } from "../ortak/write-button.js";
+import { goToLogin } from "../ortak/return-to.js";
 
 const MIN_LENGTH = 2;
 const DEBOUNCE_MS = 300;
@@ -31,7 +32,7 @@ function init() {
   showSkeleton(suggestionsEl, "rows");
   // Oturum denetimi ve öneriler aynı anda istenir; sayfa beklemeden kurulur
   getMe().catch((err) => {
-    if (err.status === 401) location.href = "index.html";
+    if (err.status === 401) goToLogin();
     else replaceChildren(resultsEl, errorNotice(err.message));
   });
 

@@ -29,6 +29,7 @@ import { hobbyIcon, icon } from "../ortak/icons.js";
 import { createMenu } from "../ortak/menu.js";
 import { renderPostCard } from "../ortak/post-card.js";
 import { showWriteButton } from "../ortak/write-button.js";
+import { goToLogin } from "../ortak/return-to.js";
 
 const profileRoot = document.getElementById("profile-root");
 const postsRoot = document.getElementById("posts-root");
@@ -52,7 +53,7 @@ async function init() {
   try {
     me = await getMe();
   } catch (err) {
-    if (err.status === 401) location.href = "index.html";
+    if (err.status === 401) goToLogin();
     else replaceChildren(profileRoot, errorNotice(err.message));
     return;
   }

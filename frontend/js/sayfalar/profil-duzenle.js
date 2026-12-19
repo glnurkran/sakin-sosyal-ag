@@ -14,6 +14,7 @@ import { emojiButton } from "../ortak/emoji-picker.js";
 import { renderHeader } from "../ortak/header.js";
 import { showSkeleton } from "../ortak/skeleton.js";
 import { ACCEPTED_TYPES, PhotoError, prepareProfilePhoto } from "../ortak/photo.js";
+import { goToLogin } from "../ortak/return-to.js";
 
 const MAX_BIO = 160;
 const root = document.getElementById("edit-root");
@@ -29,7 +30,7 @@ async function init() {
   try {
     [me, hobbies] = await Promise.all([getMe(), getHobbies()]);
   } catch (err) {
-    if (err.status === 401) location.href = "index.html";
+    if (err.status === 401) goToLogin();
     else replaceChildren(root, h("p", { class: "notice notice--error", role: "alert" }, err.message));
     return;
   }

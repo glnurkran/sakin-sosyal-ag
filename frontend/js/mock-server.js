@@ -586,7 +586,7 @@ route("POST", "/api/notifications/seen", ({ me }) => {
 
 route("GET", "/api/posts/quota", ({ me }) => ({ status: 200, data: quotaFor(me.id) }));
 
-function checkPostFields(me, body, { partial }) {
+function checkPostFields(me, body, { partial, currentHobby = null }) {
   const fields = {};
   let content;
   if (!partial || body.content !== undefined) {
@@ -597,7 +597,7 @@ function checkPostFields(me, body, { partial }) {
   let hobbyId;
   if (!partial || body.hobby_id !== undefined) {
     hobbyId = Number(body.hobby_id);
-    if (!hobbyIdsOf(me.id).includes(hobbyId)) fields.hobby_id = "Gönderi için kendi hobilerinden birini seçmelisin.";
+    if (hobbyId !== currentHobby && !hobbyIdsOf(me.id).includes(hobbyId)) fields.hobby_id = "Gönderi için kendi hobilerinden birini seçmelisin.";
   }
   let imageUrl;
   if (body.image_url !== undefined) {
@@ -643,7 +643,7 @@ route("PATCH", "/api/posts/:id", ({ me, params, body }) => {
   const post = findPost(Number(params.id));
   if (!post) throw notFound("Bu gönderi bulunamadı.");
   if (post.user_id !== me.id) throw forbidden();
-  const { content, hobbyId, imageUrl } = checkPostFields(me, body, { partial: true });
+  const { content, hobbyId, imageUrl } = checkPostFields(me, body, { partial: true, currentHobby: post.hobby_id });
   // Aynı içerikle kaydetmek gönderiyi "düzenlendi" yapmaz
   const changed = (content !== undefined && content !== post.content)
     || (hobbyId !== undefined && hobbyId !== post.hobby_id)

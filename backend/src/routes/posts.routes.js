@@ -24,7 +24,7 @@ const inappropriate = () => new AppError(422, "INAPPROPRIATE_CONTENT",
 const parseId = (value) => (/^\d+$/.test(String(value)) ? Number(value) : null);
 
 /** Gönderi alanlarını doğrular. partial: düzenlemede yalnızca gönderilen alanlar kontrol edilir. */
-function checkPostFields(userId, body, { partial, currentImage = null }) {
+function checkPostFields(userId, body, { partial, currentImage = null, currentHobby = null }) {
   const fields = {};
   let content;
   let hobbyId;
@@ -45,7 +45,8 @@ function checkPostFields(userId, body, { partial, currentImage = null }) {
   }
   if (!partial || body.hobby_id !== undefined) {
     hobbyId = parseId(body.hobby_id);
-    if (!hobbyId || !ownsHobby.get(userId, hobbyId)) fields.hobby_id = "Gönderi için kendi hobilerinden birini seçmelisin.";
+    // Hobiyi sonradan bırakan kişi, gönderisini aynı hobide tutarak düzeltebilir
+    if (!hobbyId || (hobbyId !== currentHobby && !ownsHobby.get(userId, hobbyId))) fields.hobby_id = "Gönderi için kendi hobilerinden birini seçmelisin.";
   }
   if (partial && content === undefined && hobbyId === undefined && body.image_url === undefined) {
     fields.content = "Değiştirmek için gönderinin metnini, hobisini ya da fotoğrafını göndermelisin.";
@@ -94,7 +95,7 @@ router.get("/:id", (req, res) => {
 // image_url: null fotoğrafı kaldırır.
 router.patch("/:id", (req, res) => {
   const post = findOwnPost(req);
-  const { content, hobbyId, imageUrl } = checkPostFields(req.user.id, req.body ?? {}, { partial: true, currentImage: post.image_url ?? null });
+  const { content, hobbyId, imageUrl } = checkPostFields(req.user.id, req.body ?? {}, { partial: true, currentImage: post.image_url ?? null, currentHobby: post.hobby_id });
   const changed = (content !== undefined && content !== post.content)
     || (hobbyId !== undefined && hobbyId !== post.hobby_id)
     || imageUrl !== undefined; // checkPostFields aynı fotoğrafı zaten eler

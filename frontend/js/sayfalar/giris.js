@@ -2,7 +2,8 @@
   Giriş / Kayıt ekranı (index.html)
   index.html        → Giriş yap
   index.html?kayit  → Kayıt ol (ad, kullanıcı adı, e-posta, şifre, en az 1 hobi; gerekiyorsa davet kodu)
-  Zaten giriş yapılmışsa doğrudan akışa gider.
+  ?donus=gonderi.html%3Fid%3D42 varsa girişten sonra o sayfaya, yoksa akışa gidilir (ortak/return-to.js).
+  Zaten giriş yapılmışsa form gösterilmez, doğrudan oraya gidilir.
   Demo hesap notu yalnızca sunucuda demo verisi varken, davet kodu alanı yalnızca gerektiğinde gösterilir.
 */
 
@@ -11,8 +12,10 @@ import { h, replaceChildren } from "../ortak/dom.js";
 import { addPasswordToggle, createField, createHobbyPicker, createPasswordStrength, showFieldErrors } from "../ortak/form.js";
 import { checkName, checkPassword, checkUsername, describeEmailProblem, passwordStrength } from "../ortak/validators.js";
 import { renderLeaves } from "../ortak/leaves.js";
+import { readTarget } from "../ortak/return-to.js";
 import { renderThemeToggle } from "../ortak/theme.js";
 
+const returnTo = readTarget(location.search);
 const panel = document.getElementById("auth-panel");
 // Sunucudan gelir; alınamazsa davet alanı ve demo notu gösterilmez
 let options = { invite_required: false, demo: false };
@@ -28,7 +31,7 @@ init();
 async function init() {
   try {
     await getMe();
-    location.replace("akis.html");
+    location.replace(returnTo ?? "akis.html");
     return;
   } catch {
     /* giriş yapılmamış: formu göster */
@@ -55,12 +58,16 @@ function showMode(mode, { focus = false } = {}) {
     tab.tabIndex = key === mode ? 0 : -1;
   }
   panel.setAttribute("aria-labelledby", tabs[mode].id);
-  history.replaceState(null, "", mode === "kayit" ? "?kayit" : location.pathname);
+  // Sayfa yenilense de dönülecek yer unutulmasın
+  const query = [mode === "kayit" ? "kayit" : null, returnTo ? `donus=${encodeURIComponent(returnTo)}` : null].filter(Boolean).join("&");
+  history.replaceState(null, "", query ? `?${query}` : location.pathname);
   document.title = `${mode === "kayit" ? "Kayıt ol" : "Giriş yap"} · Sakin Sosyal Ağ`;
 
   if (mode === "kayit") renderRegister(focus);
   else renderLogin(focus);
 }
+
+const isSelected = (mode) => tabs[mode].getAttribute("aria-selected") === "true";
 
 function onTabKeydown(event) {
   if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
@@ -111,7 +118,7 @@ function renderLogin(focus) {
     setBusy(submit, true, "Giriş yapılıyor…");
     try {
       await login(email.input.value.trim(), password.input.value);
-      location.href = "akis.html";
+      location.href = returnTo ?? "akis.html";
     } catch (err) {
       setBusy(submit, false, "Giriş yap");
       if (err.code === "VALIDATION" && showFieldErrors(err.fields, { email: email.setError, password: password.setError })) return;
@@ -133,9 +140,10 @@ async function renderRegister(focus) {
   try {
     hobbies = await getHobbies();
   } catch (err) {
-    replaceChildren(panel, h("p", { class: "notice notice--error", role: "alert" }, err.message));
+    if (isSelected("kayit")) replaceChildren(panel, h("p", { class: "notice notice--error", role: "alert" }, err.message));
     return;
   }
+  if (!isSelected("kayit")) return; // beklerken "Giriş yap"a dönüldü: giriş formunun üstüne yazılmasın
 
   const name = createField({
     name: "name", label: "Adın", autocomplete: "name", maxlength: 50, placeholder: "Ad Soyad",
@@ -223,7 +231,7 @@ async function renderRegister(focus) {
         hobby_ids: picker.getSelected(),
         ...(invite ? { invite_code: invite.input.value.trim() } : {}),
       });
-      location.href = "akis.html";
+      location.href = returnTo ?? "akis.html";
     } catch (err) {
       setBusy(submit, false, "Kayıt ol");
       const setters = { name: name.setError, username: username.setError, email: email.setError, password: password.setError, hobby_ids: picker.setError };

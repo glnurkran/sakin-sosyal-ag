@@ -3,6 +3,7 @@
   - Sekmeler: "Arkadaşlarım" + kullanıcının seçtiği hobiler; simge üstte, yazı altta kutucuklar
   - Üstte kullanıcının kendi alanı: selamlama, günlük hak, hobiye göre davet cümlesi, hobi kısayolları
   - Sayfa başına 10 gönderi; "Daha fazla yükle" ile bilinçli devam, sonsuz kaydırma yok
+  - Akış açıkken yeni gönderi gelirse liste kendiliğinden oynamaz; "Yeni gönderiler var" düğmesi çıkar
   - Akış bitince "Bugünlük bu kadar" kartı
   Seçili sekme adres çubuğunda tutulur: akis.html?sekme=kitap
 */
@@ -18,6 +19,7 @@ import { renderPostCard } from "../ortak/post-card.js";
 import { endTextFor, greetingFor, promptFor } from "../ortak/prompts.js";
 import { DAILY_LIMIT_MESSAGE, renderQuota } from "../ortak/quota.js";
 import { showWriteButton } from "../ortak/write-button.js";
+import { goToLogin } from "../ortak/return-to.js";
 
 const FRIENDS_TAB = { key: "arkadaslar", label: "Arkadaşlarım" };
 
@@ -36,6 +38,9 @@ const openedTabs = new Map(); // sekme anahtarı → { nodes, page, firstPage }
 const composerEl = document.getElementById("composer");
 const tabsEl = document.getElementById("feed-tabs");
 const panelEl = document.getElementById("feed-panel");
+const newEl = document.getElementById("feed-new");
+
+const NEW_POSTS_MS = 60000; // yeni gönderi var mı diye bakma aralığı (yalnızca sekme açıkken)
 
 init();
 
@@ -51,7 +56,7 @@ async function init() {
     state.me = await getMe();
   } catch (err) {
     if (err.status === 401) {
-      location.href = "index.html";
+      goToLogin();
       return;
     }
     replaceChildren(panelEl, errorNotice(err));
@@ -69,6 +74,8 @@ async function init() {
   // Yazma alanı yukarıda kalınca sağ alttaki kalem devreye girer; hobi sekmesindeyken o hobi seçili açılır
   showWriteButton({ hideWhile: composerEl, hrefFor: composeUrl, quotaRequest: early.quota });
   loadFeed({ reset: true, request: early.feed });
+  setInterval(() => { if (!document.hidden) checkNewPosts(); }, NEW_POSTS_MS);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) checkNewPosts(); });
 
   // Akıştan bir gönderi "⋯ → Sil" ile silinince günlük hak geri gelebilir; yazma alanı yenilenir
   window.addEventListener("sakin:post-deleted", () => {
@@ -176,6 +183,7 @@ function selectTab(key, { focus = false } = {}) {
     openedTabs.set(state.activeKey, { nodes: [...panelEl.childNodes], page: state.page, firstPage: state.firstPage });
   }
   state.activeKey = key;
+  newEl.replaceChildren();
   const url = new URL(location.href);
   if (key === FRIENDS_TAB.key) url.searchParams.delete("sekme");
   else url.searchParams.set("sekme", key);
@@ -196,6 +204,35 @@ function selectTab(key, { focus = false } = {}) {
 }
 
 const fetchPage = (tab, page) => (tab.hobby ? getHobbyFeed(tab.hobby.slug, page) : getFriendsFeed(page));
+
+/** Ekrandaki ilk sayfada olmayan, başkasına ait bir gönderi geldiyse düğmeyi gösterir. Sayı yazmaz. */
+async function checkNewPosts() {
+  if (state.firstPage === null || newEl.hasChildNodes()) return;
+  const token = state.loadToken;
+  const tab = activeTab();
+  const shown = JSON.parse(state.firstPage).items;
+  let result;
+  try {
+    result = await fetchPage(tab, 1);
+  } catch {
+    return; // bağlantı yok: bir sonraki denemede bakılır
+  }
+  if (token !== state.loadToken || newEl.hasChildNodes()) return;
+  // Silinen gönderi yüzünden yukarı kayan eskiler "yeni" sayılmasın: yalnızca en üsttekinden sonra yazılanlar
+  const newest = shown[0]?.created_at ?? "";
+  const known = new Set(shown.map((post) => post.id));
+  if (!result.items.some((post) => !post.is_mine && !known.has(post.id) && post.created_at >= newest)) return;
+
+  newEl.replaceChildren(h("button", {
+    class: "btn btn--primary btn--small",
+    type: "button",
+    onClick: () => {
+      loadFeed({ reset: true });
+      tabsEl.scrollIntoView({ block: "center" });
+      document.getElementById(`tab-${state.activeKey}`)?.focus({ preventScroll: true });
+    },
+  }, "Yeni gönderiler var"));
+}
 
 /** Bellekten gösterilen sekmeyi arka planda yeniler; değişiklik yoksa ekrana dokunmaz. */
 async function refreshQuietly() {
@@ -233,6 +270,7 @@ async function loadFeed({ reset, request }) {
   if (reset) {
     state.page = 1;
     state.firstPage = null;
+    newEl.replaceChildren();
     showSkeleton(panelEl, "posts");
   }
 

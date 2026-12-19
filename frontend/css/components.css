@@ -1072,20 +1072,23 @@
   color: var(--color-accent-strong);
 }
 
-/* Kart daralınca (telefon, dar pencere) tepkilerde yalnızca simgeler kalır;
-   adlar ekran okuyucu ve üzerine gelince çıkan ipucu (title) için korunur */
+/* Kart daralınca (telefon, dar pencere) üç tepki satırı eşit böler: simge üstte, adı altta.
+   Adlar gizlenmez; yeni biri simgenin ne demek olduğunu bilemez. Yorumlar alt satıra iner */
 @container (max-width: 540px) {
-  .reaction__label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
+  .reactions {
+    display: grid;
+    flex: 1 0 100%;
+    grid-template-columns: repeat(3, 1fr);
   }
 
   .reaction {
-    padding: 6px 10px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-height: 48px;
+    padding: 6px 2px;
+    line-height: var(--leading-tight);
+    text-align: center;
   }
 }
 
@@ -2591,4 +2594,18 @@
 .write-button.is-hidden:not(:focus-visible) {
   opacity: 0;
   visibility: hidden;
+}
+
+/* Akış açıkken yeni gönderi gelince çıkan düğme (akis.js): üst menünün altında durur, liste oynamaz */
+.feed-new {
+  position: sticky;
+  top: calc(var(--header-height) + var(--space-3));
+  z-index: 4;
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-4);
+}
+
+.feed-new:empty {
+  display: none;
 }
