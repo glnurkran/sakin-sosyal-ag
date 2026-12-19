@@ -13,6 +13,7 @@ import { fullDate, quote, REACTION_NOTES, relativeTime } from "../ortak/format.j
 import { renderHeader } from "../ortak/header.js";
 import { showSkeleton } from "../ortak/skeleton.js";
 import { showWriteButton } from "../ortak/write-button.js";
+import { goToLogin } from "../ortak/return-to.js";
 
 const root = document.getElementById("notifications-root");
 
@@ -28,7 +29,7 @@ async function init() {
     items = await getNotifications();
   } catch (err) {
     if (err.status === 401) {
-      location.href = "index.html";
+      goToLogin();
       return;
     }
     replaceChildren(root, h("p", { class: "notice notice--error", role: "alert" }, err.message));

@@ -13,6 +13,7 @@ import { icon } from "../ortak/icons.js";
 import { showSkeleton } from "../ortak/skeleton.js";
 import { renderPostCard } from "../ortak/post-card.js";
 import { showWriteButton } from "../ortak/write-button.js";
+import { goToLogin } from "../ortak/return-to.js";
 
 const LISTS = [
   {
@@ -113,7 +114,7 @@ async function load({ reset }) {
   } catch (err) {
     if (token !== loadToken) return;
     if (err.status === 401) {
-      location.href = "index.html";
+      goToLogin();
       return;
     }
     root.querySelector(".skeleton, .feed-more")?.replaceWith(errorNotice(err.message));

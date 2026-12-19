@@ -133,7 +133,7 @@ ReactionEntry { "user": UserSummary, "type": "ilham_aldim", "created_at": "2026-
 | `GET /api/posts/quota` | — | `200` Quota | — |
 | `POST /api/posts` | `hobby_id, content, image_url?` (hobi kullanıcının kendi hobilerinden biri) | `201` Post | VALIDATION, DAILY_LIMIT, INAPPROPRIATE_CONTENT |
 | `GET /api/posts/:id` | — | `200` Post | NOT_FOUND |
-| `PATCH /api/posts/:id` | `content?, hobby_id?, image_url?` (`null` fotoğrafı kaldırır) | `200` Post; bir şey değiştiyse `is_edited` true olur | VALIDATION, FORBIDDEN, NOT_FOUND, INAPPROPRIATE_CONTENT |
+| `PATCH /api/posts/:id` | `content?, hobby_id?, image_url?` (`null` fotoğrafı kaldırır; hobi kullanıcının kendi hobilerinden biri ya da gönderinin şimdiki hobisi) | `200` Post; bir şey değiştiyse `is_edited` true olur | VALIDATION, FORBIDDEN, NOT_FOUND, INAPPROPRIATE_CONTENT |
 | `DELETE /api/posts/:id` | — | `204` | FORBIDDEN, NOT_FOUND |
 | `GET /api/feed/friends` | `?page=` | `200` sayfalı [Post], yalnızca arkadaşların gönderileri | — |
 | `GET /api/feed/hobby/:slug` | `?page=` | `200` sayfalı [Post], o hobideki herkesin gönderileri (kendisininki dahil) | NOT_FOUND |

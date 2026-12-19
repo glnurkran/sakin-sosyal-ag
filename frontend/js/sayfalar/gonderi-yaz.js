@@ -18,6 +18,7 @@ import { icon } from "../ortak/icons.js";
 import { ACCEPTED_TYPES, PhotoError, preparePostPhoto } from "../ortak/photo.js";
 import { promptFor } from "../ortak/prompts.js";
 import { DAILY_LIMIT_MESSAGE, renderQuota } from "../ortak/quota.js";
+import { goToLogin } from "../ortak/return-to.js";
 
 const MAX_LENGTH = 500;
 const NEAR_LIMIT = 450;
@@ -39,7 +40,7 @@ async function init() {
   try {
     me = await getMe();
   } catch (err) {
-    if (err.status === 401) location.href = "index.html";
+    if (err.status === 401) goToLogin();
     else replaceChildren(root, errorNotice(err.message));
     return;
   }
@@ -118,7 +119,8 @@ async function initEdit(me) {
   }
 
   renderForm({
-    hobbies: me.hobbies,
+    // Hobiyi sonradan bırakmışsa bile gönderinin kendi hobisi seçenekler arasında kalır
+    hobbies: me.hobbies.some((hb) => hb.id === post.hobby.id) ? me.hobbies : [...me.hobbies, post.hobby],
     selectedHobbyId: post.hobby.id,
     content: post.content,
     imageUrl: post.image_url,
