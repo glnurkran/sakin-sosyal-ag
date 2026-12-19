@@ -13,7 +13,7 @@ const router = Router();
 router.use(requireAuth);
 
 const ownsHobby = stmt("SELECT 1 FROM user_hobbies WHERE user_id = ? AND hobby_id = ?");
-const postOwner = stmt("SELECT id, user_id, image_url FROM posts WHERE id = ?");
+const postOwner = stmt("SELECT id, user_id, content, hobby_id, image_url FROM posts WHERE id = ?");
 const insertPost = stmt("INSERT INTO posts (user_id, hobby_id, content, image_url) VALUES (?, ?, ?, ?)");
 const deletePost = stmt("DELETE FROM posts WHERE id = ?");
 
@@ -89,11 +89,19 @@ router.get("/:id", (req, res) => {
   res.json({ data: post });
 });
 
-// PATCH /api/posts/:id — { content?, hobby_id?, image_url? }; yalnızca sahibi; is_edited true olur, created_at değişmez.
+// PATCH /api/posts/:id — { content?, hobby_id?, image_url? }; yalnızca sahibi; created_at değişmez.
+// Bir şey gerçekten değiştiyse is_edited true olur; aynı içerikle kaydetmek gönderiyi "düzenlendi" yapmaz.
 // image_url: null fotoğrafı kaldırır.
 router.patch("/:id", (req, res) => {
   const post = findOwnPost(req);
   const { content, hobbyId, imageUrl } = checkPostFields(req.user.id, req.body ?? {}, { partial: true, currentImage: post.image_url ?? null });
+  const changed = (content !== undefined && content !== post.content)
+    || (hobbyId !== undefined && hobbyId !== post.hobby_id)
+    || imageUrl !== undefined; // checkPostFields aynı fotoğrafı zaten eler
+  if (!changed) {
+    res.json({ data: getPost(post.id, req.user.id) });
+    return;
+  }
   const sets = ["is_edited = 1", `updated_at = ${NOW_SQL}`];
   const params = { id: post.id };
   if (content !== undefined) { sets.push("content = @content"); params.content = content; }

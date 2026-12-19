@@ -11,7 +11,7 @@ import { MAX_COMMENT_LENGTH } from "../config.js";
 const router = Router();
 
 const postById = stmt("SELECT id, user_id FROM posts WHERE id = ?");
-const commentById = stmt("SELECT id, user_id, post_id, parent_id FROM comments WHERE id = ?");
+const commentById = stmt("SELECT id, user_id, post_id, parent_id, content FROM comments WHERE id = ?");
 // @me: isteyen kişi (beğendi mi?). Beğeni sayısı her satırda hesaplanır; yalnızca yorumun sahibine döner.
 const COMMENT_SELECT = `
   SELECT c.id, c.content, c.created_at, c.updated_at, c.user_id, c.parent_id,
@@ -141,13 +141,13 @@ function findOwnComment(req, forbiddenMessage) {
   return comment;
 }
 
-// PATCH /api/comments/:id — { content }; kişi yalnızca kendi yorumunu düzenler, is_edited true olur.
+// PATCH /api/comments/:id — { content }; kişi yalnızca kendi yorumunu düzenler; metin değiştiyse is_edited true olur.
 // Gönderinin sahibiyle arkadaşlığı bittiyse yorumları artık göremediği için düzenleyemez de.
 router.patch("/comments/:id", requireAuth, (req, res) => {
   const comment = findOwnComment(req, "Yalnızca kendi yorumunu düzenleyebilirsin.");
   if (!canComment(postById.get(comment.post_id), req.user.id)) throw notFriend();
   const content = checkCommentContent(req.body);
-  updateComment.run(content, comment.id);
+  if (content !== comment.content) updateComment.run(content, comment.id);
   res.json({ data: commentFor(comment.id, req.user.id) });
 });
 
