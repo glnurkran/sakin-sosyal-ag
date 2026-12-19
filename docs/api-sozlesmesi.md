@@ -133,7 +133,7 @@ ReactionEntry { "user": UserSummary, "type": "ilham_aldim", "created_at": "2026-
 | `GET /api/posts/quota` | — | `200` Quota | — |
 | `POST /api/posts` | `hobby_id, content, image_url?` (hobi kullanıcının kendi hobilerinden biri) | `201` Post | VALIDATION, DAILY_LIMIT, INAPPROPRIATE_CONTENT |
 | `GET /api/posts/:id` | — | `200` Post | NOT_FOUND |
-| `PATCH /api/posts/:id` | `content?, hobby_id?, image_url?` (`null` fotoğrafı kaldırır) | `200` Post, `is_edited` true olur | VALIDATION, FORBIDDEN, NOT_FOUND, INAPPROPRIATE_CONTENT |
+| `PATCH /api/posts/:id` | `content?, hobby_id?, image_url?` (`null` fotoğrafı kaldırır) | `200` Post; bir şey değiştiyse `is_edited` true olur | VALIDATION, FORBIDDEN, NOT_FOUND, INAPPROPRIATE_CONTENT |
 | `DELETE /api/posts/:id` | — | `204` | FORBIDDEN, NOT_FOUND |
 | `GET /api/feed/friends` | `?page=` | `200` sayfalı [Post], yalnızca arkadaşların gönderileri | — |
 | `GET /api/feed/hobby/:slug` | `?page=` | `200` sayfalı [Post], o hobideki herkesin gönderileri (kendisininki dahil) | NOT_FOUND |
@@ -147,7 +147,7 @@ ReactionEntry { "user": UserSummary, "type": "ilham_aldim", "created_at": "2026-
 | `GET /api/to-try` | `?page=` | `200` sayfalı [Post], yalnızca kendi "Denemek istiyorum" dediklerim; **tepki zamanına göre** yeniden eskiye | — |
 | `GET /api/posts/:id/comments` | — | `200` [Comment], eskiden yeniye; `can_comment` false ise boş liste | NOT_FOUND |
 | `POST /api/posts/:id/comments` | `content` (1–300), isteğe bağlı `parent_id` (yanıt) | `201` Comment | VALIDATION, NOT_FRIEND, INAPPROPRIATE_CONTENT |
-| `PATCH /api/comments/:id` | `content` (1–300; yalnızca yorumun sahibi, gönderiyi hâlâ görebiliyorsa) | `200` Comment, `is_edited` true olur | VALIDATION, FORBIDDEN, NOT_FRIEND, NOT_FOUND, INAPPROPRIATE_CONTENT |
+| `PATCH /api/comments/:id` | `content` (1–300; yalnızca yorumun sahibi, gönderiyi hâlâ görebiliyorsa) | `200` Comment; metin değiştiyse `is_edited` true olur | VALIDATION, FORBIDDEN, NOT_FRIEND, NOT_FOUND, INAPPROPRIATE_CONTENT |
 | `DELETE /api/comments/:id` | — (yorumun yazarı ya da gönderinin sahibi; en üstteki yorum silinince yanıtları da silinir) | `204` | FORBIDDEN, NOT_FOUND |
 | `PUT /api/comments/:id/like` | — (yorumları görebilen herkes; tekrar basmak bir şey değiştirmez) | `200` Comment | NOT_FRIEND, NOT_FOUND |
 | `DELETE /api/comments/:id/like` | — | `200` Comment | NOT_FRIEND, NOT_FOUND |

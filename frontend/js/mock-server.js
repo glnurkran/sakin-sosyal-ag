@@ -644,12 +644,18 @@ route("PATCH", "/api/posts/:id", ({ me, params, body }) => {
   if (!post) throw notFound("Bu gönderi bulunamadı.");
   if (post.user_id !== me.id) throw forbidden();
   const { content, hobbyId, imageUrl } = checkPostFields(me, body, { partial: true });
-  if (content !== undefined) post.content = content;
-  if (hobbyId !== undefined) post.hobby_id = hobbyId;
-  if (imageUrl !== undefined) post.image_url = imageUrl;
-  post.is_edited = true;
-  post.updated_at = nowIso();
-  saveDb();
+  // Aynı içerikle kaydetmek gönderiyi "düzenlendi" yapmaz
+  const changed = (content !== undefined && content !== post.content)
+    || (hobbyId !== undefined && hobbyId !== post.hobby_id)
+    || (imageUrl !== undefined && imageUrl !== (post.image_url ?? null));
+  if (changed) {
+    if (content !== undefined) post.content = content;
+    if (hobbyId !== undefined) post.hobby_id = hobbyId;
+    if (imageUrl !== undefined) post.image_url = imageUrl;
+    post.is_edited = true;
+    post.updated_at = nowIso();
+    saveDb();
+  }
   return { status: 200, data: serializePost(post, me.id) };
 });
 
@@ -800,9 +806,11 @@ route("PATCH", "/api/comments/:id", ({ me, params, body }) => {
   if (content.length < 1) throw validation({ content: "Yorum yazmak için bir şeyler yazmalısın." });
   if (content.length > CONFIG.MAX_COMMENT_LENGTH) throw validation({ content: "Yorum en fazla 300 karakter olabilir." });
   assertClean(content);
-  comment.content = content;
-  comment.updated_at = nowIso();
-  saveDb();
+  if (content !== comment.content) {
+    comment.content = content;
+    comment.updated_at = nowIso();
+    saveDb();
+  }
   return { status: 200, data: serializeComment(comment, me.id) };
 });
 
