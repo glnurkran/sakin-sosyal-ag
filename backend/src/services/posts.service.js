@@ -8,7 +8,7 @@ export const REACTION_TYPES = ["onerdim", "ilham_aldim", "denemek_istiyorum"];
 // Bir gönderiyi, onu görüntüleyen kişiye (@me) göre gereken her şeyle birlikte okur.
 const POST_SELECT = `
   SELECT
-    p.id, p.user_id, p.hobby_id, p.content, p.image_url, p.is_edited, p.created_at,
+    p.id, p.user_id, p.hobby_id, p.content, p.image_url, p.link_url, p.link_title, p.link_image, p.is_edited, p.created_at,
     u.name AS author_name, u.username AS author_username, u.photo_url AS author_photo_url,
     h.name AS hobby_name, h.slug AS hobby_slug,
     (SELECT r.type FROM reactions r WHERE r.post_id = p.id AND r.user_id = @me) AS my_reaction,
@@ -78,6 +78,7 @@ export function toPost(row, meId) {
     hobby: { id: row.hobby_id, name: row.hobby_name, slug: row.hobby_slug },
     content: row.content,
     image_url: row.image_url ?? null,
+    link: row.link_url ? { url: row.link_url, title: row.link_title, image_url: row.link_image ?? null } : null,
     created_at: row.created_at,
     is_edited: Boolean(row.is_edited),
     is_mine: isMine,

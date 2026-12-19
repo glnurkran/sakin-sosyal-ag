@@ -22,6 +22,7 @@ import { renderHeader } from "../ortak/header.js";
 import { showSkeleton } from "../ortak/skeleton.js";
 import { emojiButton } from "../ortak/emoji-picker.js";
 import { icon } from "../ortak/icons.js";
+import { linkedText } from "../ortak/linkify.js";
 import { REACTION_ICONS, renderPostCard } from "../ortak/post-card.js";
 import { goToLogin } from "../ortak/return-to.js";
 
@@ -193,7 +194,7 @@ function commentMeta(comment) {
 }
 
 function commentBody(comment) {
-  return [commentMeta(comment), h("p", { class: "comment__text" }, comment.content)];
+  return [commentMeta(comment), h("p", { class: "comment__text" }, linkedText(comment.content))];
 }
 
 /** Beğeni düğmesi: kalp simgesi; sayı yalnızca yorumun sahibine görünür. */

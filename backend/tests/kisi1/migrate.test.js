@@ -15,6 +15,8 @@ test("eski veritabanı güncellenir, var olan satırlar korunur, ikinci çalış
       created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
     );
     CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL);
+    CREATE TABLE posts (id INTEGER PRIMARY KEY AUTOINCREMENT, content TEXT NOT NULL);
+    INSERT INTO posts (content) VALUES ('Eski gönderi');
     INSERT INTO users (name) VALUES ('Eski kullanıcı');
     INSERT INTO comments (post_id, user_id, content) VALUES (1, 2, 'Eski yorum');
   `);
@@ -26,6 +28,8 @@ test("eski veritabanı güncellenir, var olan satırlar korunur, ikinci çalış
   assert.equal(db.prepare("SELECT content FROM comments").get().content, "Eski yorum");
 
   assert.deepEqual(db.prepare("SELECT name, cover FROM users").get(), { name: "Eski kullanıcı", cover: "yaprak" });
+  assert.deepEqual(db.prepare("SELECT content, link_url, link_title, link_image FROM posts").get(),
+    { content: "Eski gönderi", link_url: null, link_title: null, link_image: null });
   assert.ok(applied.includes("saved_posts"));
   assert.deepEqual(migrateDatabase(db), []);
   db.close();

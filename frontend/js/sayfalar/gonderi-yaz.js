@@ -15,6 +15,7 @@ import { clearDraft, loadDraft, saveDraft } from "../ortak/draft.js";
 import { renderHeader } from "../ortak/header.js";
 import { showSkeleton } from "../ortak/skeleton.js";
 import { icon } from "../ortak/icons.js";
+import { hasSpotifyLink } from "../ortak/linkify.js";
 import { ACCEPTED_TYPES, PhotoError, preparePostPhoto } from "../ortak/photo.js";
 import { promptFor } from "../ortak/prompts.js";
 import { DAILY_LIMIT_MESSAGE, renderQuota } from "../ortak/quota.js";
@@ -151,6 +152,7 @@ function renderForm({ hobbies, selectedHobbyId, content, imageUrl = null, submit
 
   const counter = h("span", { class: "char-counter", id: "post-counter", "aria-live": "polite" });
   const contentError = h("span", { class: "field__error", id: "post-content-error" });
+  const linkNote = h("p", { class: "field__hint", role: "status" });
   const hobbyError = h("span", { class: "field__error", id: "post-hobby-error" });
   const formError = h("div", { role: "alert" });
   const submit = h("button", { class: "btn btn--primary", type: "submit" }, submitLabel);
@@ -200,6 +202,7 @@ function renderForm({ hobbies, selectedHobbyId, content, imageUrl = null, submit
       h("label", { class: "field__label", for: "post-content" }, "Ne paylaşmak istersin?"),
       textarea,
       h("div", { class: "form-actions" }, contentError, h("div", { class: "form-actions__buttons" }, emojiButton(textarea), counter)),
+      linkNote,
     ),
     photo.field,
     h("fieldset", { class: "field fieldset" },
@@ -224,6 +227,7 @@ function renderForm({ hobbies, selectedHobbyId, content, imageUrl = null, submit
     counter.textContent = `${textarea.value.length}/${MAX_LENGTH}`;
     counter.className = "char-counter"
       + (textarea.value.length > MAX_LENGTH ? " char-counter--over" : textarea.value.length >= NEAR_LIMIT ? " char-counter--near" : "");
+    linkNote.textContent = hasSpotifyLink(textarea.value) ? "Spotify bağlantın, paylaşınca adı ve kapağıyla kart olarak görünür." : "";
     submit.disabled = length === 0 || textarea.value.length > MAX_LENGTH;
     if (textarea.value.length > MAX_LENGTH) {
       contentError.textContent = `${textarea.value.length - MAX_LENGTH} karakter fazla. Biraz kısaltabilirsin.`;

@@ -1,7 +1,8 @@
 import { Router } from "express";
 import { db, stmt, NOW_SQL } from "../db/connection.js";
 import { requireAuth } from "../middleware/auth.js";
-import { AppError, forbiddenError, notFoundError, validationError } from "../middleware/errors.js";
+import { AppError, asyncHandler, forbiddenError, notFoundError, validationError } from "../middleware/errors.js";
+import { fetchSpotifyLink, findSpotifyUrl } from "../services/links.service.js";
 import { getPost, quotaFor, REACTION_TYPES } from "../services/posts.service.js";
 import { containsBadWord } from "../utils/badwords.js";
 import { toUserSummary } from "../utils/serialize.js";
@@ -13,8 +14,11 @@ const router = Router();
 router.use(requireAuth);
 
 const ownsHobby = stmt("SELECT 1 FROM user_hobbies WHERE user_id = ? AND hobby_id = ?");
-const postOwner = stmt("SELECT id, user_id, content, hobby_id, image_url FROM posts WHERE id = ?");
-const insertPost = stmt("INSERT INTO posts (user_id, hobby_id, content, image_url) VALUES (?, ?, ?, ?)");
+const postOwner = stmt("SELECT id, user_id, content, hobby_id, image_url, link_url, link_image FROM posts WHERE id = ?");
+const insertPost = stmt(`
+  INSERT INTO posts (user_id, hobby_id, content, image_url, link_url, link_title, link_image)
+  VALUES (?, ?, ?, ?, ?, ?, ?)
+`);
 const deletePost = stmt("DELETE FROM posts WHERE id = ?");
 
 const postNotFound = () => notFoundError("Bu gönderi bulunamadı.");
@@ -70,17 +74,27 @@ router.get("/quota", (req, res) => {
   res.json({ data: quotaFor(req.user.id) });
 });
 
+function checkQuota(userId) {
+  if (quotaFor(userId).left === 0) throw new AppError(429, "DAILY_LIMIT", "Bugünkü hakların doldu, yarın görüşürüz.");
+}
+
+/** Kapak resmini dosyaya yazar; resim yoksa ya da okunamıyorsa null (kart resimsiz çıkar). */
+const storeCover = (link) => (link?.cover ? persistImage(link.cover).value ?? null : null);
+
 // POST /api/posts — { hobby_id, content, image_url? } → 201 Post
-router.post("/", (req, res) => {
+router.post("/", asyncHandler(async (req, res) => {
   const { content, hobbyId, imageUrl } = checkPostFields(req.user.id, req.body ?? {}, { partial: false });
-  if (quotaFor(req.user.id).left === 0) {
-    throw new AppError(429, "DAILY_LIMIT", "Bugünkü hakların doldu, yarın görüşürüz.");
-  }
+  checkQuota(req.user.id);
+  const spotifyUrl = findSpotifyUrl(content);
+  const link = spotifyUrl && await fetchSpotifyLink(spotifyUrl);
+  checkQuota(req.user.id); // Spotify beklenirken aynı kişi başka bir gönderi paylaşmış olabilir
   const image = persistImage(imageUrl ?? null);
   if (image.error) throw validationError({ image_url: image.error });
-  const { lastInsertRowid } = insertPost.run(req.user.id, hobbyId, content, image.value);
+  const { lastInsertRowid } = insertPost.run(
+    req.user.id, hobbyId, content, image.value, link?.url ?? null, link?.title ?? null, storeCover(link),
+  );
   res.status(201).json({ data: getPost(Number(lastInsertRowid), req.user.id) });
-});
+}));
 
 // GET /api/posts/:id — Post
 router.get("/:id", (req, res) => {
@@ -93,8 +107,8 @@ router.get("/:id", (req, res) => {
 // PATCH /api/posts/:id — { content?, hobby_id?, image_url? }; yalnızca sahibi; created_at değişmez.
 // Bir şey gerçekten değiştiyse is_edited true olur; aynı içerikle kaydetmek gönderiyi "düzenlendi" yapmaz.
 // image_url: null fotoğrafı kaldırır.
-router.patch("/:id", (req, res) => {
-  const post = findOwnPost(req);
+router.patch("/:id", asyncHandler(async (req, res) => {
+  let post = findOwnPost(req);
   const { content, hobbyId, imageUrl } = checkPostFields(req.user.id, req.body ?? {}, { partial: true, currentImage: post.image_url ?? null, currentHobby: post.hobby_id });
   const changed = (content !== undefined && content !== post.content)
     || (hobbyId !== undefined && hobbyId !== post.hobby_id)
@@ -103,6 +117,12 @@ router.patch("/:id", (req, res) => {
     res.json({ data: getPost(post.id, req.user.id) });
     return;
   }
+  // Spotify bağlantısı değiştiyse (eklendi, kalktı, başka şarkı) kart da yenilenir
+  const spotifyUrl = content === undefined ? post.link_url : findSpotifyUrl(content);
+  const linkChanged = spotifyUrl !== post.link_url;
+  const link = linkChanged && spotifyUrl ? await fetchSpotifyLink(spotifyUrl) : null;
+  if (link) post = findOwnPost(req); // beklerken silinmiş olabilir
+
   const sets = ["is_edited = 1", `updated_at = ${NOW_SQL}`];
   const params = { id: post.id };
   if (content !== undefined) { sets.push("content = @content"); params.content = content; }
@@ -113,11 +133,16 @@ router.patch("/:id", (req, res) => {
     sets.push("image_url = @image_url");
     params.image_url = image.value;
   }
+  if (linkChanged) {
+    sets.push("link_url = @link_url", "link_title = @link_title", "link_image = @link_image");
+    Object.assign(params, { link_url: link?.url ?? null, link_title: link?.title ?? null, link_image: storeCover(link) });
+  }
   // Sütun adları yukarıdaki sabit listeden gelir; kullanıcı girdisi yalnızca parametre olarak geçer.
   db.prepare(`UPDATE posts SET ${sets.join(", ")} WHERE id = @id`).run(params);
   if (imageUrl !== undefined) removeStored(post.image_url); // eski fotoğraf dosyası artık kullanılmıyor
+  if (linkChanged) removeStored(post.link_image);
   res.json({ data: getPost(post.id, req.user.id) });
-});
+}));
 
 /* Tepkiler ---------------------------------------------------------------- */
 
@@ -195,6 +220,7 @@ router.delete("/:id", (req, res) => {
   const post = findOwnPost(req);
   deletePost.run(post.id);
   removeStored(post.image_url);
+  removeStored(post.link_image);
   res.status(204).end();
 });
 

@@ -259,6 +259,7 @@ function serializePost(p, meId) {
     hobby: serializeHobby(findHobby(p.hobby_id)),
     content: p.content,
     image_url: p.image_url,
+    link: null, // sahte sunucu internete çıkmaz; Spotify bağlantısı yalnızca tıklanabilir görünür
     created_at: p.created_at,
     is_edited: Boolean(p.is_edited),
     is_mine: isMine,

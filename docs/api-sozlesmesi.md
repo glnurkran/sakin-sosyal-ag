@@ -56,6 +56,7 @@ FriendRequest { "id": 17, "user": UserSummary, "created_at": "2026-12-12T09:30:0
 
 Post         { "id": 42, "author": UserSummary, "hobby": Hobby,
                "content": "...", "image_url": null,
+               "link": { "url": "https://open.spotify.com/track/…", "title": "…", "image_url": "/uploads/….jpg" | null } | null,
                "created_at": "2026-12-12T09:30:00Z", "is_edited": false,
                "is_mine": true,
                "my_reaction": "ilham_aldim" | null,
@@ -79,6 +80,7 @@ Quota        { "limit": 2, "used": 1, "left": 1 }
 - `can_comment`: gönderi sahibi ise veya sahibiyle arkadaşsa `true`.
 - `is_edited`: JSON'da `true/false`; veritabanındaki 0/1 dönüştürülür.
 - `image_url`: gönderinin isteğe bağlı fotoğrafı ya da `null`. `photo_url` ile aynı kurallar geçerlidir (aşağıya bak): yüklemede data URL gönderilir, yanıtta `/uploads/…` yolu döner; sınır 700 000 karakter. Gönderi silinince dosyası da silinir. Ön yüz görseli en uzun kenarı 1280 px JPEG'e küçültür.
+- `link`: metindeki **ilk** Spotify bağlantısının kartı ya da `null`. İstemci göndermez; sunucu gönderi paylaşılırken (ya da bağlantı değişince) adı ve kapağı Spotify'dan bir kez alır, kapağı `/uploads/` altına yazar. Bilgi 4 saniyede gelmezse `null` kalır, gönderi yine paylaşılır.
 - Yorum sayısı gönderi nesnesinde yoktur (bilinçli karar).
 - `is_saved`: gönderiyi görüntüleyen kişi kaydettiyse `true` ("sonra okuyacağım"). Kimin kaydettiği hiç kimseye gösterilmez.
 - `has_new_comments`: yalnızca `is_mine` true iken, gönderiye sahibinin `last_seen_at` zamanından sonra **başkası** yorum yazdıysa `true`; diğer her durumda `false`. Menüdeki "yeni yorum" noktasıyla aynı hesap, gönderi bazında. Ön yüz bunu kendi profilinde gönderinin üstünde küçük bir "Yeni yorum" etiketi olarak gösterir; sayı dönmez.

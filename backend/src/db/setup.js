@@ -76,6 +76,11 @@ export function migrateDatabase(db) {
       db.exec("ALTER TABLE users ADD COLUMN cover TEXT NOT NULL DEFAULT 'yaprak'");
       applied.push("users.cover");
     }
+    for (const column of ["link_url", "link_title", "link_image"]) {
+      if (hasColumn(db, "posts", column)) continue;
+      db.exec(`ALTER TABLE posts ADD COLUMN ${column} TEXT`);
+      applied.push(`posts.${column}`);
+    }
     if (!hasTable(db, "saved_posts")) {
       db.exec(`CREATE TABLE saved_posts (
         user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

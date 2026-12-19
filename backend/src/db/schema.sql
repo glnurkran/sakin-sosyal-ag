@@ -43,6 +43,9 @@ CREATE TABLE posts (
   hobby_id   INTEGER NOT NULL REFERENCES hobbies(id),
   content    TEXT    NOT NULL CHECK (length(content) BETWEEN 1 AND 500),
   image_url  TEXT,
+  link_url   TEXT,   -- metindeki Spotify bağlantısı; adı ve kapağı paylaşılırken bir kez alınır
+  link_title TEXT,
+  link_image TEXT,   -- /uploads/... (kapak resmi bizde saklanır)
   is_edited  INTEGER NOT NULL DEFAULT 0 CHECK (is_edited IN (0,1)),
   created_at TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
   updated_at TEXT
