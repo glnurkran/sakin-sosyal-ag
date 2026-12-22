@@ -2743,3 +2743,10 @@
   color: var(--color-accent-strong);
   text-decoration: underline;
 }
+
+/* Yazma ekranında gönderinin kime açık olduğu: simgeli tek satır */
+.post-audience {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}

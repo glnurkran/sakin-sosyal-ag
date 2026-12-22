@@ -157,13 +157,10 @@ function renderForm({ hobbies, selectedHobbyId, content, images = [], submitLabe
   const formError = h("div", { role: "alert" });
   const submit = h("button", { class: "btn btn--primary", type: "submit" }, submitLabel);
 
-  const audience = h("p", { class: "field__hint", id: "post-audience", "aria-live": "polite" });
+  // Gönderinin kime açık olduğu, tek satırda
+  const audience = h("p", { class: "field__hint post-audience", id: "post-audience" },
+    icon("eye", { size: 14 }), "Herkese açık · Yorumlar yalnızca arkadaşlarına");
   const selectedHobby = () => hobbies.find((hb) => hb.id === Number(form.querySelector('input[name="hobby"]:checked')?.value));
-  // Gönderiler Sakin'deki herkese açıktır; yazarken bilinsin
-  const updateAudience = () => {
-    const hobby = selectedHobby();
-    audience.textContent = `Gönderini Sakin'deki herkes görebilir: ${hobby ? `${hobby.name} sekmesinde ve ` : ""}profilinde çıkar. Yorumları yalnızca sen ve arkadaşların görür.`;
-  };
   const notifyChange = () => onChange?.({ content: textarea.value, hobbyId: selectedHobby()?.id });
 
   const hobbyOptions = hobbies.map((hobby) => {
@@ -173,7 +170,6 @@ function renderForm({ hobbies, selectedHobbyId, content, images = [], submitLabe
     // Hobi değişince metin kutusundaki davet cümlesi de o hobiye göre değişir
     input.addEventListener("change", () => {
       textarea.placeholder = promptFor(hobby.slug);
-      updateAudience();
       notifyChange();
     });
     return h("li", { class: "hobby-option" }, input, h("label", { for: id }, hobby.name));
@@ -283,7 +279,6 @@ function renderForm({ hobbies, selectedHobbyId, content, images = [], submitLabe
 
   replaceChildren(root, form);
   updateCounter();
-  updateAudience();
   textarea.focus();
   textarea.setSelectionRange(textarea.value.length, textarea.value.length);
 }
