@@ -258,7 +258,8 @@ function serializePost(p, meId) {
     author: serializeUserSummary(findUser(p.user_id)),
     hobby: serializeHobby(findHobby(p.hobby_id)),
     content: p.content,
-    image_url: p.image_url,
+    images: p.images ?? (p.image_url ? [p.image_url] : []),
+    image_url: (p.images ?? [])[0] ?? p.image_url ?? null,
     link: null, // sahte sunucu internete çıkmaz; Spotify bağlantısı yalnızca tıklanabilir görünür
     created_at: p.created_at,
     is_edited: Boolean(p.is_edited),
@@ -600,31 +601,34 @@ function checkPostFields(me, body, { partial, currentHobby = null }) {
     hobbyId = Number(body.hobby_id);
     if (hobbyId !== currentHobby && !hobbyIdsOf(me.id).includes(hobbyId)) fields.hobby_id = "Gönderi için kendi hobilerinden birini seçmelisin.";
   }
-  let imageUrl;
-  if (body.image_url !== undefined) {
-    const image = body.image_url ? String(body.image_url) : null;
-    if (image && !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image) && !/^https?:\/\/\S+$/i.test(image)) {
-      fields.image_url = "Bu fotoğraf kaydedilemedi. Başka bir görsel seçebilirsin.";
-    } else if (image && image.length > CONFIG.MAX_POST_IMAGE_CHARS) {
-      fields.image_url = "Fotoğraf çok büyük. Daha küçük bir görsel seçebilirsin.";
+  // Fotoğraflar: images listesi (en fazla 4) ya da eski tek image_url
+  let images;
+  const list = body.images !== undefined ? body.images : body.image_url !== undefined ? (body.image_url ? [body.image_url] : []) : undefined;
+  if (list !== undefined) {
+    const key = body.images !== undefined ? "images" : "image_url";
+    if (!Array.isArray(list) || list.length > 4) fields[key] = "Bir gönderiye en fazla 4 fotoğraf ekleyebilirsin.";
+    else if (list.some((image) => !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image) && !/^https?:\/\/\S+$/i.test(image))) {
+      fields[key] = "Bu fotoğraf kaydedilemedi. Başka bir görsel seçebilirsin.";
+    } else if (list.some((image) => image.length > CONFIG.MAX_POST_IMAGE_CHARS)) {
+      fields[key] = "Fotoğraf çok büyük. Daha küçük bir görsel seçebilirsin.";
     } else {
-      imageUrl = image;
+      images = list;
     }
   }
   if (Object.keys(fields).length) throw validation(fields);
   if (content !== undefined) assertClean(content);
-  return { content, hobbyId, imageUrl };
+  return { content, hobbyId, images };
 }
 
 route("POST", "/api/posts", ({ me, body }) => {
-  const { content, hobbyId, imageUrl } = checkPostFields(me, body, { partial: false });
+  const { content, hobbyId, images } = checkPostFields(me, body, { partial: false });
   if (quotaFor(me.id).left === 0) throw new MockError(429, "DAILY_LIMIT", "Bugünkü hakların doldu, yarın görüşürüz.");
   const post = {
     id: nextId(db.posts),
     user_id: me.id,
     hobby_id: hobbyId,
     content,
-    image_url: imageUrl ?? null,
+    images: images ?? [],
     is_edited: false,
     created_at: nowIso(),
     updated_at: null,
@@ -644,15 +648,15 @@ route("PATCH", "/api/posts/:id", ({ me, params, body }) => {
   const post = findPost(Number(params.id));
   if (!post) throw notFound("Bu gönderi bulunamadı.");
   if (post.user_id !== me.id) throw forbidden();
-  const { content, hobbyId, imageUrl } = checkPostFields(me, body, { partial: true, currentHobby: post.hobby_id });
+  const { content, hobbyId, images } = checkPostFields(me, body, { partial: true, currentHobby: post.hobby_id });
   // Aynı içerikle kaydetmek gönderiyi "düzenlendi" yapmaz
   const changed = (content !== undefined && content !== post.content)
     || (hobbyId !== undefined && hobbyId !== post.hobby_id)
-    || (imageUrl !== undefined && imageUrl !== (post.image_url ?? null));
+    || (images !== undefined && JSON.stringify(images) !== JSON.stringify(post.images ?? (post.image_url ? [post.image_url] : [])));
   if (changed) {
     if (content !== undefined) post.content = content;
     if (hobbyId !== undefined) post.hobby_id = hobbyId;
-    if (imageUrl !== undefined) post.image_url = imageUrl;
+    if (images !== undefined) { post.images = images; post.image_url = null; }
     post.is_edited = true;
     post.updated_at = nowIso();
     saveDb();

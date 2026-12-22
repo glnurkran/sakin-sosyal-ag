@@ -25,6 +25,7 @@ export const MIN_USERNAME_LENGTH = 3;
 export const MAX_USERNAME_LENGTH = 20;
 export const MAX_EMAIL_LENGTH    = 254;
 export const MAX_PHOTO_CHARS     = 300000;
+export const MAX_POST_IMAGES     = 4;      // bir gönderide en fazla fotoğraf
 export const MAX_POST_IMAGE_CHARS = 700000; // gönderi fotoğrafı: en uzun kenarı 1280 px JPEG, genelde 150–400 KB
 
 // Oturum çerezi

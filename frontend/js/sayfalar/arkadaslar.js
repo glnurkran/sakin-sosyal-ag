@@ -118,7 +118,6 @@ async function loadFriends() {
     h("div", { class: "card card--compact" },
       title,
       h("ul", { class: "user-list", role: "list" }, rows),
-      h("p", { class: "field__hint list-footer" }, "Yeni insanlarla tanışmak için ", h("a", { href: "arama.html" }, "Arama"), " ekranındaki önerilere bakabilirsin."),
     ),
   );
 }

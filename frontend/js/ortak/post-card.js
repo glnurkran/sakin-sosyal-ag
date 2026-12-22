@@ -5,7 +5,7 @@
   - Tepkiler simgeli düğmeler; aynı tepkiye ikinci kez basmak geri alır, başkasına basmak değiştirir
   - Tepki sayıları yalnızca gönderi sahibine gösterilir (sunucu da başkasına göndermez)
   - Yorum bağlantısı yalnızca yorum yazabilenlere (sahibi ve arkadaşları) gösterilir
-  - Fotoğraf varsa metnin altında; akışta en fazla belli bir yükseklikte kırpılır, detayda tamamı görünür
+  - Fotoğraflar (en fazla 4) metnin altında; akışta kareler hâlinde kırpılır, detayda hepsi tam görünür
   - Metindeki bağlantılar tıklanır; Spotify bağlantısı kart olarak görünür (linkify.js)
   - Kullanıcı metni textContent ile basılır
 */
@@ -58,19 +58,20 @@ function fillCard(card, post, options) {
   const text = linkedText(post.content, linkCard ? post.link : null);
   const content = text.length ? h("p", { class: "post-card__content" }, text) : null; // yalnızca şarkı paylaşıldıysa yazı yok
 
-  // Fotoğraf: akışta kırpılmış önizleme (detaya bağlantı), detayda tamamı
-  const image = post.image_url && SAFE_IMAGE.test(post.image_url)
-    ? h("img", {
-        class: options.showDetailLink ? "post-card__image" : "post-card__image post-card__image--full",
-        src: post.image_url,
-        alt: `${author.name} adlı kişinin gönderisindeki fotoğraf`,
-        loading: "lazy",
-        decoding: "async",
-      })
-    : null;
-  const media = image && options.showDetailLink
-    ? h("a", { class: "post-card__media", href: detailHref, "aria-label": "Gönderiyi aç" }, image)
-    : image;
+  // Fotoğraflar: akışta 1–4 karelik kırpılmış düzen (detaya bağlantı), detayda hepsi alt alta ve tam
+  const sources = (post.images ?? (post.image_url ? [post.image_url] : [])).filter((src) => SAFE_IMAGE.test(src));
+  const images = sources.map((src, index) => h("img", {
+    class: options.showDetailLink ? "post-card__image" : "post-card__image post-card__image--full",
+    src,
+    alt: sources.length > 1
+      ? `${author.name} adlı kişinin gönderisindeki fotoğraf (${index + 1}/${sources.length})`
+      : `${author.name} adlı kişinin gönderisindeki fotoğraf`,
+    loading: "lazy",
+    decoding: "async",
+  }));
+  const media = !images.length ? null : options.showDetailLink
+    ? h("a", { class: `post-card__media post-card__gallery post-card__gallery--${images.length}`, href: detailHref, "aria-label": "Gönderiyi aç" }, images)
+    : h("div", { class: "post-card__photos" }, images);
 
   const summary = post.is_mine && post.reaction_counts
     ? h("p", { class: "reaction-summary" },

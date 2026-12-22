@@ -6,7 +6,7 @@ import { fetchSpotifyLink, findSpotifyUrl } from "../services/links.service.js";
 import { getPost, quotaFor, REACTION_TYPES } from "../services/posts.service.js";
 import { containsBadWord } from "../utils/badwords.js";
 import { toUserSummary } from "../utils/serialize.js";
-import { MAX_POST_LENGTH, MAX_POST_IMAGE_CHARS } from "../config.js";
+import { MAX_POST_LENGTH, MAX_POST_IMAGE_CHARS, MAX_POST_IMAGES } from "../config.js";
 import { checkImage } from "../utils/validate.js";
 import { isStoredUrl, persistImage, removeStored } from "../services/images.service.js";
 
@@ -14,7 +14,11 @@ const router = Router();
 router.use(requireAuth);
 
 const ownsHobby = stmt("SELECT 1 FROM user_hobbies WHERE user_id = ? AND hobby_id = ?");
-const postOwner = stmt("SELECT id, user_id, content, hobby_id, image_url, link_url, link_image FROM posts WHERE id = ?");
+const postOwner = stmt("SELECT id, user_id, content, hobby_id, link_url, link_image FROM posts WHERE id = ?");
+const imagesOf = stmt("SELECT url FROM post_images WHERE post_id = ? ORDER BY position");
+const deleteImages = stmt("DELETE FROM post_images WHERE post_id = ?");
+const insertImage = stmt("INSERT INTO post_images (post_id, position, url) VALUES (?, ?, ?)");
+const currentImages = (postId) => imagesOf.all(postId).map((row) => row.url);
 const insertPost = stmt(`
   INSERT INTO posts (user_id, hobby_id, content, image_url, link_url, link_title, link_image)
   VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -27,21 +31,55 @@ const inappropriate = () => new AppError(422, "INAPPROPRIATE_CONTENT",
 
 const parseId = (value) => (/^\d+$/.test(String(value)) ? Number(value) : null);
 
+/**
+ * İstekteki fotoğraf listesi: images [..] (yeni) ya da tek image_url (eski istemciler). Verilmediyse undefined.
+ * Kayıtlı bir yol ("/uploads/…") ancak bu gönderinin şimdiki fotoğraflarından biriyse kabul edilir.
+ * { images, field, error } döner; field, hatanın yazılacağı alan adıdır.
+ */
+function readImages(body, current) {
+  const field = body.images !== undefined ? "images" : "image_url";
+  let list;
+  if (body.images !== undefined) {
+    if (!Array.isArray(body.images)) return { field, error: "Fotoğraflar liste olarak gönderilmeli." };
+    list = body.images;
+  } else if (body.image_url !== undefined) {
+    list = body.image_url ? [body.image_url] : [];
+  } else {
+    return {};
+  }
+  if (list.length > MAX_POST_IMAGES) return { field, error: `Bir gönderiye en fazla ${MAX_POST_IMAGES} fotoğraf ekleyebilirsin.` };
+  const images = [];
+  for (const raw of list) {
+    const { value, error } = checkImage(raw, MAX_POST_IMAGE_CHARS);
+    if (error) return { field, error };
+    if (!value) continue;
+    if (isStoredUrl(value) && !current.includes(value)) return { field, error: "Bu fotoğraf kaydedilemedi. Başka bir görsel seçebilirsin." };
+    images.push(value);
+  }
+  return { images, field };
+}
+
+/** Yeni fotoğrafları dosyaya yazar; biri okunamazsa o ana kadar yazılanları siler ve hata fırlatır. */
+function persistImages(images, field) {
+  const stored = [];
+  for (const value of images) {
+    const result = persistImage(value);
+    if (result.error) {
+      stored.filter((url) => !images.includes(url)).forEach(removeStored);
+      throw validationError({ [field]: result.error });
+    }
+    stored.push(result.value);
+  }
+  return stored;
+}
+
 /** Gönderi alanlarını doğrular. partial: düzenlemede yalnızca gönderilen alanlar kontrol edilir. */
-function checkPostFields(userId, body, { partial, currentImage = null, currentHobby = null }) {
+function checkPostFields(userId, body, { partial, currentImages = [], currentHobby = null }) {
   const fields = {};
   let content;
   let hobbyId;
-  let imageUrl;
-  // Fotoğraf yalnızca değiştiyse işlenir; kayıtlı bir yol ancak bu gönderinin kendi fotoğrafıysa kabul edilir
-  if (body.image_url !== undefined) {
-    const { value, error } = checkImage(body.image_url, MAX_POST_IMAGE_CHARS);
-    if (error) fields.image_url = error;
-    else if (value !== currentImage) {
-      if (isStoredUrl(value)) fields.image_url = "Bu fotoğraf kaydedilemedi. Başka bir görsel seçebilirsin.";
-      else imageUrl = value;
-    }
-  }
+  const { images, field: imageField, error: imageError } = readImages(body, currentImages);
+  if (imageError) fields[imageField] = imageError;
   if (!partial || body.content !== undefined) {
     content = String(body.content ?? "").trim();
     if (content.length < 1) fields.content = "Paylaşmak için bir şeyler yazmalısın.";
@@ -52,12 +90,12 @@ function checkPostFields(userId, body, { partial, currentImage = null, currentHo
     // Hobiyi sonradan bırakan kişi, gönderisini aynı hobide tutarak düzeltebilir
     if (!hobbyId || (hobbyId !== currentHobby && !ownsHobby.get(userId, hobbyId))) fields.hobby_id = "Gönderi için kendi hobilerinden birini seçmelisin.";
   }
-  if (partial && content === undefined && hobbyId === undefined && body.image_url === undefined) {
+  if (partial && content === undefined && hobbyId === undefined && images === undefined && !imageError) {
     fields.content = "Değiştirmek için gönderinin metnini, hobisini ya da fotoğrafını göndermelisin.";
   }
   if (Object.keys(fields).length) throw validationError(fields);
   if (content !== undefined && containsBadWord(content)) throw inappropriate();
-  return { content, hobbyId, imageUrl };
+  return { content, hobbyId, images, imageField };
 }
 
 /** Gönderiyi bulur; sahibi değilse 403. */
@@ -81,19 +119,22 @@ function checkQuota(userId) {
 /** Kapak resmini dosyaya yazar; resim yoksa ya da okunamıyorsa null (kart resimsiz çıkar). */
 const storeCover = (link) => (link?.cover ? persistImage(link.cover).value ?? null : null);
 
-// POST /api/posts — { hobby_id, content, image_url? } → 201 Post
+// POST /api/posts — { hobby_id, content, images? (en fazla 4 data URL) } → 201 Post
 router.post("/", asyncHandler(async (req, res) => {
-  const { content, hobbyId, imageUrl } = checkPostFields(req.user.id, req.body ?? {}, { partial: false });
+  const { content, hobbyId, images, imageField } = checkPostFields(req.user.id, req.body ?? {}, { partial: false });
   checkQuota(req.user.id);
   const spotifyUrl = findSpotifyUrl(content);
   const link = spotifyUrl && await fetchSpotifyLink(spotifyUrl);
   checkQuota(req.user.id); // Spotify beklenirken aynı kişi başka bir gönderi paylaşmış olabilir
-  const image = persistImage(imageUrl ?? null);
-  if (image.error) throw validationError({ image_url: image.error });
-  const { lastInsertRowid } = insertPost.run(
-    req.user.id, hobbyId, content, image.value, link?.url ?? null, link?.title ?? null, storeCover(link),
-  );
-  res.status(201).json({ data: getPost(Number(lastInsertRowid), req.user.id) });
+  const stored = persistImages(images ?? [], imageField);
+  const postId = db.transaction(() => {
+    const { lastInsertRowid } = insertPost.run(
+      req.user.id, hobbyId, content, null, link?.url ?? null, link?.title ?? null, storeCover(link),
+    );
+    stored.forEach((url, position) => insertImage.run(lastInsertRowid, position, url));
+    return Number(lastInsertRowid);
+  })();
+  res.status(201).json({ data: getPost(postId, req.user.id) });
 }));
 
 // GET /api/posts/:id — Post
@@ -104,15 +145,17 @@ router.get("/:id", (req, res) => {
   res.json({ data: post });
 });
 
-// PATCH /api/posts/:id — { content?, hobby_id?, image_url? }; yalnızca sahibi; created_at değişmez.
+// PATCH /api/posts/:id — { content?, hobby_id?, images? (ya da eski tek image_url) }; yalnızca sahibi; created_at değişmez.
 // Bir şey gerçekten değiştiyse is_edited true olur; aynı içerikle kaydetmek gönderiyi "düzenlendi" yapmaz.
-// image_url: null fotoğrafı kaldırır.
+// images: fotoğrafların yeni tam listesi (kalanlar /uploads/… yoluyla, yeniler data URL olarak); [] hepsini kaldırır.
 router.patch("/:id", asyncHandler(async (req, res) => {
   let post = findOwnPost(req);
-  const { content, hobbyId, imageUrl } = checkPostFields(req.user.id, req.body ?? {}, { partial: true, currentImage: post.image_url ?? null, currentHobby: post.hobby_id });
+  const before = currentImages(post.id);
+  const { content, hobbyId, images, imageField } = checkPostFields(req.user.id, req.body ?? {}, { partial: true, currentImages: before, currentHobby: post.hobby_id });
+  const imagesChanged = images !== undefined && JSON.stringify(images) !== JSON.stringify(before);
   const changed = (content !== undefined && content !== post.content)
     || (hobbyId !== undefined && hobbyId !== post.hobby_id)
-    || imageUrl !== undefined; // checkPostFields aynı fotoğrafı zaten eler
+    || imagesChanged;
   if (!changed) {
     res.json({ data: getPost(post.id, req.user.id) });
     return;
@@ -127,19 +170,21 @@ router.patch("/:id", asyncHandler(async (req, res) => {
   const params = { id: post.id };
   if (content !== undefined) { sets.push("content = @content"); params.content = content; }
   if (hobbyId !== undefined) { sets.push("hobby_id = @hobby_id"); params.hobby_id = hobbyId; }
-  if (imageUrl !== undefined) {
-    const image = persistImage(imageUrl);
-    if (image.error) throw validationError({ image_url: image.error });
-    sets.push("image_url = @image_url");
-    params.image_url = image.value;
-  }
+  const stored = imagesChanged ? persistImages(images, imageField) : null;
   if (linkChanged) {
     sets.push("link_url = @link_url", "link_title = @link_title", "link_image = @link_image");
     Object.assign(params, { link_url: link?.url ?? null, link_title: link?.title ?? null, link_image: storeCover(link) });
   }
   // Sütun adları yukarıdaki sabit listeden gelir; kullanıcı girdisi yalnızca parametre olarak geçer.
-  db.prepare(`UPDATE posts SET ${sets.join(", ")} WHERE id = @id`).run(params);
-  if (imageUrl !== undefined) removeStored(post.image_url); // eski fotoğraf dosyası artık kullanılmıyor
+  db.transaction(() => {
+    db.prepare(`UPDATE posts SET ${sets.join(", ")} WHERE id = @id`).run(params);
+    if (stored) {
+      deleteImages.run(post.id);
+      stored.forEach((url, position) => insertImage.run(post.id, position, url));
+    }
+  })();
+  // Listeden çıkarılan fotoğrafların dosyaları artık kullanılmıyor
+  if (stored) before.filter((url) => !stored.includes(url)).forEach(removeStored);
   if (linkChanged) removeStored(post.link_image);
   res.json({ data: getPost(post.id, req.user.id) });
 }));
@@ -218,8 +263,9 @@ router.delete("/:id/save", (req, res) => {
 // DELETE /api/posts/:id — yalnızca sahibi; tepkiler, yorumlar ve şikayetler de silinir (ON DELETE CASCADE)
 router.delete("/:id", (req, res) => {
   const post = findOwnPost(req);
+  const images = currentImages(post.id);
   deletePost.run(post.id);
-  removeStored(post.image_url);
+  images.forEach(removeStored);
   removeStored(post.link_image);
   res.status(204).end();
 });

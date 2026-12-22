@@ -89,8 +89,8 @@ async function initCreate(me) {
     quota,
     restored: Boolean(draft),
     onChange: (values) => saveDraft(me.id, values),
-    onSubmit: async ({ content, hobbyId, imageUrl }) => {
-      const post = await createPost({ content, hobby_id: hobbyId, ...(imageUrl ? { image_url: imageUrl } : {}) });
+    onSubmit: async ({ content, hobbyId, images }) => {
+      const post = await createPost({ content, hobby_id: hobbyId, ...(images.length ? { images } : {}) });
       clearDraft(me.id);
       // Kendi gönderisi "Arkadaşlarım"da görünmediği için hobi sekmesine dönülür
       location.href = `akis.html?sekme=${post.hobby.slug}`;
@@ -124,11 +124,11 @@ async function initEdit(me) {
     hobbies: me.hobbies.some((hb) => hb.id === post.hobby.id) ? me.hobbies : [...me.hobbies, post.hobby],
     selectedHobbyId: post.hobby.id,
     content: post.content,
-    imageUrl: post.image_url,
+    images: post.images ?? (post.image_url ? [post.image_url] : []),
     submitLabel: "Kaydet",
     hint: "Kaydettiğinde gönderinde küçük bir “düzenlendi” etiketi görünür. Paylaşım zamanı ve sırası değişmez.",
-    onSubmit: async ({ content, hobbyId, imageUrl }) => {
-      await updatePost(editId, { content, hobby_id: hobbyId, image_url: imageUrl ?? null });
+    onSubmit: async ({ content, hobbyId, images }) => {
+      await updatePost(editId, { content, hobby_id: hobbyId, images });
       location.href = `gonderi.html?id=${editId}`;
     },
   });
@@ -136,8 +136,8 @@ async function initEdit(me) {
 
 /* Form ---------------------------------------------------------------------- */
 
-function renderForm({ hobbies, selectedHobbyId, content, imageUrl = null, submitLabel, quota, hint, restored = false, onChange, onSubmit }) {
-  const photo = createPhotoField(imageUrl);
+function renderForm({ hobbies, selectedHobbyId, content, images = [], submitLabel, quota, hint, restored = false, onChange, onSubmit }) {
+  const photo = createPhotoField(images);
 
   const textarea = h("textarea", {
     class: "textarea",
@@ -157,13 +157,10 @@ function renderForm({ hobbies, selectedHobbyId, content, imageUrl = null, submit
   const formError = h("div", { role: "alert" });
   const submit = h("button", { class: "btn btn--primary", type: "submit" }, submitLabel);
 
-  const audience = h("p", { class: "field__hint", id: "post-audience", "aria-live": "polite" });
+  // Gönderinin kime açık olduğu, tek satırda
+  const audience = h("p", { class: "field__hint post-audience", id: "post-audience" },
+    icon("eye", { size: 14 }), "Herkese açık · Yorumlar yalnızca arkadaşlarına");
   const selectedHobby = () => hobbies.find((hb) => hb.id === Number(form.querySelector('input[name="hobby"]:checked')?.value));
-  // Gönderiler Sakin'deki herkese açıktır; yazarken bilinsin
-  const updateAudience = () => {
-    const hobby = selectedHobby();
-    audience.textContent = `Gönderini Sakin'deki herkes görebilir: ${hobby ? `${hobby.name} sekmesinde ve ` : ""}profilinde çıkar. Yorumları yalnızca sen ve arkadaşların görür.`;
-  };
   const notifyChange = () => onChange?.({ content: textarea.value, hobbyId: selectedHobby()?.id });
 
   const hobbyOptions = hobbies.map((hobby) => {
@@ -173,7 +170,6 @@ function renderForm({ hobbies, selectedHobbyId, content, imageUrl = null, submit
     // Hobi değişince metin kutusundaki davet cümlesi de o hobiye göre değişir
     input.addEventListener("change", () => {
       textarea.placeholder = promptFor(hobby.slug);
-      updateAudience();
       notifyChange();
     });
     return h("li", { class: "hobby-option" }, input, h("label", { for: id }, hobby.name));
@@ -263,7 +259,7 @@ function renderForm({ hobbies, selectedHobbyId, content, imageUrl = null, submit
     submit.disabled = true;
     submit.textContent = "Gönderiliyor…";
     try {
-      await onSubmit({ content: textarea.value.trim(), hobbyId: Number(hobbyInput.value), imageUrl: photo.value() });
+      await onSubmit({ content: textarea.value.trim(), hobbyId: Number(hobbyInput.value), images: photo.value() });
     } catch (err) {
       submit.textContent = submitLabel;
       if (err.code === "VALIDATION" && err.fields) {
@@ -273,7 +269,7 @@ function renderForm({ hobbies, selectedHobbyId, content, imageUrl = null, submit
           textarea.setAttribute("aria-invalid", "true");
         }
         if (err.fields.hobby_id) hobbyError.textContent = err.fields.hobby_id;
-        if (err.fields.image_url) photo.setError(err.fields.image_url);
+        if (err.fields.images || err.fields.image_url) photo.setError(err.fields.images ?? err.fields.image_url);
       } else {
         replaceChildren(formError, errorNotice(err.message, err.code === "DAILY_LIMIT" ? "notice" : "notice notice--error"));
       }
@@ -283,60 +279,77 @@ function renderForm({ hobbies, selectedHobbyId, content, imageUrl = null, submit
 
   replaceChildren(root, form);
   updateCounter();
-  updateAudience();
   textarea.focus();
   textarea.setSelectionRange(textarea.value.length, textarea.value.length);
 }
 
-/* Fotoğraf (isteğe bağlı) -------------------------------------------------------- */
+/* Fotoğraflar (isteğe bağlı, en fazla 4) ------------------------------------------- */
 
-// Görsel tarayıcıda küçültülür (en uzun kenar 1280 px JPEG) ve image_url alanında metin olarak gönderilir.
+const MAX_PHOTOS = 4;
+
+// Her görsel tarayıcıda küçültülür (en uzun kenar 1280 px JPEG) ve images listesinde metin olarak gönderilir.
+// Düzenlemede var olan fotoğraflar /uploads/… yoluyla listede kalır; çıkarılan fotoğraf listeden düşer.
 function createPhotoField(initial) {
-  let imageUrl = initial ?? null;
-  const fileInput = h("input", { class: "visually-hidden", type: "file", id: "post-photo-file", accept: ACCEPTED_TYPES.join(",") });
-  const preview = h("div", { class: "post-photo__preview" });
+  let images = [...initial];
+  const fileInput = h("input", { class: "visually-hidden", type: "file", id: "post-photo-file", accept: ACCEPTED_TYPES.join(","), multiple: true });
+  const preview = h("ul", { class: "post-photo__grid", role: "list" });
   const chooseLabel = h("label", { class: "btn btn--small", for: "post-photo-file" });
-  const removeButton = h("button", { class: "btn btn--ghost btn--small", type: "button" }, "Fotoğrafı kaldır");
   const error = h("span", { class: "field__error", role: "alert" });
   const status = h("span", { class: "field__hint", role: "status" });
 
   const render = () => {
-    replaceChildren(preview, imageUrl ? h("img", { src: imageUrl, alt: "Seçtiğin fotoğrafın önizlemesi" }) : null);
-    preview.hidden = !imageUrl;
-    removeButton.hidden = !imageUrl;
-    replaceChildren(chooseLabel, icon("image", { size: 16 }), imageUrl ? "Fotoğrafı değiştir" : "Fotoğraf ekle");
+    replaceChildren(preview, images.map((src, index) =>
+      h("li", { class: "post-photo__item" },
+        h("img", { src, alt: `Seçtiğin ${index + 1}. fotoğraf` }),
+        h("button", {
+          class: "post-photo__remove",
+          type: "button",
+          "aria-label": `${index + 1}. fotoğrafı kaldır`,
+          title: "Kaldır",
+          onClick: () => {
+            images = images.filter((_, i) => i !== index);
+            error.textContent = "";
+            render();
+            (preview.querySelector(".post-photo__remove") ?? chooseLabel).focus();
+          },
+        }, icon("x", { size: 16 })),
+      )));
+    preview.hidden = images.length === 0;
+    const left = MAX_PHOTOS - images.length;
+    chooseLabel.hidden = left === 0;
+    replaceChildren(chooseLabel, icon("image", { size: 16 }), "Fotoğraf ekle");
+    // Sınır doluysa ve bunu hata satırı zaten söylüyorsa aynı şey ikinci kez yazılmaz
+    status.textContent = left === 0 ? (error.textContent ? "" : `${MAX_PHOTOS} fotoğraf seçildi.`) : images.length ? `${left} fotoğraf daha ekleyebilirsin.` : "";
   };
 
   fileInput.addEventListener("change", async () => {
-    const [file] = fileInput.files;
+    const files = [...fileInput.files];
     fileInput.value = "";
-    if (!file) return;
+    if (!files.length) return;
     error.textContent = "";
-    status.textContent = "Fotoğraf hazırlanıyor…";
-    try {
-      imageUrl = await preparePostPhoto(file);
-      render();
-      status.textContent = "";
-    } catch (err) {
-      status.textContent = "";
-      error.textContent = err instanceof PhotoError ? err.message : "Bu görsel açılamadı. Başka bir görsel deneyebilirsin.";
+    const room = MAX_PHOTOS - images.length;
+    if (files.length > room) error.textContent = `En fazla ${MAX_PHOTOS} fotoğraf ekleyebilirsin; ilk ${room} tanesi eklendi.`;
+    chooseLabel.hidden = true;
+    for (const [index, file] of files.slice(0, room).entries()) {
+      status.textContent = room > 1 ? `Fotoğraflar hazırlanıyor (${index + 1}/${Math.min(files.length, room)})…` : "Fotoğraf hazırlanıyor…";
+      try {
+        images = [...images, await preparePostPhoto(file)];
+      } catch (err) {
+        error.textContent = err instanceof PhotoError ? err.message : "Bu görsel açılamadı. Başka bir görsel deneyebilirsin.";
+      }
     }
-  });
-  removeButton.addEventListener("click", () => {
-    imageUrl = null;
-    error.textContent = "";
     render();
   });
 
   render();
   const field = h("div", { class: "field post-photo" },
-    h("span", { class: "field__label" }, "Fotoğraf ", h("span", { class: "field__optional" }, "(isteğe bağlı)")),
+    h("span", { class: "field__label" }, "Fotoğraf ", h("span", { class: "field__optional" }, `(isteğe bağlı, en fazla ${MAX_PHOTOS})`)),
     preview,
-    h("div", { class: "post-photo__actions" }, chooseLabel, removeButton, fileInput),
+    h("div", { class: "post-photo__actions" }, chooseLabel, fileInput),
     status,
     error,
   );
-  return { field, value: () => imageUrl, setError: (message) => { error.textContent = message; } };
+  return { field, value: () => images, setError: (message) => { error.textContent = message; } };
 }
 
 function notFound() {

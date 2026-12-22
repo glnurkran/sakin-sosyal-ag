@@ -55,7 +55,7 @@ UserCard     { "user": UserSummary, "common_hobbies": [Hobby],
 FriendRequest { "id": 17, "user": UserSummary, "created_at": "2026-12-12T09:30:00Z" }
 
 Post         { "id": 42, "author": UserSummary, "hobby": Hobby,
-               "content": "...", "image_url": null,
+               "content": "...", "images": ["/uploads/….jpg"], "image_url": "/uploads/….jpg" | null,
                "link": { "url": "https://open.spotify.com/track/…", "title": "…", "image_url": "/uploads/….jpg" | null } | null,
                "created_at": "2026-12-12T09:30:00Z", "is_edited": false,
                "is_mine": true,
@@ -79,7 +79,7 @@ Quota        { "limit": 2, "used": 1, "left": 1 }
 - `reaction_counts` **yalnızca `is_mine` true ise dolu, aksi hâlde `null`** gelir. Sayıların gizliliği sunucuda sağlanır, ön yüzde gizlemek yetmez.
 - `can_comment`: gönderi sahibi ise veya sahibiyle arkadaşsa `true`.
 - `is_edited`: JSON'da `true/false`; veritabanındaki 0/1 dönüştürülür.
-- `image_url`: gönderinin isteğe bağlı fotoğrafı ya da `null`. `photo_url` ile aynı kurallar geçerlidir (aşağıya bak): yüklemede data URL gönderilir, yanıtta `/uploads/…` yolu döner; sınır 700 000 karakter. Gönderi silinince dosyası da silinir. Ön yüz görseli en uzun kenarı 1280 px JPEG'e küçültür.
+- `images`: gönderinin fotoğrafları (en fazla 4, gösterilecek sırayla) ya da `[]`. Yüklemede her biri data URL olarak gönderilir, yanıtta `/uploads/…` yolu döner; her biri en fazla 700 000 karakter. Düzenlemede liste baştan gönderilir: kalan fotoğraflar kendi `/uploads/…` yoluyla, yenileri data URL olarak; listeden çıkan fotoğrafın dosyası silinir. Gönderi silinince dosyalar da silinir. `image_url` eski istemciler için ilk fotoğraftır; istekte tek fotoğraf olarak da kabul edilir.
 - `link`: metindeki **ilk** Spotify bağlantısının kartı ya da `null`. İstemci göndermez; sunucu gönderi paylaşılırken (ya da bağlantı değişince) adı ve kapağı Spotify'dan bir kez alır, kapağı `/uploads/` altına yazar. Bilgi 4 saniyede gelmezse `null` kalır, gönderi yine paylaşılır.
 - Yorum sayısı gönderi nesnesinde yoktur (bilinçli karar).
 - `is_saved`: gönderiyi görüntüleyen kişi kaydettiyse `true` ("sonra okuyacağım"). Kimin kaydettiği hiç kimseye gösterilmez.
@@ -133,9 +133,9 @@ ReactionEntry { "user": UserSummary, "type": "ilham_aldim", "created_at": "2026-
 | Yöntem ve adres | Gövde / sorgu | Başarılı yanıt | Hatalar |
 | --- | --- | --- | --- |
 | `GET /api/posts/quota` | — | `200` Quota | — |
-| `POST /api/posts` | `hobby_id, content, image_url?` (hobi kullanıcının kendi hobilerinden biri) | `201` Post | VALIDATION, DAILY_LIMIT, INAPPROPRIATE_CONTENT |
+| `POST /api/posts` | `hobby_id, content, images?` (en fazla 4) (hobi kullanıcının kendi hobilerinden biri) | `201` Post | VALIDATION, DAILY_LIMIT, INAPPROPRIATE_CONTENT |
 | `GET /api/posts/:id` | — | `200` Post | NOT_FOUND |
-| `PATCH /api/posts/:id` | `content?, hobby_id?, image_url?` (`null` fotoğrafı kaldırır; hobi kullanıcının kendi hobilerinden biri ya da gönderinin şimdiki hobisi) | `200` Post; bir şey değiştiyse `is_edited` true olur | VALIDATION, FORBIDDEN, NOT_FOUND, INAPPROPRIATE_CONTENT |
+| `PATCH /api/posts/:id` | `content?, hobby_id?, images?` (fotoğrafların yeni tam listesi, `[]` hepsini kaldırır; hobi kullanıcının kendi hobilerinden biri ya da gönderinin şimdiki hobisi) | `200` Post; bir şey değiştiyse `is_edited` true olur | VALIDATION, FORBIDDEN, NOT_FOUND, INAPPROPRIATE_CONTENT |
 | `DELETE /api/posts/:id` | — | `204` | FORBIDDEN, NOT_FOUND |
 | `GET /api/feed/friends` | `?page=` | `200` sayfalı [Post], yalnızca arkadaşların gönderileri | — |
 | `GET /api/feed/hobby/:slug` | `?page=` | `200` sayfalı [Post], o hobideki herkesin gönderileri (kendisininki dahil) | NOT_FOUND |

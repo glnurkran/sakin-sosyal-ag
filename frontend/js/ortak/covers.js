@@ -77,7 +77,6 @@ export function createCoverPicker(selected) {
   return {
     element: h("fieldset", { class: "field fieldset" },
       h("legend", { class: "field__label" }, "Profil kapağı"),
-      h("span", { class: "field__hint" }, "Profilinin üst şeridinde görünür."),
       h("ul", { class: "cover-options", role: "list" }, options),
       error,
     ),
