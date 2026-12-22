@@ -11,6 +11,7 @@ const POST_SELECT = `
     p.id, p.user_id, p.hobby_id, p.content, p.image_url, p.link_url, p.link_title, p.link_image, p.is_edited, p.created_at,
     u.name AS author_name, u.username AS author_username, u.photo_url AS author_photo_url,
     h.name AS hobby_name, h.slug AS hobby_slug,
+    (SELECT json_group_array(url) FROM (SELECT url FROM post_images i WHERE i.post_id = p.id ORDER BY i.position)) AS images_json,
     (SELECT r.type FROM reactions r WHERE r.post_id = p.id AND r.user_id = @me) AS my_reaction,
     (SELECT COUNT(*) FROM reactions r WHERE r.post_id = p.id AND r.type = 'onerdim') AS count_onerdim,
     (SELECT COUNT(*) FROM reactions r WHERE r.post_id = p.id AND r.type = 'ilham_aldim') AS count_ilham_aldim,
@@ -77,7 +78,8 @@ export function toPost(row, meId) {
     },
     hobby: { id: row.hobby_id, name: row.hobby_name, slug: row.hobby_slug },
     content: row.content,
-    image_url: row.image_url ?? null,
+    images: JSON.parse(row.images_json ?? "[]"),
+    image_url: JSON.parse(row.images_json ?? "[]")[0] ?? null, // eski istemciler için ilk fotoğraf
     link: row.link_url ? { url: row.link_url, title: row.link_title, image_url: row.link_image ?? null } : null,
     created_at: row.created_at,
     is_edited: Boolean(row.is_edited),

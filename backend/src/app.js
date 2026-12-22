@@ -32,8 +32,8 @@ if (PUBLIC_MODE) app.set("trust proxy", 1);
 
 app.use(securityHeaders);
 
-// Profil fotoğrafı data URL olarak geldiği için varsayılan 100 KB yetmez (api-sozlesmesi.md, photo_url).
-app.use("/api", express.json({ limit: "1mb" }));
+// Fotoğraflar data URL olarak gelir: gönderide en fazla 4 × 700 000 karakter, bu yüzden varsayılan 100 KB yetmez.
+app.use("/api", express.json({ limit: "3mb" }));
 
 // Oturum yalnızca API için okunur; sayfa, stil ve betik dosyaları veritabanına uğramaz.
 app.use("/api", session({

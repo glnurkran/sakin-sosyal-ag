@@ -48,9 +48,10 @@ export async function resetDatabase(db, { demo = SEED_DEMO } = {}) {
 export async function ensureDatabase(db) {
   const hasUsers = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'users'").get();
   if (hasUsers) {
-    migrateDatabase(db);
+    // Önce eski gömülü fotoğraflar dosyaya taşınır, sonra tablolar güncellenir (post_images bu yolları devralır)
     const moved = moveInlineImages(db);
     if (moved) console.log(`Veritabanındaki ${moved} fotoğraf dosyaya taşındı.`);
+    migrateDatabase(db);
     return false;
   }
   await resetDatabase(db);
@@ -80,6 +81,19 @@ export function migrateDatabase(db) {
       if (hasColumn(db, "posts", column)) continue;
       db.exec(`ALTER TABLE posts ADD COLUMN ${column} TEXT`);
       applied.push(`posts.${column}`);
+    }
+    if (!hasTable(db, "post_images")) {
+      db.exec(`CREATE TABLE post_images (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        post_id    INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+        position   INTEGER NOT NULL,
+        url        TEXT    NOT NULL,
+        UNIQUE (post_id, position)
+      )`);
+      // Tek fotoğraflı eski gönderiler yeni tabloya ilk fotoğraf olarak taşınır
+      db.exec("INSERT INTO post_images (post_id, position, url) SELECT id, 0, image_url FROM posts WHERE image_url IS NOT NULL AND image_url <> ''");
+      db.exec("UPDATE posts SET image_url = NULL");
+      applied.push("post_images");
     }
     if (!hasTable(db, "saved_posts")) {
       db.exec(`CREATE TABLE saved_posts (

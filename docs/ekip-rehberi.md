@@ -244,6 +244,14 @@ CREATE TABLE posts (
 CREATE INDEX idx_posts_created ON posts (created_at DESC);
 CREATE INDEX idx_posts_hobby   ON posts (hobby_id, created_at DESC);
 
+CREATE TABLE post_images (   -- gönderi fotoğrafları, en fazla 4
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  post_id    INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+  position   INTEGER NOT NULL,
+  url        TEXT    NOT NULL,
+  UNIQUE (post_id, position)
+);
+
 CREATE TABLE reactions (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   post_id    INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,

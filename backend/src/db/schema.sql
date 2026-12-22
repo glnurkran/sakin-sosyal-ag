@@ -42,7 +42,7 @@ CREATE TABLE posts (
   user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   hobby_id   INTEGER NOT NULL REFERENCES hobbies(id),
   content    TEXT    NOT NULL CHECK (length(content) BETWEEN 1 AND 500),
-  image_url  TEXT,
+  image_url  TEXT,   -- eski tek fotoğraf alanı; artık kullanılmaz, fotoğraflar post_images'ta
   link_url   TEXT,   -- metindeki Spotify bağlantısı; adı ve kapağı paylaşılırken bir kez alınır
   link_title TEXT,
   link_image TEXT,   -- /uploads/... (kapak resmi bizde saklanır)
@@ -52,6 +52,15 @@ CREATE TABLE posts (
 );
 CREATE INDEX idx_posts_created ON posts (created_at DESC);
 CREATE INDEX idx_posts_hobby   ON posts (hobby_id, created_at DESC);
+
+-- Gönderi fotoğrafları (en fazla 4), position sırasıyla gösterilir
+CREATE TABLE post_images (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  post_id    INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+  position   INTEGER NOT NULL,
+  url        TEXT    NOT NULL,
+  UNIQUE (post_id, position)
+);
 
 CREATE TABLE reactions (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
