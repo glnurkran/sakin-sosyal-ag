@@ -109,7 +109,6 @@ async function loadSuggestions() {
   }
 
   const title = h("h2", { class: "card__title", id: "suggestions-title" }, "Seninle aynı hobileri seçenler");
-  const note = h("p", { class: "field__hint" }, "Yalnızca ortak hobiye göre listelenir; başka bir sıralama yok.");
 
   replaceChildren(suggestionsEl,
     h("div", { class: "card card--compact" },
@@ -117,7 +116,6 @@ async function loadSuggestions() {
       suggestions.length
         ? h("ul", { class: "user-list", role: "list" }, suggestions.map(renderUserCard))
         : h("p", { class: "muted" }, "Şu an önerebileceğimiz biri yok. Hobi sekmelerinde yeni insanlarla karşılaşabilirsin."),
-      suggestions.length ? note : null,
     ),
   );
 }
